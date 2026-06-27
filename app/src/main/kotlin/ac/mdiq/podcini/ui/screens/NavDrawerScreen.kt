@@ -12,6 +12,8 @@ import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.borderColor
 import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.textColor
+import ac.mdiq.podcini.ui.screens.prefscreens.PFNav
+import ac.mdiq.podcini.ui.screens.prefscreens.pfBackStack
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Logm
 import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
@@ -21,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -176,15 +179,24 @@ fun NavDrawerScreen() {
                 }
             }
             HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 10.dp).fillMaxWidth().clickable {
-                navTo(Settings, PopMode.Clear)
-                drawerCtrl?.close()
-            }) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 10.dp).fillMaxWidth().combinedClickable(
+                onClick = {
+                    navTo(Settings, PopMode.Clear)
+                    drawerCtrl?.close()
+                },
+                onLongClick = {
+                    // Long-press jumps straight to the fork's 白い熊 空中線 UI page.
+                    pfBackStack.clear()
+                    pfBackStack.add(PFNav.Portal)
+                    pfBackStack.add(PFNav.KuchusenUI)
+                    navTo(Settings, PopMode.Clear)
+                    drawerCtrl?.close()
+                })) {
                 Icon(imageVector = Icons.Filled.Settings, tint = textColor, contentDescription = "settings", modifier = Modifier.padding(start = 10.dp))
                 Text(stringResource(R.string.settings_label), color = textColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 20.dp))
                 Spacer(Modifier.weight(1f))
-                val playersRes = if (theatresCount == 1) R.drawable.teaser else R.drawable.ic_launcher_foreground
-                AsyncImage(model = playersRes, contentDescription = "Players", modifier = Modifier.height(24.dp).clickable {
+                val playersRes = if (theatresCount == 1) R.drawable.teaser else R.drawable.ic_launcher_sk_foreground
+                AsyncImage(model = playersRes, contentDescription = "Players", contentScale = ContentScale.Fit, modifier = Modifier.height(24.dp).clickable {
                     Logd(TAG) { "activeTheatres: $theatresCount" }
                     activeTheatresCount.update { if (theatresCount == 1) 2 else { playbackService?.shutdownPlayer(1); 1 } }
                     playerMinHeight = if (activeTheatresCount.value == 1) 100 else 210
@@ -205,7 +217,7 @@ fun NavDrawerScreen() {
                     }
                 }
             }
-            if (sheetState.value == SheetPos.Hidden) AsyncImage(model = R.drawable.teaser, contentDescription = "PlayerUI", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxWidth().height(60.dp).clickable { sheetState.value = SheetPos.Partial })
+            if (sheetState.value == SheetPos.Hidden) AsyncImage(model = R.drawable.ic_launcher_sk_foreground, contentDescription = "PlayerUI", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(60.dp).clickable { sheetState.value = SheetPos.Partial })
         }
     }
 }
