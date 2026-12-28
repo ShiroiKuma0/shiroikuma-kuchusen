@@ -3,7 +3,7 @@ package ac.mdiq.podcini.config.settings
 import ac.mdiq.podcini.BuildConfig
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
-import ac.mdiq.podcini.sourcing.feed.FeedUpdater.Companion.updateFeedFull
+import ac.mdiq.podcini.sourcing.feed.Updater.Companion.updateFeedFull
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.config
 import ac.mdiq.podcini.storage.database.getFeedList
@@ -181,7 +181,7 @@ object KuchusenExport {
         AppPrefs::autoDelete, AppPrefs::autoDeleteLocal, AppPrefs::playbackSpeedArray, AppPrefs::fallbackSpeed,
         AppPrefs::useRingTone, AppPrefs::disableRingToneOnMusic,
         AppPrefs::streamOverDownload, AppPrefs::lowQualityOnMobile,
-        AppPrefs::speedforwardSpeed, AppPrefs::skipforwardSpeed, AppPrefs::useAdaptiveProgressUpdate,
+        AppPrefs::speedforwardSpeed, AppPrefs::skipforwardSpeed,
         AppPrefs::enqueueDownloaded, AppPrefs::fetchmediaSizes, AppPrefs::checkAvailableSpace,
         AppPrefs::autoUpdateInterval, AppPrefs::episodeCleanup, AppPrefs::episodeCacheSize,
         AppPrefs::enableAutoDl, AppPrefs::enableAutoDownloadOnBattery,

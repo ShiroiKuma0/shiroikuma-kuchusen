@@ -4,13 +4,62 @@ Everything built on top of stock [Podcini.A](https://github.com/XilinJia/Podcini
 
 ## Unreleased
 
+Rebased onto upstream **12.29.3** (commit `ab0d2a7`, 2026-12-24) — 54 commits since 12.14.3.
+
+> **⏳ One-way database migration.** The Realm schema moves **168 → 182** on the first start. Backups
+> made with 12.14.3 restore into this build and are migrated then; a backup made with this build does
+> **not** restore into 12.14.3 or older. Export once with the old build before installing this one.
+
 ### 白い熊 空中線
 
-- **Japanese for everything the fork added.** The UI page, the export and import, the automation
-  settings and their notifications — 81 texts that were English only — are translated.
+- **The app is fully in Japanese.** The 81 texts the fork added and the 389 that upstream had left in
+  English are translated, and ten broken entries are corrected (“Construção”, “Spicify” and others).
 - **The version names the upstream commit.** The name carries the date, time and hash of the
   Podcini.A commit the build stands on, and the version code is a plain number that rises by one
   with every build.
+- **The settings export follows upstream.** The switch for adaptive progress saving no longer exists
+  upstream, so it leaves our export; an older backup that still carries it restores without it.
+
+### Upstream Podcini.A 12.14.4 – 12.29.3
+
+**Playback.** The position shown is separate from the position saved: the player updates promptly, and
+the database is written at least every 5 seconds or 2 % of the length. Errors force a reset of the
+player, and “Error” is no longer a player state. Fixed: the widget restarting an episode that had just
+finished, the widget’s queue not updating, the active queue not set when starting from another queue,
+keycode 85 on older devices. A queue can keep its episodes after playback.
+
+**Chapters, marks, transcripts.** Chapters load when an episode is opened instead of when it is played,
+the current one is highlighted, and they can be fetched again. Marks can carry notes. Captions can be
+searched, copied and deleted, and shown as text only.
+
+**Search and adding podcasts.** A new online search screen with feeds and media replaces the old “Add
+feed” screen. The local search also covers transcripts, chapter titles and mark notes, with separate
+criteria for feeds and episodes. A search can be reserved as a live synthetic feed that updates.
+
+**Lists, filters, sorting.** New filters for publish date and accessibility (member, paid), new sorts by
+rating and rating date, more indicators on episodes and feeds, a chaptered mode in Facets. On an
+episode’s page a swipe left or right opens the next or previous one, and down closes it. Upstream’s
+own bottom sheet replaces the Material one.
+
+**Drawer and Library.** The drawer has a title, layered counts and icons for new episodes, history and
+memory use; “Add feed” is part of Search. The Library menu gains local feeds, top podcasts and volume
+operations. A full refresh asks first and shows its progress; “Refresh complete feed” reads every page.
+
+**Downloads and external sources.** The downloader is reworked. Media can be exported, separate audio
+and video files are supported, and the streams to download can be chosen. Normal podcasts are fetched
+with Podcini’s own user agent, which fixes some that did not update.
+
+**Between devices.** Chapters, accessibility and captions travel with a feed, which can be removed
+locally or archived with a note.
+
+**Removed.** The Quick Settings tile.
+
+**Permissions.** `BLUETOOTH_CONNECT`, `ACCESS_LOCAL_NETWORK` (Android 17) and
+`CHANGE_WIFI_MULTICAST_STATE` are new; the requests are explained one by one at the start.
+
+**Toolchain.** Kotlin 2.4.20 → 2.5.0, krdb 3.3.6 → 3.3.8, PodciniLib 1.1.5 → 1.2.0, Media3 1.11.1 →
+1.11.2, Compose BOM 2026.09.00 → 2026.12.00, Ktor 3.6.0 → 3.6.3, OkHttp 5.5.0 → 5.5.1. R8 runs in full
+mode and keeps the app’s own classes.
 
 ## 12.14.3+001 — 2026-10-05
 
