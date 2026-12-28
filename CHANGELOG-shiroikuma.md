@@ -2,7 +2,19 @@
 
 Everything built on top of stock [Podcini.A](https://github.com/XilinJia/Podcini.A).
 
-## 12.14.3+001 (versionCode 1340001) — 2026-10-05
+## Unreleased
+
+### 白い熊 空中線
+
+- **Japanese for everything the fork added.** The UI page, the export and import, the automation
+  settings and their notifications — 81 texts that were English only — are translated.
+- **The version names the upstream commit.** The name carries the date, time and hash of the
+  Podcini.A commit the build stands on, and the version code is a plain number that rises by one
+  with every build.
+
+## 12.14.3+001 — 2026-10-05
+
+Version code 1340001.
 
 Rebased onto upstream **v12.14.3** (versionCode 134), released 2026-10-04 — one upstream commit, 22
 files, 166 insertions, 165 deletions. A tracking release: **no new fork features**, the custom layer
@@ -13,7 +25,7 @@ replayed onto the new base and the build counter reset to `+001`.
 
 > **Size**: 37.04 MiB (38,843,715 bytes), 18 bytes larger than 12.14.2+001.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed in what the fork does.** Live theming, the one-file category
   backup with the database snapshot, the self-verifying export, the token-gated headless export, the
@@ -24,7 +36,7 @@ replayed onto the new base and the build counter reset to `+001`.
   other 55 fork commits replayed without a conflict, and the free release compiled with no porting
   change.
 
-### What upstream brings
+### Upstream Podcini.A 12.14.3
 
 **External source clients.** Connecting and reconnecting to external client apps is reworked to
 avoid race conditions: the client check moves into `AppGatewayRegistry` and runs under a lock,
@@ -46,7 +58,9 @@ system backup no longer works from an uninitialized state.
 
 **Toolchain.** Gradle wrapper 9.7.1 → 9.8.0. No library versions change.
 
-## 12.14.2+001 (versionCode 1330001) — 2026-10-02
+## 12.14.2+001 — 2026-10-02
+
+Version code 1330001.
 
 Rebased onto upstream **v12.14.2** (versionCode 133), released 2026-10-02 — **five upstream releases
 in one jump** (12.13.2, 12.13.3, 12.14.0, 12.14.1, 12.14.2; five commits, 106 files, 1833
@@ -64,7 +78,7 @@ four `+003` fixes included — replayed onto the new base and the build counter 
 
 > **Size**: 37.04 MiB (38,843,697 bytes), 235.9 KiB larger than 12.13.1+003.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed in what the fork does.** Live theming, the one-file category
   backup with the database snapshot, the self-verifying export, the token-gated headless export, the
@@ -79,7 +93,7 @@ four `+003` fixes included — replayed onto the new base and the build counter 
 - **The other 52 fork commits replayed without a conflict**, and the free release compiled with no
   porting change. `.gitignore` keeps upstream's new `*.hprof` beside our `keystore.properties`.
 
-### What upstream brings
+### Upstream Podcini.A 12.13.2 – 12.14.2
 
 **Captions.** The captions popup gains a Help icon explaining caption mismatch, shown instead of the
 captions rather than over them; long-pressing the Focus button sets the caption start; the popup has
@@ -115,7 +129,9 @@ created on the IO dispatcher.
 **Dependencies.** `cronet-embedded` 500.0.2 → 500.1.0; for the `play` flavour only, `media3-cast`
 1.11.0 → 1.11.1 and `play-services-base` 18.10.1 → 18.11.0. Toolchain unchanged.
 
-## 12.13.1+003 (versionCode 1280003) — 2026-09-27
+## 12.13.1+003 — 2026-09-27
+
+Version code 1280003.
 
 Same upstream base as `12.13.1+001` (**v12.13.1**, versionCode 128) — **no rebase, no upstream
 change**. Four fork fixes, all of them closing holes that upstream's 12.11.0 → 12.13.1 rework had
@@ -130,7 +146,9 @@ complete set.)
 > are still making that migration; installing this build instead of `+001` simply means you watch it
 > happen on our startup screen rather than upstream's.
 
-### 🖤 The startup screen is ours
+### 白い熊 空中線
+
+#### 🖤 The startup screen is ours
 
 Upstream 12.11.0 deleted its Android-12 splash theme and replaced it with a Compose screen shown
 while `AppConfig.initialize()` opens Realm and any schema migration runs — drawing
@@ -151,7 +169,7 @@ rather than an instant.
   with no migration to run showed a bare `": "` floating under the text. It now appears only when
   something is actually being counted.
 
-### 🔗 The launcher shortcuts reach the app again
+#### 🔗 The launcher shortcuts reach the app again
 
 Upstream's reworked `res/xml/shortcuts.xml` (12.11.0, part of the Android Auto work) carried three
 slips, and all three landed on the fork:
@@ -173,13 +191,15 @@ slips, and all three landed on the fork:
   entry has no intent or icon of its own — it is an App Actions entity mapping, so it arrives through
   Assistant rather than the launcher's long-press list.)
 
-### Fork layer, otherwise unchanged
+#### The rest of the fork layer, unchanged
 
 Live theming, the one-file category backup with the database snapshot, the self-verifying export, the
 token-gated headless export, the data door and the black-yellow identity are all as they were in
 `+001`. No upstream code was pulled in, no dependency moved, and the version base stays 12.13.1 / 128.
 
-## 12.13.1+001 (versionCode 1280001) — 2026-09-26
+## 12.13.1+001 — 2026-09-26
+
+Version code 1280001.
 
 Rebased onto upstream **v12.13.1** (versionCode 128), released 2026-09-26 — **six upstream releases
 in one jump** (12.11.0, 12.11.1, 12.12.0, 12.12.1, 12.13.0, 12.13.1; nine commits, 271 files, 4626
@@ -207,7 +227,7 @@ invasive upstream jump the fork has taken, and three things below change what yo
 > **Size**: 36.81 MiB (38,602,069 bytes), 140.7 KiB larger than 12.10.1+001 — six releases of
 > upstream feature work, plus `androidx.car.app`.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed in what the fork does.** Live theming, the one-file category
   backup with the database snapshot, the self-verifying export, the token-gated headless export, the
@@ -245,7 +265,7 @@ invasive upstream jump the fork has taken, and three things below change what yo
   is not installed. The remaining shortcuts set only `targetClass` and are unaffected. A one-line
   fork fix is available; it is not in this build.
 
-### Inherited from upstream 12.11.0 → 12.13.1
+### Upstream Podcini.A 12.11.0 – 12.13.1
 
 **The playback package is flattened.** `playback/base/` and `playback/service/` are dissolved into
 `playback/` outright: `MediaPlayerBase.kt` becomes `BasePlayer.kt` (423 lines touched, 67%
@@ -310,7 +330,9 @@ http/cronet engines for Media3.
 1.10.0 → 1.11.0, and coil 3.6.2 → 3.6.3 **with its network layer switched from OkHttp to Ktor 3**.
 New: `concurrent-futures-ktx` 1.3.0 and `car.app` 1.7.0. Dropped: `core-splashscreen`.
 
-## 12.10.1+001 (versionCode 1220001) — 2026-09-15
+## 12.10.1+001 — 2026-09-15
+
+Version code 1220001.
 
 Rebased onto upstream **v12.10.1** (versionCode 122), released 2026-09-14 — a single upstream commit
 this time, the follow-up that finishes the transcript work 12.10.0 started. A tracking release: **no
@@ -327,7 +349,7 @@ new fork features**, the custom layer replayed onto the new base and the build c
 > **Size**: 36.68 MiB, 648 bytes larger than 12.10.0+001 — a one-commit upstream release changes
 > nothing measurable.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the self-verifying export, the token-gated headless export, the data door and the
@@ -341,7 +363,7 @@ new fork features**, the custom layer replayed onto the new base and the build c
 - **Version base moved to 12.10.1 / 122**, so this line's codes (`1220001`, `1220002`, …) all exceed
   the 12.10.0 line's (`1210001`, …) and upgrades stay monotonic. Nothing upstream was skipped.
 
-### Inherited from upstream 12.10.1
+### Upstream Podcini.A 12.10.1
 
 14 files, 204 insertions, 111 deletions — one commit, and nearly all of it transcripts.
 
@@ -392,7 +414,9 @@ the options list is truncated to one line with a click to copy the full URL, and
 — one per feed namespace during parsing, one per SubRip line — are silenced. No dependency moved in
 this release.
 
-## 12.10.0+001 (versionCode 1210001) — 2026-09-13
+## 12.10.0+001 — 2026-09-13
+
+Version code 1210001.
 
 Rebased onto upstream **v12.10.0** (versionCode 121), released 2026-09-13 — taking in **five**
 upstream releases at once. 12.9.2 landed on the 6th, 12.9.3 and 12.9.4 both on the 8th, 12.9.5 on
@@ -412,7 +436,7 @@ replayed onto the new base and the build counter reset to `+001`.
 
 > **Size**: 36.67 MiB, up 609 KiB on 12.9.1+003 — the caption parsers and the new player HTTP stack.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the self-verifying export, the token-gated headless export, the data door and the
@@ -435,7 +459,7 @@ replayed onto the new base and the build counter reset to `+001`.
   the 12.9.1 line's (`1160001`, …) and upgrades stay monotonic. 117 through 120 are upstream releases
   we never built separately; their contents arrive here in one step.
 
-### Inherited from upstream 12.9.2 – 12.10.0
+### Upstream Podcini.A 12.9.2 – 12.10.0
 
 59 files, 1483 insertions, 694 deletions — and for once none of it is packages moving: the tree that
 12.9.1 rearranged stayed exactly where it was put.
@@ -501,12 +525,16 @@ not use it.
 - **PodciniLib 1.1.4 is a compatibility break for external source apps** — upstream notes that any
   external app you use with it needs updating to match.
 
-## 12.9.1+003 (versionCode 1160003) — 2026-09-08
+## 12.9.1+003 — 2026-09-08
+
+Version code 1160003.
 
 Same upstream base (**v12.9.1**, versionCode 116). One defect, and it was the worst kind: every
 backup written since 12.9.1+002 was unrestorable, and every one of them reported success.
 
-### The database was never actually in the backup
+### 白い熊 空中線
+
+#### The database was never actually in the backup
 
 An archive taken by this app carried a `database.realm` that no unzip, and no restore, could read —
 `invalid distance too far back`. The six other members were perfect; the one that holds the
@@ -524,7 +552,7 @@ only running the export on the phone shows it.
 
 The compression level is now chosen once, before the first entry, and never changed again.
 
-### The export now verifies itself, and fails loudly when it cannot
+#### The export now verifies itself, and fails loudly when it cannot
 
 The archive's recorded checksums and sizes had been correct the whole time — they describe what went
 *into* the compressor, and the fault was in what came out of it. Nothing between the compressor and
@@ -544,13 +572,17 @@ someone needs it.
 **Backups taken with 12.9.1+001 and +002 cannot be repaired.** Their database contents were never
 written correctly. Take a fresh backup with this build.
 
-## 12.9.1+002 (versionCode 1160002)
+## 12.9.1+002 — 2026-09-04
+
+Version code 1160002.
 
 Same upstream base (**v12.9.1**, versionCode 116). This release is entirely about the backup
 automation: it implements version 2 of the sister-app contract, and fixes three defects in the
 version 1 code that had never run on a phone.
 
-### Backing up a real library no longer kills the app
+### 白い熊 空中線
+
+#### Backing up a real library no longer kills the app
 
 **This is the important one.** The headless export ran inside the broadcast receiver, holding the
 broadcast open for the whole job. Android gives a receiver about ten seconds in the foreground and a
@@ -566,7 +598,7 @@ process, which stops a long export at no consistent point with nothing in any lo
 is routed through the exported receiver into that service, so 中止 really stops the run, deletes the
 partial file and answers `ERROR:cancelled`.
 
-### A restore that says it worked, did
+#### A restore that says it worked, did
 
 Restoring the **Colours**, **Typography** and **Shape** categories wrote them asynchronously. The
 app that drives a restore force-stops this one the moment it reports success — deliberately, so a
@@ -576,7 +608,7 @@ success with the whole house look silently unapplied, every other category corre
 reporting a failure. Those writes are synchronous now, and every preferences file the restore
 touches is flushed to disk before anything is told it succeeded.
 
-### A progress line that keeps proving the app is alive
+#### A progress line that keeps proving the app is alive
 
 The caller presumes an app dead after two minutes of silence, and this export goes quiet twice over:
 it reports once per category, and the database snapshot is minutes of silence *before* the first
@@ -586,7 +618,7 @@ rather than inventing a moving number, because a fabricated count cannot be told
 progress. The two copies of the progress sender have become one, correlating on both ids so a single
 reader serves both entrances.
 
-### The data door (new)
+#### The data door (new)
 
 A `ContentProvider` at `shiroikuma.kuchusen.automation` that hands the whole backup to a caller
 through a **file descriptor the caller opened**, and can put one back. It identifies who is asking
@@ -600,7 +632,7 @@ caller can draw a list and judge compatibility before streaming anything.
 This is what makes a wiped phone recoverable: the app can be reinstalled and its subscriptions, play
 positions and queues put back before it is ever launched.
 
-### The gate ships open now
+#### The gate ships open now
 
 The automation switch **defaults to on** and the token is **opt-in**, moved to a second row with the
 token itself hidden until it is asked for. The reasoning is the wipe: a 48-character secret pasted
@@ -612,14 +644,16 @@ Because the default inverted, all three flag writes are now synchronous. A write
 disk used to fall back to "off"; it now falls back to **on**, so a lost "turn it off" would have
 quietly reopened the door.
 
-### Worth knowing
+#### Worth knowing
 
 **The first automated backup of a real library takes minutes, not seconds.** That is the database
 snapshot, and it is honest now — the foreground service carries it and the progress row keeps
 ticking across the silent stretch — but the row will sit on the same line for a while before the
 byte counter starts moving. Nothing is stuck.
 
-## 12.9.1+001 (versionCode 1160001)
+## 12.9.1+001 — 2026-09-03
+
+Version code 1160001.
 
 Rebased onto upstream **v12.9.1** (versionCode 116), released 2026-09-02 — two upstream commits, one
 per day: 12.9.0 on the 1st, 12.9.1 on the 2nd. A tracking release: **no new fork features**, the
@@ -640,7 +674,7 @@ existed upstream as 12.9.0 but was never built here, so this line starts at `116
 
 > **Size**: 36.05 MiB (37,797,980 bytes), 72 bytes larger than 12.8.7+001.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -664,7 +698,7 @@ existed upstream as 12.9.0 but was never built here, so this line starts at `116
 - **Version base moved to 12.9.1 / 116**, so this line's codes (`1160001`, `1160002`, …) all exceed
   the 12.8.7 line's (`1140001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.9.0
+### Upstream Podcini.A 12.9.0
 
 The largest structural release the fork has taken in: 110 files, 1,332 insertions, 1,586 deletions,
 most of it packages moving rather than logic changing. Nothing here is user-visible on its own, but
@@ -701,7 +735,7 @@ it is the ground the two real fixes stand on.
   cache, episode limit, preferred languages, skip intro/outro, volume adaptation and others now say
   "feed" where they said "podcast", and describe what they do in fewer words.
 
-### Inherited from upstream 12.9.1
+### Upstream Podcini.A 12.9.1
 
 A small release: one screen reworked, and the build tooling moved forward.
 
@@ -714,7 +748,9 @@ A small release: one screen reworked, and the build tooling moved forward.
 - **Tooling**: AGP 9.3.2 → 9.4.0, Gradle 9.6.1 → 9.7.1, coil3 3.5.0 → 3.6.1, xmlutil 1.0.2 → 1.0.2.1.
   Builds clean on JDK 21 with the existing SDK, NDK and build-tools.
 
-## 12.8.7+001 (versionCode 1140001)
+## 12.8.7+001 — 2026-08-31
+
+Version code 1140001.
 
 Rebased onto upstream **v12.8.7** (versionCode 114), released 2026-08-30 — a single upstream commit,
 arriving the day after 12.8.6. A tracking release: **no new fork features**, the whole custom layer
@@ -726,7 +762,7 @@ replayed onto the new base and the build counter reset to `+001`.
 
 > **Size unchanged**: 36.05 MiB, three bytes off the previous build.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -738,7 +774,7 @@ replayed onto the new base and the build counter reset to `+001`.
 - **Version base moved to 12.8.7 / 114**, so this line's codes (`1140001`, `1140002`, …) all exceed
   the 12.8.6 line's (`1130001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.8.7
+### Upstream Podcini.A 12.8.7
 
 A screen-layer release, entirely under `ui/screens`: no model, playback or gateway code is touched.
 The theme is the flow migration 12.8.1 and 12.8.2 began, now reaching Library and Logs — both still
@@ -773,7 +809,9 @@ read Compose state where a live database flow was available — plus three small
   results — instead of five seconds after the last observer leaves, so returning to those screens no
   longer waits for a re-subscribe.
 
-## 12.8.6+001 (versionCode 1130001)
+## 12.8.6+001 — 2026-08-29
+
+Version code 1130001.
 
 Rebased onto upstream **v12.8.6** (versionCode 113), released 2026-08-29 — taking in **four**
 upstream releases at once. 12.8.3 landed on the 26th, 12.8.4 on the 27th, 12.8.5 on the 28th and
@@ -788,7 +826,7 @@ whole custom layer replayed onto the new base and the build counter reset to `+0
 > **Size shrinks slightly**: 36.33 MiB → 36.05 MiB (−288 KiB), from Google Play's Cronet variant
 > being excluded at the dependency level.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -807,7 +845,7 @@ whole custom layer replayed onto the new base and the build counter reset to `+0
 - **A coincidence worth noting**: upstream recoloured the "Player UI in the drawer" strip to yellow
   on dark grey. For once its choice agrees with the house style.
 
-### Inherited from upstream 12.8.3 – 12.8.6
+### Upstream Podcini.A 12.8.3 – 12.8.6
 
 No new subsystem this time. Where 12.8.1 and 12.8.2 moved preferences and playback off Compose state
 onto flows, these four releases are the settling-in: the external-source gateway is made robust, the
@@ -857,7 +895,9 @@ itself, and a long-standing crash on non-Latin text is fixed.
   renderer-level speed adjustment is disabled as too device-dependent.
 - **Build**: navigation3 1.1.6 → 1.1.7, glance-appwidget 1.1.1 → 1.2.0.
 
-## 12.8.2+001 (versionCode 1090001)
+## 12.8.2+001 — 2026-08-26
+
+Version code 1090001.
 
 Rebased onto upstream **v12.8.2** (versionCode 109), released 2026-08-25, two days after 12.8.1.
 A tracking release: **no new fork features**, the whole custom layer replayed onto the new base and
@@ -870,7 +910,7 @@ the build counter reset to `+001`.
 > **Size is flat**: 36.31 MiB → 36.33 MiB (+16 KiB). Last release's 7 MiB jump was Cronet arriving;
 > nothing comparable lands here.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -887,7 +927,7 @@ the build counter reset to `+001`.
 - **Version base moved to 12.8.2 / 109**, so this line's codes (`1090001`, `1090002`, …) all exceed
   the 12.8.1 line's (`1080001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.8.2
+### Upstream Podcini.A 12.8.2
 
 **The player stops being a Compose object.** Last release turned the two global preference objects
 into flows; this one does the same to playback, and the change is structural. The `InTheatre`
@@ -926,7 +966,9 @@ toolkit to hold its state.
 - **Build**: Android Gradle Plugin 9.3.1 → 9.3.2, and `media3-ui-compose` 1.11.0 joins the
   dependency set.
 
-## 12.8.1+001 (versionCode 1080001)
+## 12.8.1+001 — 2026-08-24
+
+Version code 1080001.
 
 Rebased onto upstream **v12.8.1** (versionCode 108), taking in **two** upstream releases at once —
 12.8.0 arrived on 2026-08-22 and 12.8.1 superseded it the next day, so this fork line skips straight
@@ -942,7 +984,7 @@ new base and the build counter reset to `+001`.
 > Google's Cronet stack and bundles the engine in the app, so the growth is upstream's, not the
 > fork's. See *Streaming now speaks HTTP/3* below for what it buys.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -961,7 +1003,7 @@ new base and the build counter reset to `+001`.
 - **Version base moved to 12.8.1 / 108**, so this line's codes (`1080001`, `1080002`, …) all exceed
   the 12.7.1 line's (`1060001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.8.0 and 12.8.1
+### Upstream Podcini.A 12.8.0, 12.8.1
 
 - **Streaming now speaks HTTP/3.** Playback streaming has left OkHttp for Chromium's network stack:
   on Android 12+ devices with a recent network module it uses the system's own HTTP engine, and
@@ -1026,7 +1068,9 @@ new base and the build counter reset to `+001`.
   about. Two app-wide coroutine scopes replace a scattering of per-object ones. A dropped `@Stable`
   annotation and several `mutableStateOf` wrappers come off model classes that never needed them.
 
-## 12.7.1+001 (versionCode 1060001)
+## 12.7.1+001 — 2026-08-21
+
+Version code 1060001.
 
 Rebased onto upstream **v12.7.1** (versionCode 106), taking in **two** upstream releases at once —
 12.7.0 arrived on 2026-08-18 and 12.7.1 superseded it two days later, so this fork line skips
@@ -1037,7 +1081,7 @@ replayed onto the new base and the build counter reset to `+001`.
 > shape. The one-way migration warning belongs to `12.6.0+001`; if you are coming from a 12.5.x
 > build it still applies, so export from the UI page first.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1051,7 +1095,7 @@ replayed onto the new base and the build counter reset to `+001`.
 - **Version base moved to 12.7.1 / 106**, so this line's codes (`1060001`, `1060002`, …) all exceed
   the 12.6.3 line's (`1040001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.7.0 and 12.7.1
+### Upstream Podcini.A 12.7.0, 12.7.1
 
 - **A second, slower Apple search that finds feeds the normal one hides.** "Deep search Apple
   Podcasts" joins the advanced search list: when Apple's index returns a podcast with no feed URL
@@ -1110,7 +1154,9 @@ replayed onto the new base and the build counter reset to `+001`.
 - **No schema change.** Realm stays at 158. Dependencies: OkHttp 5.4.0 → 5.5.0, and Compose
   `foundation-layout` 1.12.0 is pulled in explicitly.
 
-## 12.6.3+001 (versionCode 1040001)
+## 12.6.3+001 — 2026-08-17
+
+Version code 1040001.
 
 Rebased onto upstream **v12.6.3** (versionCode 104), a single commit on top of 12.6.2. A pure
 tracking release: **no new fork features**, the whole custom layer replayed onto the new base and
@@ -1121,7 +1167,7 @@ the build counter reset to `+001`.
 > `12.6.0+001`; if you are coming from a 12.5.x build it still applies, so export from the UI page
 > first.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1135,7 +1181,7 @@ the build counter reset to `+001`.
 - **Version base moved to 12.6.3 / 104**, so this line's codes (`1040001`, `1040002`, …) all exceed
   the 12.6.2 line's (`1030001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.6.3
+### Upstream Podcini.A 12.6.3
 
 - **Media that took seconds to start should start promptly now.** MP3 index seeking is switched off,
   so opening a variable-bitrate file no longer scans the whole thing to build an exact seek index
@@ -1161,7 +1207,9 @@ the build counter reset to `+001`.
   blocking indefinitely on a provider app that never reports itself ready.
 - **No schema or dependency changes.** Realm stays at 158; nothing in the dependency set moves.
 
-## 12.6.2+001 (versionCode 1030001)
+## 12.6.2+001 — 2026-08-16
+
+Version code 1030001.
 
 Rebased onto upstream **v12.6.2** (versionCode 103), a single commit on top of 12.6.1. A pure
 tracking release: **no new fork features**, the whole custom layer replayed onto the new base and
@@ -1172,7 +1220,7 @@ the build counter reset to `+001`.
 > loss. The one-way migration warning belongs to `12.6.0+001`; if you are coming from a 12.5.x build
 > it still applies, so export from the UI page first.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1185,7 +1233,7 @@ the build counter reset to `+001`.
 - **Version base moved to 12.6.2 / 103**, so this line's codes (`1030001`, `1030002`, …) all exceed
   the 12.6.1 line's (`1020001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.6.2
+### Upstream Podcini.A 12.6.2
 
 - **The 30-minute comment window finally works.** The previous release's threshold was written as a
   millisecond delta converted with `Duration.minutes`, so the intended 30 minutes was really 30 ms
@@ -1215,7 +1263,9 @@ the build counter reset to `+001`.
   / `Feed` id comments are corrected to say ids increment from `nowInMillis()` rather than
   `nowInMillis() * 100`. No dependency changes.
 
-## 12.6.1+001 (versionCode 1020001)
+## 12.6.1+001 — 2026-08-14
+
+Version code 1020001.
 
 Rebased onto upstream **v12.6.1** (versionCode 102) — the first *finished* 12.6 tag, where the
 previous release sat on the `v12.6.0-pre1` pre-release. A pure tracking release: **no new fork
@@ -1225,7 +1275,7 @@ features**, the whole custom layer replayed onto the new base and the build coun
 > you are coming from a 12.5.x build it still applies, so export from the UI page first. Upgrading
 > from `12.6.0+001` needs nothing.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1238,7 +1288,7 @@ features**, the whole custom layer replayed onto the new base and the build coun
 - **Version base moved to 12.6.1 / 102**, so this line's codes (`1020001`, `1020002`, …) all exceed
   the 12.6.0 line's (`1010001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.6.1
+### Upstream Podcini.A 12.6.1
 
 - **The external-source gateway now waits until it is actually connected.** The loose
   `discoverSources()` / `getSourceClients()` pair is replaced by an `AppGatewayRegistry` object that
@@ -1272,7 +1322,9 @@ features**, the whole custom layer replayed onto the new base and the build coun
   `1.4.0` dropped in its favour, webkit `1.16.0` → `1.17.0`, navigation3 runtime/ui `1.1.5` →
   `1.1.6`, debug ui-tooling `1.11.4` → `1.12.0`.
 
-## 12.6.0+001 (versionCode 1010001)
+## 12.6.0+001 — 2026-08-14
+
+Version code 1010001.
 
 Rebased onto upstream **v12.6.0-pre1** (versionCode 101), folding in **v12.5.12** (100) as well —
 that line was built as `12.5.12+001` but never published, so its upstream changes arrive here. A
@@ -1285,7 +1337,7 @@ and the build counter reset to `+001`.
 > feed's auto-download/enqueue configuration into a new embedded model. Going back to a 12.5.x
 > build afterwards would mean wiping app data — export from the UI page first.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1298,7 +1350,7 @@ and the build counter reset to `+001`.
 - **Version base moved to 12.6.0 / 101**, so this line's codes (`1010001`, `1010002`, …) all exceed
   the 12.5.x lines' (`1000001`, `990001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.5.12
+### Upstream Podcini.A 12.5.12
 
 - **The Facets filter is fixed once more.** `FacetsVM` stops caching the filter in a `mutableStateOf`,
   reading it back from `facetsPrefs` on each access and reassigning `facetsPrefs` on write, with a
@@ -1316,7 +1368,7 @@ and the build counter reset to `+001`.
   function now always reports updated.
 - **Simplified Chinese integrated** — 374 lines of `values-zh-rCN`, the bulk of that release's diff.
 
-### Inherited from upstream 12.6.0
+### Upstream Podcini.A 12.6.0
 
 - **Auto-download/enqueue configuration moved into its own DB model.** Everything a feed used to
   carry inline — the episode filter (`filterStringADL`, duration floor/ceiling), the sort order, the
@@ -1342,13 +1394,15 @@ and the build counter reset to `+001`.
 - **Smaller repairs.** `Chapter` and `Timer` lose their indexed `id` field, and a `&&` that should
   have been `AND` in a Realm query string on the Logs screen is fixed.
 
-## 12.5.11+001 (versionCode 990001)
+## 12.5.11+001 — 2026-08-10
+
+Version code 990001.
 
 Rebased onto upstream **v12.5.11** (versionCode 99), folding in **v12.5.10** (98) as well — upstream
 cut two releases a day apart. A pure tracking release — **no new fork features**; the whole custom
 layer replayed onto the new base and the build counter reset to `+001`.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1360,7 +1414,7 @@ layer replayed onto the new base and the build counter reset to `+001`.
 - **Version base moved to 12.5.11 / 99**, so this line's codes (`990001`, `990002`, …) all exceed the
   12.5.9 line's (`970001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.5.10
+### Upstream Podcini.A 12.5.10
 
 - **Duplicate handling rebalanced.** The *related* links between duplicates are now built from the
   full title-or-URL candidate set rather than the subset whose durations matched within 5 %, and an
@@ -1388,7 +1442,7 @@ layer replayed onto the new base and the build counter reset to `+001`.
 - **"Search all sources" sticks.** Searching with no explicit source now resets the provider to the
   Combined searcher rather than leaving whichever single source was selected last.
 
-### Inherited from upstream 12.5.11
+### Upstream Podcini.A 12.5.11
 
 - **Facets sort and filter actually apply.** Both were read straight back from preferences on every
   access, so the screen never recomposed when you changed them; they are now backed by observable
@@ -1413,12 +1467,14 @@ layer replayed onto the new base and the build counter reset to `+001`.
   from a YouTube feed's name.
 - **xmlutil 1.0.1 → 1.0.2.**
 
-## 12.5.9+001 (versionCode 970001)
+## 12.5.9+001 — 2026-08-09
+
+Version code 970001.
 
 Rebased onto upstream **v12.5.9** (versionCode 97). A pure tracking release — **no new fork
 features**; the whole custom layer replayed onto the new base and the build counter reset to `+001`.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1430,7 +1486,7 @@ features**; the whole custom layer replayed onto the new base and the build coun
 - **Version base moved to 12.5.9 / 97**, so this line's codes (`970001`, `970002`, …) all exceed the
   12.5.8 line's (`960001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.5.9
+### Upstream Podcini.A 12.5.9
 
 - **OnlineFeed knows a feed you already have.** The existence check was split in two: a strict
   match on download URL, and a fuzzy match on title, author, domain and description prefix. A feed
@@ -1456,12 +1512,14 @@ features**; the whole custom layer replayed onto the new base and the build coun
   the player, sync service and timer dialog moved to the app's own `nowInMillis()`, and
   `EpisodeScreen`'s header was restructured.
 
-## 12.5.8+001 (versionCode 960001)
+## 12.5.8+001 — 2026-08-08
+
+Version code 960001.
 
 Rebased onto upstream **v12.5.8** (versionCode 96). A pure tracking release — **no new fork
 features**; the whole custom layer replayed onto the new base and the build counter reset to `+001`.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1473,7 +1531,7 @@ features**; the whole custom layer replayed onto the new base and the build coun
 - **Version base moved to 12.5.8 / 96**, so this line's codes (`960001`, `960002`, …) all exceed the
   12.5.7 line's (`950001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.5.8
+### Upstream Podcini.A 12.5.8
 
 - **External audio no longer bypasses the player cache.** Media3Player used to build a second,
   separate `CacheDataSource` chain when playing a stream chosen through the client-side audio-spec
@@ -1488,12 +1546,14 @@ features**; the whole custom layer replayed onto the new base and the build coun
 - **OnlineFeed texts are selectable.** The feed description, episode titles and the removal/cancel
   log block sit inside a selection container, so a podcast's details can be copied out by hand.
 
-## 12.5.7+001 (versionCode 950001)
+## 12.5.7+001 — 2026-08-07
+
+Version code 950001.
 
 Rebased onto upstream **v12.5.7** (versionCode 95). A pure tracking release — **no new fork
 features**; the whole custom layer replayed onto the new base and the build counter reset to `+001`.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Nothing removed, nothing changed.** Live theming, the one-file category backup with the database
   snapshot, the token-gated headless export, the black-yellow identity and the clean-exit back
@@ -1505,7 +1565,7 @@ features**; the whole custom layer replayed onto the new base and the build coun
 - **Version base moved to 12.5.7 / 95**, so this line's codes (`950001`, `950002`, …) all exceed the
   12.5.6 line's (`940001`, …) and upgrades stay monotonic.
 
-### Inherited from upstream 12.5.7
+### Upstream Podcini.A 12.5.7
 
 - **Logs screen, further amended.** The mode title is now an icon; Session, Downloads and Shares
   modes gained a switch to show success- or error-only entries; Downloads mode hides past superseded
@@ -1520,12 +1580,14 @@ features**; the whole custom layer replayed onto the new base and the build coun
 - The custom-media-folder warning now says it falls back to the internal media folder rather than
   that it is "currently using" one.
 
-## 12.5.6+002 (versionCode 940002)
+## 12.5.6+002 — 2026-08-06
+
+Version code 940002.
 
 Rebased onto upstream **v12.5.6** (versionCode 94) — twelve upstream releases on from the 12.4.10
 base — and the fork's build counter switched to zero-padded numbering.
 
-### Fork layer
+### 白い熊 空中線
 
 - **Toasts re-styled onto upstream's new toast stack.** Upstream removed the single-message
   `CustomToast` in favour of `CommonToast`, which queues messages instead of overriding them, shows
@@ -1544,7 +1606,7 @@ base — and the fork's build counter switched to zero-padded numbering.
   monotonic across the switch. Builds and releases made before the switch keep their names; nothing
   is retagged or renamed.
 
-### Inherited from upstream 12.4.11 → 12.5.6
+### Upstream Podcini.A 12.4.11 – 12.5.6
 
 - **Stream selection.** A `StreamChanger` popup in PlayerDetailed picks locale, codec and bitrate for
   audio, and codec, resolution and protocol for video; a "Prefer muxed video" feed option falls back
@@ -1564,11 +1626,15 @@ base — and the fork's build counter switched to zero-padded numbering.
 - Assorted fixes: feed-settings URL edits now persist, Library feed-origin filters amended and a
   crash fixed, Search tolerates special characters and records all queries in history.
 
-## 12.4.10+5 (versionCode 820005)
+## 12.4.10+5 — 2026-07-25
+
+Version code 820005.
 
 Implements 白い熊's **保存復元** state-export contract, and turns the category backup into a full restore point.
 
-### Major features
+### 白い熊 空中線
+
+#### Major features
 
 - **Headless, token-gated state export.** An exported broadcast receiver answers two actions —
   `shiroikuma.kuchusen.action.EXPORT_STATE` and `shiroikuma.kuchusen.action.LIST_CATEGORIES` — with no
@@ -1615,7 +1681,7 @@ Implements 白い熊's **保存復元** state-export contract, and turns the cat
   enough to walk a token out. It lives in its own device-local preferences file that no export category
   touches, so the token can never travel inside a backup ZIP.
 
-### Fixes & behavior
+#### Fixes & behavior
 
 - **Family backup file-name convention** (白い熊, 2026-07-25): every backup this app writes — from the
   automation path *and* from the Export/Import panel — is now named
@@ -1626,18 +1692,22 @@ Implements 白い熊's **保存復元** state-export contract, and turns the cat
 - The database entry is deflated at `BEST_SPEED`: a realm file is large and already compact, so the time
   saved matters more than the ratio.
 
-### Packaging & identity
+#### Packaging & identity
 
 - Declares **`MANAGE_EXTERNAL_STORAGE`**, so an automation run can honour the directory its caller names.
   Without the grant the `path` extra is ignored in favour of the configured SAF directory (and only fails
   with `no-storage-access` when there is none); a warning row under the token opens the grant screen while
   the permission is missing.
 
-## 12.4.10+4 (versionCode 820004)
+## 12.4.10+4 — 2026-07-25
+
+Version code 820004.
 
 Rebased onto upstream **v12.4.10** (versionCode 82) — the fork layer replayed from the 12.1.7 line.
 
-### Major features
+### 白い熊 空中線
+
+#### Major features
 
 - **Export / Import (settings backup)** as the first section of the 白い熊 空中線 UI page:
   - A **settable export directory** (SAF folder picker; stored device-locally and deliberately never exported, since a foreign device holds no permission for the URI). With no directory set, export falls back to a save-as picker.
@@ -1650,7 +1720,7 @@ Rebased onto upstream **v12.4.10** (versionCode 82) — the fork layer replayed 
 - **Success dialogs & the auto-close chain**: successful export shows a black, yellow-bordered "✓ Export finished" dialog; import shows "✓ Import finished" with **Later** / **Restart now** (Restart relaunches the app). Acknowledging success (OK / Later) closes the whole chain — the info dialog, the Export/Import panel beneath it, and the UI settings page down to the app's main screen, with the settings backstack reset. Failures ("Export failed: …", "Import failed: …", "No categories selected.") show as red inline status and leave the panel open for a retry.
 - **ArcaneChat-style action row** in the panel: round-pill outline buttons — Cancel alone on the left, Import and Export grouped on the right; pills disable and dim while an export/import runs.
 
-### UI & theming
+#### UI & theming
 
 - **白い熊 空中線 UI page** (top of Settings): live whole-app theming — foundation colours (background, text, secondary text, accent, border) with an RGBA colour picker, live preview swatch and one-click recent colours; font family with external `.ttf`/`.otf` import (each option rendered in its own glyphs); font size (50–200 %) and weight (100–900) sliders; corner roundness and border thickness sliders bottoming out at 0. Every change re-skins the whole app instantly via a Compose-state-backed store; one tap resets to the house style.
 - **kxkb-style page look**: 20 sp bold accent section headings underlined exactly as wide as their text (2.5 dp bar), hairline full-width separators between sections, and a matching 17 sp sub-heading style (1.5 dp underline).
@@ -1660,12 +1730,12 @@ Rebased onto upstream **v12.4.10** (versionCode 82) — the fork layer replayed 
 - **Drawer "moon" icons** (next to Settings and the bottom banner) use the fork's yellow traced glyph instead of the upstream colour artwork.
 - The default look out of the box is the **black-yellow house style** — baked into the defaults, no seeding step.
 
-### Fixes & behavior
+#### Fixes & behavior
 
 - Back on the home screen with nothing left to pop now **finishes the activity** to exit cleanly, instead of showing a "No more screens back" toast and sticking.
 - Removed the upstream "unofficial version / GPL" startup notice.
 
-### Packaging & identity
+#### Packaging & identity
 
 - App id **`shiroikuma.kuchusen`** (installs side-by-side with upstream Podcini.A), launcher label **白い熊 空中線**, provider authority `shiroikuma.kuchusen.provider`; the code namespace stays `ac.mdiq.podcini`.
 - **Launcher icon**: the upstream glyph re-traced as pure-yellow (`#FFFF00`) line art on black — adaptive icon with monochrome layer, safe-zone fitted; the splash screen retraced to match.
