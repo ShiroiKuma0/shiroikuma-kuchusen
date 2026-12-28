@@ -30,13 +30,23 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// Fork version: VERSION_NAME/VERSION_CODE track upstream (gradle.properties); BUILD_NUMBER is our
-// per-build increment. versionName = "<VERSION_NAME>+<BUILD_NUMBER padded to 3 digits>" (so APK
-// filenames sort in build order — "+010" after "+009", not before "+9"),
-// versionCode = VERSION_CODE * 10000 + BUILD_NUMBER (plain integer; padding is text only).
+// Fork version. Upstream's own literals stay untouched in defaultConfig below; the name is
+// "<upstream versionName>+<pin>+<BUILD_NUMBER padded to 3>", where the pin names the upstream commit
+// `custom` is rebased on: "<committer date>.<HH-MM>.g<8-char sha>", in UTC. The version code is a
+// plain number of ours (FORK_VERSION_CODE), one higher with every build and computed from nothing.
 val buildNumber = project.property("BUILD_NUMBER").toString().toInt()
-val forkVersionName = "${project.property("VERSION_NAME")}+${buildNumber.toString().padStart(3, '0')}"
-val forkVersionCode = project.property("VERSION_CODE").toString().toInt() * 10000 + buildNumber
+val forkVersionCode = project.property("FORK_VERSION_CODE").toString().toInt()
+fun gitOut(vararg args: String): String = providers.exec {
+    workingDir = rootDir
+    environment("TZ", "UTC")
+    commandLine(listOf("git") + args)
+    isIgnoreExitValue = true
+}.standardOutput.asText.get().trim()
+val upstreamPin: String = run {
+    val base = gitOut("merge-base", "HEAD", "main")
+    if (base.length < 8) ""
+    else gitOut("show", "-s", "--date=format-local:%Y-%m-%d.%H-%M", "--format=%cd", base) + ".g" + base.take(8)
+}
 
 configure<ApplicationExtension> {
     namespace = "ac.mdiq.podcini"
@@ -51,8 +61,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = forkVersionCode
-        versionName = forkVersionName
+        versionCode = 134
+        versionName = "12.14.3"
 
         ndkVersion = "30.0.16248370"
 
@@ -192,6 +202,16 @@ configure<ApplicationExtension> {
     }
 }
 
+// Fork version, laid over upstream's literals (see the top of this file).
+val forkVersionName: String = run {
+    val config = extensions.getByType<ApplicationExtension>().defaultConfig
+    val name = listOf(config.versionName.orEmpty(), upstreamPin, buildNumber.toString().padStart(3, '0'))
+        .filter { it.isNotEmpty() }.joinToString("+")
+    config.versionName = name
+    config.versionCode = forkVersionCode
+    name
+}
+
 androidComponents {
     val androidExt = extensions.getByType<ApplicationExtension>()
     val appName = "Podcini.A"
@@ -232,8 +252,8 @@ configurations {
 }
 
 // ---- shiroikuma-kuchusen fork build entrypoint ------------------------------------------------
-// Build the free release, copy the signed arm64-v8a APK to ~/tmp under our filename, then bump
-// BUILD_NUMBER for the next build. Values are captured at configuration time (configuration cache).
+// Build the free release, copy the signed arm64-v8a APK to ~/tmp under our filename, then raise
+// BUILD_NUMBER and FORK_VERSION_CODE for the next build. An APK that exists is never overwritten. Values are captured at configuration time (configuration cache).
 run {
     val apkOutDir = layout.buildDirectory.dir("outputs/apk/free/release")
     val targetDir = File(System.getProperty("user.home"), "tmp")
@@ -241,28 +261,32 @@ run {
     val capturedVersionName = forkVersionName
     val capturedVersionCode = forkVersionCode
     val capturedBuildNumber = buildNumber
+    val capturedPin = upstreamPin
 
     tasks.register("buildFork") {
-        description = "Build the free release APK, copy the arm64-v8a APK to ~/tmp, and bump BUILD_NUMBER."
+        description = "Build the free release APK, copy the arm64-v8a APK to ~/tmp, and raise the counter and the version code."
         group = "build"
         dependsOn("assembleFreeRelease")
         doLast {
+            if (capturedPin.isEmpty()) throw GradleException("No upstream pin: `git merge-base HEAD main` found nothing")
             val outputDir = apkOutDir.get().asFile
             targetDir.mkdirs()
             val apk = outputDir.listFiles { _, name -> name.endsWith(".apk") && name.contains("arm64-v8a") }
                 ?.firstOrNull()
                 ?: throw GradleException("No arm64-v8a APK found in $outputDir")
             val targetFile = File(targetDir, "shiroikuma-kuchusen_${capturedVersionName}_arm64-v8a.apk")
-            apk.copyTo(targetFile, overwrite = true)
+            if (targetFile.exists()) throw GradleException("$targetFile exists already; a build is never overwritten")
+            apk.copyTo(targetFile, overwrite = false)
             println(">>> ${targetFile.absolutePath}")
             println(">>> versionCode $capturedVersionCode")
 
-            // Auto-increment BUILD_NUMBER for the next build.
-            val next = capturedBuildNumber + 1
+            // Raise both numbers for the next build.
             gradlePropsFile.writeText(
-                gradlePropsFile.readText().replace("BUILD_NUMBER=$capturedBuildNumber", "BUILD_NUMBER=$next")
+                gradlePropsFile.readText()
+                    .replace("\nBUILD_NUMBER=$capturedBuildNumber\n", "\nBUILD_NUMBER=${capturedBuildNumber + 1}\n")
+                    .replace("\nFORK_VERSION_CODE=$capturedVersionCode\n", "\nFORK_VERSION_CODE=${capturedVersionCode + 1}\n")
             )
-            println(">>> BUILD_NUMBER bumped to $next")
+            println(">>> next: BUILD_NUMBER ${capturedBuildNumber + 1}, FORK_VERSION_CODE ${capturedVersionCode + 1}")
         }
     }
 }
