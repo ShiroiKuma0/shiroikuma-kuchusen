@@ -13,15 +13,18 @@ This repository (`ShiroiKuma0/shiroikuma-kuchusen`) is a fork. We track upstream
 
 ## Fork Workflow — READ THIS FIRST
 
-This is the most important section. The whole point of this repo is to maintain a small set of
-customizations on top of upstream and rebuild as upstream releases new versions.
+**Sync, commit and release are the global skills “up”, “c” and “p”, with the sheet
+`~/.claude/skills/up/repos/shiroikuma-kuchusen.md`** and the rules in `~/.claude/skills/up/RULES.md`.
+There are no local skills. Everything about remotes, tracking, version, build, delivery, changelog
+and conflict points is in the sheet; this file holds only what is particular to the code.
 
-### Git remotes & branches
+### Branches
 
-- `origin` → `git@github.com:ShiroiKuma0/shiroikuma-kuchusen.git` — our fork (push here).
-- `upstream` → `https://github.com/XilinJia/Podcini.A.git` — the original (read-only, for rebasing).
 - **`main`** mirrors upstream's `main` (fast-forward only). We do **not** develop on it.
-- **`custom`** is our development branch. **All our work lives here.** This is the default working branch.
+- **`custom`** is our development branch and the default branch on GitHub. **All our work lives here.**
+- `origin` is `ShiroiKuma0/shiroikuma-kuchusen`; `upstream` is fetch-only.
+- **Upstream tracking: `git`** — the version name pins the upstream commit we stand on. See the
+  global **git-versioning** skill.
 
 ### Our customizations (what makes this a fork)
 
@@ -33,76 +36,34 @@ customizations on top of upstream and rebuild as upstream releases new versions.
 | Provider authority | `${APP_ID}.provider` (= `shiroikuma.kuchusen.provider`; must match `${applicationId}.provider` in the manifest, which `FileProvider.getUriForFile` reads via `R.string.provider_authority`) | `resValue("string", "provider_authority", …)` |
 | Signing | own keystore, gitignored config | `keystore.properties` → `~/.android-keystores/shiroikuma-kuchusen.jks` (alias `kuchusen`) |
 | App icon | yellow `#FFFF00` line-art on black (our style) | adaptive icon under `app/src/main/res/` (see Icon below) |
+| Theme store and UI page | live colours, fonts, shape | `ui/compose/KuchusenUi.kt`, `ui/screens/prefscreens/KuchusenUiScreen.kt`, hooks in `ui/compose/AppTheme.kt` |
+| Export / import by category | one ZIP with the database snapshot, verified as written | `config/settings/KuchusenExport.kt` |
+| Automation (保存復元) | headless export, data door, progress | `config/automation/*` and their manifest entries |
+| Startup screen, launcher shortcuts | in the house colours; the shortcuts reach our app ID | `activity/MainActivity.kt`, `res/xml/shortcuts.xml` |
+| Japanese for every string we add | same keys in both files | `res/values/strings.xml`, `res/values-ja/strings.xml` |
 
 The app ID is deliberately changed so this fork installs **alongside** upstream Podcini.A without
 conflict. The namespace is intentionally kept as `ac.mdiq.podcini` so `R`/`BuildConfig` and all
 source packages remain unchanged — only the installed package id, label, and icon differ.
 
-### Versioning & APK naming
+### Version
 
-We base our version on upstream and add a fork increment (`BUILD_NUMBER`).
-
-- `VERSION_NAME` / `VERSION_CODE` in `gradle.properties` **track upstream** (currently `12.8.7` / `114`).
-- `BUILD_NUMBER` is **our** increment. It starts at `1` and bumps by `1` on every build.
-- Fork `versionName` = `"<VERSION_NAME>+<BUILD_NUMBER>"`, with the counter **zero-padded to three
-  digits** (e.g. `12.8.7+001`) so builds sort in order in file lists — `+010` must land after
-  `+009`, not before `+9`.
-- Fork `versionCode` = `VERSION_CODE * 10000 + BUILD_NUMBER` (e.g. `114 * 10000 + 1 = 1140001`).
-  The padding is **text only** — the versionCode keeps the plain integer.
-- Output APK filename = `shiroikuma-kuchusen_<VERSION_NAME>+<BUILD_NUMBER>_arm64-v8a.apk`
-  (e.g. `shiroikuma-kuchusen_12.8.7+001_arm64-v8a.apk`).
-
-So the first build is `+001` (`1140001`), the next build is `+002` (`1140002`), and so on. On a new
-upstream version, `BUILD_NUMBER` resets to `1` (see the **upstream-new-version** skill).
-
-**Never rename what is already built.** Builds made before the padding switch (e.g.
-`shiroikuma-kuchusen_12.5.6+1_arm64-v8a.apk`) keep their names — on `~/tmp/`, on the phone, and in
-any release already cut. The padding starts with the next build. (Global rule: `/after-build`.)
-
-### Building
-
-Requires **JDK 21** (the default `java` on this machine is JDK 11) and the **Android SDK** (`sdk.dir`
-in the gitignored `local.properties` → `/home/shiroikuma/android-sdk`; needs the android-37 platform,
-build-tools 37.0.0, and NDK 29.0.14206865 — all present on this host).
-
-```bash
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFork
-```
-
-`buildFork` (defined in `app/build.gradle.kts`):
-1. builds `assembleFreeRelease` (signed, via `keystore.properties`),
-2. copies the **arm64-v8a** APK to `~/tmp/shiroikuma-kuchusen_<version>_arm64-v8a.apk`,
-3. **auto-increments `BUILD_NUMBER`** in `gradle.properties` for the next build.
-
-See the **build-apk** skill for the full build-and-transfer procedure (scp to skhw / adb push).
-
-### Rebasing onto a new upstream release
-
-When 白い熊 says a new upstream version is out, follow the **upstream-new-version** skill. In short:
-1. `git fetch upstream --tags`.
-2. Fast-forward `main` to the new upstream release.
-3. Back up `custom`, then rebase it onto `main`, preserving every customization in the table above.
-4. Set `VERSION_NAME` / `VERSION_CODE` to the new upstream values and **reset `BUILD_NUMBER` to `1`**.
-5. Build the new `+001` with `./gradlew buildFork`; continue further changes as `+002`, `+003`, …
-
-### HARD RULES (do not violate)
-
-- **Never install APKs to the phone automatically.** After building, **ask** (via `AskUserQuestion`)
-  how to transfer — scp to skhw (first choice) or `adb push` to `/sdcard/tmp/`. 白い熊 installs it
-  manually from there. Do **not** use `adb install`.
-- **adb runs UNSANDBOXED** (`dangerouslyDisableSandbox: true`) — global hard rule in
-  `~/.claude/CLAUDE.md`; the sandbox blocks adb's server socket.
-- **Never commit or push on your own.** Develop and build, let 白い熊 test, and **only commit/push
-  when 白い熊 explicitly says "Push"**. Push goes to `origin` (`custom` branch; `main` is a
-  fast-forward of upstream).
+- Upstream's `versionCode` / `versionName` literals in `app/build.gradle.kts` are never edited; the
+  build lays ours over them.
+- Name: `<upstream version>+<base commit date>.<HH-MM>.g<8-char sha>+<NNN>` (UTC).
+- `gradle.properties` holds the **next** build's `BUILD_NUMBER` (`+000` on every new base) and
+  `FORK_VERSION_CODE` (a plain number, never reset). `buildFork` raises both.
 
 ## Build Commands
 
 ```bash
-./gradlew buildFork              # Our fork build: free release → ~/tmp + bump BUILD_NUMBER (use this)
-./gradlew assembleFreeRelease    # Build free release APK only (signed via keystore.properties)
-./gradlew assembleFreeDebug      # Build debug APK (app id gets .debug suffix)
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFork < /dev/null   # our build → ~/tmp
+./gradlew assembleFreeRelease    # free release APK only (signed via keystore.properties)
+./gradlew assembleFreeDebug      # debug APK (app id gets the .debug suffix)
 ```
+
+JDK 21 is required (the default `java` on this machine is 11), and the Android SDK named in the
+gitignored `local.properties`.
 
 **Product flavors:** `free` (no Google Play Services; Conscrypt) and `play` (GMS + Chromecast).
 We ship **`free`** (the microG/no-GMS phone). ABI split: `arm64-v8a` + a `universal` APK; we deploy
@@ -127,7 +88,7 @@ signature check, so our identity rebrand needs no in-app workaround.
 
 ## Key Configuration Files
 
-- `gradle.properties` — fork `APP_ID`, `VERSION_NAME`/`VERSION_CODE`/`BUILD_NUMBER` (appended block),
+- `gradle.properties` — fork `APP_ID`, `BUILD_NUMBER`, `FORK_VERSION_CODE` (appended block),
   plus upstream's Gradle/Kotlin settings (configuration cache is ON).
 - `app/build.gradle.kts` — Android config, flavors, signing, fork version logic, the `buildFork` task.
 - `keystore.properties` — signing config (gitignored; → `~/.android-keystores/shiroikuma-kuchusen.jks`).
