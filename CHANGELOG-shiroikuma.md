@@ -2,7 +2,9 @@
 
 Everything built on top of stock [Podcini.A](https://github.com/XilinJia/Podcini.A).
 
-## Unreleased
+## 12.29.3+2026-12-24.12-51.gab0d2a73+006 — 2026-12-29
+
+Version code 1340009.
 
 Rebased onto upstream **12.29.3** (commit `ab0d2a7`, 2026-12-24) — 54 commits since 12.14.3.
 

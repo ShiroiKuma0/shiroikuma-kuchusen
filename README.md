@@ -4,25 +4,37 @@
 
 # 白い熊 空中線
 
-**A podcast & media player re-skinned into the black-yellow house style, themable live, backing itself up in one file — by hand or on command.**
+**A podcast & media player redrawn from the ground up in black and yellow, with every filter on the page, themable live, backing itself up in one file — by hand or on command.**
 
-A fork of [Podcini.A](https://github.com/XilinJia/Podcini.A) with **major additions**: a live whole-app theming page (colours, fonts, shapes — every change re-skins the app instantly), a one-file category backup that includes the whole listening database, an automation interface that lets a sister app trigger that backup headlessly, a data door that hands the whole backup to a caller it can identify — so a wiped phone can be put back — and a black-yellow line-art identity.
+A fork of [Podcini.A](https://github.com/XilinJia/Podcini.A) with **major additions**: a complete redesign of every page, a Home page, filters that unfold on the page instead of in dialogs, a live theming page where every kind of item has its own colour, podcasts that need a login, a one-file category backup that includes the whole listening database, an automation interface that lets a sister app trigger that backup headlessly, a data door that hands the whole backup to a caller it can identify — so a wiped phone can be put back — and a black-yellow line-art identity.
 
 Installs **side-by-side** with Podcini.A (app id `shiroikuma.kuchusen`).
 
-**📥 Latest release: [`12.14.3+001`](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases)
+**📥 Latest release: [`12.29.3+2026-12-24.12-51.gab0d2a73+006`](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases)
 
 </div>
 
 ---
 
+## 🖤 Redrawn from the ground up — black and yellow
+
+The blurred covers and grey sheets are gone. Every page sits on true black, every button is an outlined pill, and every icon is coloured by what it does, so a menu is read by colour before it is read by word. The app opens on a **Home** page — “Continue”, “New episodes”, “Podcasts” and “Add podcast”. The podcast page has a head that folds away as you scroll, the player and the episode page have controls you can tell apart, and queues are cards you drag by a handle. The launcher icon, the startup screen, the toasts and the widget all follow.
+
+## 🔎 Filters on the page, not in dialogs
+
+One way to narrow a list, everywhere: a search field with a live count, a coloured bar that shows how many episodes are new, in progress or played, a row of tokens for what is switched on, and all groups unfolding in place. The podcast page, Facets, Search, Online search, the Library and Queues all work this way, and Statistics and History choose their period — all time, this month, this year, or from one month to another — in a row on the page.
+
 ## 🎨 Live whole-app theming — the 白い熊 空中線 UI page
 
-One page themes everything, live: foundation colours (background, text, secondary, accent, border) with an RGBA picker and one-click recents, font family with external `.ttf`/`.otf` import, font size and weight sliders, corner roundness and border thickness. Every slider tick re-skins the whole app the instant it moves — no apply, no restart. The black-yellow house style is the built-in default; one tap resets back to it. Long-press the drawer's settings cog — or the subscriptions screen's top-right menu button — to jump straight to the page.
+One page themes everything, live. Each kind of item — button text, menu icon, tab frame, episode state — has a colour of its own; sizes and fonts are set beside it, with external `.ttf`/`.otf` import. Folding sections with previews, an index you can rearrange and a search field keep the page quick to use, and any colour can be reset alone or all at once. The language of the app is chosen here too: Japanese, English or simplified Chinese, with a complete Japanese translation of the whole app. Long-press the drawer’s settings line to jump straight to the page.
+
+## 🎧 Playback and podcasts that just work
+
+Podcasts that stood still at 0:00 on Huawei’s EMUI now play, because the app decodes the audio itself. Playback errors name the episode and the reason in plain words. A podcast is added by name or by pasting its address; a feed that needs a **login** asks for it and uses it only with the podcast’s own servers, and sharing warns you before a private address leaves the phone.
 
 ## 📦 Export / Import — the whole app in one file, by category
 
-The first section of the UI page backs the app up into a single ZIP: **Subscribed feeds, Database, Colours, Typography & fonts, Shape & borders, App settings** — all preselected. Settings travel as plain per-category JSON (plus your imported fonts); the **Database** category carries a transactionally consistent snapshot of the listening database itself — episodes, play positions, queues, ratings — so one file is a real restore point, not a settings dump. Every archive is decompressed again as it is written and checked entry by entry, so an export either produces a backup that reads back or refuses out loud — it never reports success on a file that cannot be restored. Set an export directory once and the page answers "Last export: …" every time it opens; settings imports merge (never wipe) and skip feeds you already have, while a restored database takes effect on the restart the app then insists on.
+The “Export / Import” section of the UI page backs the app up into a single ZIP: **Subscribed feeds, Database, Colours, Typography & fonts, Shape & borders, App settings** — all preselected. Settings travel as plain per-category JSON (plus your imported fonts); the **Database** category carries a transactionally consistent snapshot of the listening database itself — episodes, play positions, queues, ratings — so one file is a real restore point, not a settings dump. Every archive is decompressed again as it is written and checked entry by entry, so an export either produces a backup that reads back or refuses out loud — it never reports success on a file that cannot be restored. Set an export directory once and the page answers "Last export: …" every time it opens; settings imports merge (never wipe) and skip feeds you already have, while a restored database takes effect on the restart the app then insists on.
 
 ## 🤖 Backup on command — headless
 
@@ -31,10 +43,6 @@ The app answers a broadcast from a sister automation app and exports itself with
 ## 🚪 The data door — restoring a wiped phone
 
 A second, stricter entrance exists for the app that rebuilds a phone from nothing. It hands the whole backup over a file descriptor the caller opened — never a path — and it will only talk to a caller it can name, whose uid the kernel confirms and whose signing certificate matches a pinned fingerprint. That is what lets your subscriptions, play positions and queues come back on a freshly wiped device, where no token has ever been pasted and nothing has been configured yet. Restores land on disk before the app reports success, so a backup that says it worked did.
-
-## 🖤 Black-yellow identity, everywhere
-
-The launcher icon is the Podcini glyph re-traced as pure-yellow line art on black (adaptive + monochrome), the startup screen shows that same glyph on the house background while the app opens its database, menus and dialogs sit on true black, and toasts follow the house style — black, yellow text, yellow border. The startup screen reads its colours from the UI page too, so theming the app re-skins the very first thing you see.
 
 ---
 
@@ -51,4 +59,4 @@ cd shiroikuma-kuchusen
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFork
 ```
 
-`buildFork` assembles the signed arm64-v8a `free` release APK as `shiroikuma-kuchusen_<version>+<build>_arm64-v8a.apk` — the build counter zero-padded to three digits, so builds sort in order — and bumps the counter. Development happens on the `custom` branch; `main` mirrors upstream.
+`buildFork` assembles the signed arm64-v8a `free` release APK as `shiroikuma-kuchusen_<version>_arm64-v8a.apk`, whose version names the upstream commit it stands on — the build counter zero-padded to three digits, so builds sort in order — and bumps the counter. Development happens on the `custom` branch; `main` mirrors upstream.
