@@ -31,7 +31,7 @@ class AppPrefs: RealmObject {
     var showSkip: Boolean = true
     var showDownloadReport: Boolean = true
 
-    var defaultPage: String = DefaultPages.Library.name
+    var defaultPage: String = DefaultPages.Home.name
 
     var backButtonOpensDrawer: Boolean = false
 

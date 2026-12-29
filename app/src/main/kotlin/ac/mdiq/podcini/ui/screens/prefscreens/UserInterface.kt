@@ -6,11 +6,9 @@ import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 
 import ac.mdiq.podcini.storage.database.upsert
-import ac.mdiq.podcini.ui.compose.AppTheme
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.TitleSummaryActionColumn
 import ac.mdiq.podcini.ui.compose.TitleSummarySwitchRow
-import ac.mdiq.podcini.ui.compose.appTheme
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.screens.DefaultPages
 import ac.mdiq.podcini.utils.LogLevel
@@ -21,20 +19,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,21 +53,8 @@ fun UserInterfaceScreen() {
 
     Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp).verticalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surface)) {
         Text(stringResource(R.string.appearance), color = textColor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        var theme by remember { mutableStateOf(appTheme) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
-            RadioButton(selected = theme == AppTheme.SYSTEM, onClick = { theme = AppTheme.SYSTEM; appTheme = AppTheme.SYSTEM })
-            Text(stringResource(R.string.pref_theme_title_automatic), color = textColor, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            RadioButton(selected = theme == AppTheme.LIGHT, onClick = { theme = AppTheme.LIGHT; appTheme = AppTheme.LIGHT })
-            Text(stringResource(R.string.pref_theme_title_light), color = textColor, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            RadioButton(selected = theme == AppTheme.DARK , onClick = { theme = AppTheme.DARK; appTheme = AppTheme.DARK })
-            Text(stringResource(R.string.pref_theme_title_dark), color = textColor, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-        }
-        TitleSummarySwitchRow(R.string.pref_dynamic_theme_title, R.string.pref_dynamic_theme_message, appPrefs.useDynamicThemes) { appIOScope.launch { upsert(appPrefs) { p-> p.useDynamicThemes = it } } }
-        if (theme != AppTheme.LIGHT && !appPrefs.useDynamicThemes) TitleSummarySwitchRow(R.string.pref_black_theme_title, R.string.pref_black_theme_message, appPrefs.themeBlack) { appIOScope.launch { upsert(appPrefs) { p-> p.themeBlack = it } } }
+        // Upstream's choice of a theme stood here; every colour is set on the 白い熊 空中線 UI page.
+        TitleSummaryActionColumn(R.string.kuchusen_ui_label, R.string.kuchusen_ui_sum) { pfBackStack.add(PFNav.KuchusenUI) }
         TitleSummarySwitchRow(R.string.pref_episode_cover_title, R.string.pref_episode_cover_summary, appPrefs.useEpisodeCover) { appIOScope.launch { upsert(appPrefs) { p-> p.useEpisodeCover = it } } }
         Text(stringResource(R.string.external_elements), color = textColor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
         TitleSummarySwitchRow(R.string.pref_show_notification_skip_title, R.string.pref_show_notification_skip_sum, appPrefs.showSkip) { appIOScope.launch { upsert(appPrefs) { p-> p.showSkip = it } } }
@@ -104,7 +87,7 @@ fun UserInterfaceScreen() {
                             upsert(appAttribsFlow!!.value) { it.restoreLastScreen = restore }
                         }
                         showDefaultPageOptions = false
-                    }) { Text(text = "OK") }
+                    }) { Text(text = stringResource(R.string.OK)) }
                 },
                 dismissButton = { TextButton(onClick = { showDefaultPageOptions = false }) { Text(stringResource(R.string.cancel_label)) } }
             )

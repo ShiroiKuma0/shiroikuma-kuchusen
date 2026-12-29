@@ -2,18 +2,15 @@ package ac.mdiq.podcini.ui.utils
 
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.storage.database.realm
-import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.PAFeed
-import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
-import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.sortPairOf
 import ac.mdiq.podcini.ui.compose.NonlazyGrid
 import ac.mdiq.podcini.utils.Logd
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,10 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.xilinjia.krdb.notifications.ResultsChange
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 
 enum class SearchBy(val nameRes: Int) {
@@ -40,16 +34,32 @@ enum class SearchBy(val nameRes: Int) {
     MARKS(R.string.marks)
 }
 
-class SearchAlgo(val excluded: Set<SearchBy>) {
+/** What was typed as the words to look for: divided at commas, or at the spaces where there are none. */
+fun searchWords(text: String): List<String> = (if (text.contains(",")) text.split(",") else text.split("\\s+".toRegex())).map { it.trim() }.filter { it.isNotEmpty() && it != "-" }
+
+/** [excluded] cannot be searched in at all; [quiet] only where it is asked for. */
+class SearchAlgo(val excluded: Set<SearchBy>, quiet: Set<SearchBy> = emptySet()) {
     private val TAG = "SearchAlgo"
     val searchBySet = MutableStateFlow<Set<SearchBy>>(emptySet())
 
+    /** Where it looks while nothing is chosen. */
+    val usual = SearchBy.entries.filter { it !in excluded && it !in quiet }.toSet()
+
     init {
-        searchBySet.update { SearchBy.entries.filter { it !in excluded }.toSet() }
+        searchBySet.update { usual }
     }
 
     fun setSearchByAll() {
-        searchBySet.update { SearchBy.entries.filter { it !in excluded }.toSet() }
+        searchBySet.update { usual }
+    }
+
+    /** A tap on a place: the first one is searched alone, further ones join it, and without the last it is the usual ones again. */
+    fun toggle(by: SearchBy) = searchBySet.update { now ->
+        when {
+            now == usual -> setOf(by)
+            by in now -> (now - by).ifEmpty { usual }
+            else -> now + by
+        }
     }
 
     fun isSelected(by: SearchBy) = searchBySet.value.contains(by)
@@ -59,10 +69,9 @@ class SearchAlgo(val excluded: Set<SearchBy>) {
     }
 
     private fun contains(s: String): String {
-        return if (s.startsWith('-')) {
-            val s1 = s.substring(1).trim()
-            "contains[c] '$s1'"
-        } else "contains[c] '$s'"
+        // A quotation mark in a word (“don't”) must not end the text of the query.
+        val word = s.removePrefix("-").trim().replace("\\", "\\\\").replace("'", "\\'")
+        return "contains[c] '$word'"
     }
 
     fun episodesQueryString(feedID: Long, queryWords: List<String>): String {
@@ -92,6 +101,14 @@ class SearchAlgo(val excluded: Set<SearchBy>) {
                 if (!isStart) sb1.append(if (exl) " AND " else " OR ")
                 if (exl) sb1.append("NOT ")
                 sb1.append("(comment $command)")
+                isStart = false
+            }
+            if (isSelected(SearchBy.AUTHOR)) {
+                // An episode has no author of its own: those of its podcast.
+                val ids = realm.query(Feed::class).query("author $command").find().map { it.id }
+                if (!isStart) sb1.append(if (exl) " AND " else " OR ")
+                if (exl) sb1.append("NOT ")
+                sb1.append(if (ids.isEmpty()) "(FALSEPREDICATE)" else "(feedId IN {${ids.joinToString()}})")
                 isStart = false
             }
             if (isSelected(SearchBy.CHAPTERS)) {
@@ -212,11 +229,6 @@ class SearchAlgo(val excluded: Set<SearchBy>) {
         if (queryString.isEmpty()) return listOf()
         Logd(TAG) { "searchFeeds queryString: $queryString" }
         return realm.query(PAFeed::class).query(queryString).find()
-    }
-    fun searchEpisodes(feedID: Long, queryWords: List<String>, sortBY: EpisodeSortOrder = EpisodeSortOrder.DATE_DESC): Flow<ResultsChange<Episode>> {
-        val queryString = episodesQueryString(feedID, queryWords)
-        if (queryString.isBlank()) return emptyFlow()
-        return realm.query(Episode::class).query(queryString).sort(sortPairOf(sortBY)).asFlow()
     }
 
     @Composable

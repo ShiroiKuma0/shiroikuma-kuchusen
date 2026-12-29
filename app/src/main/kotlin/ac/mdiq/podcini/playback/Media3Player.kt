@@ -1,5 +1,8 @@
 package ac.mdiq.podcini.playback
 
+import ac.mdiq.podcini.utils.finalAddress
+import ac.mdiq.podcini.utils.loginHeader
+import ac.mdiq.podcini.utils.sameOwner
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -61,6 +64,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.media3.common.util.StuckPlayerException
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
@@ -178,8 +182,13 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 
     private var speedEnablesOffload = true
     private var silenceEnablesOffload = !isSkipSilence
-    private var offloadEnabled = speedEnablesOffload && silenceEnablesOffload
+    private var offloadEnabled = OFFLOAD && speedEnablesOffload && silenceEnablesOffload
     private var needChangeOffload = false
+
+    // An output that never moves: which episode, when last, how often.
+    private var stuckEpisode: Long? = null
+    private var stuckAt = 0L
+    private var stuckTries = 0
 
     private val formats: List<Format>
         get() {
@@ -325,6 +334,10 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                     handlePlayerStatus(if (isPlaying) PlayerStatus.PLAYING else PlayerStatus.PAUSED, media)
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    val media = curMediaFlow.value
+                    val cause = error.cause
+                    // What went wrong, in words, with the episode it happened to; never an address, which may be private.
+                    fun words(res: Int, vararg more: Any): String = context.getString(res, media?.title ?: context.getString(R.string.kuchusen_no_title), *more)
                     fun handleTerminalError(message: String) {
                         forcePlaybackReset = true
                         curMediaFlow.value?.let { streamsManager.clearSpecs() }
@@ -333,132 +346,64 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                         castPlayer?.clearMediaItems()
                         handlePlayerStatus(PlayerStatus.STOPPED, curMediaFlow.value)
                     }
+                    fun tryAgain(message: String) {
+                        Logt(TAG, message)
+                        val lastPosition = exoPlayer?.currentPosition ?: 0L
+                        forcePlaybackReset = true
+                        exoPlayer?.prepare()
+                        if (lastPosition > 0) exoPlayer?.seekTo(lastPosition)
+                        exoPlayer?.play()
+                    }
+                    val response = (cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
                     Logd(TAG) { "exoplayerListener onPlayerError: error code: ${error.errorCode}"}
-                    when (error.errorCode) {
-                        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> {
+                    when {
+                        response == 401 -> handleTerminalError(words(R.string.kuchusen_play_login))
+                        response == 403 -> {
+                            media?.let { streamsManager.clearSpecs() }
+                            LogeFor(TAG, media?.id, words(R.string.kuchusen_play_refused))
+                            forcePlaybackReset = true
+                        }
+                        response == 404 || response == 410 || error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> handleTerminalError(words(R.string.kuchusen_play_missing))
+                        error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> {
                             exoPlayer?.stop()
-                            curMediaFlow.value?.let { appIOScope.launch { getCache().removeResource(it.id.toString()) } }
+                            media?.let { appIOScope.launch { getCache().removeResource(it.id.toString()) } }
                             Logt(TAG, context.getString(R.string.corrupted_cache_cleared))
                         }
-                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-                        PlaybackException.ERROR_CODE_TIMEOUT -> {
-                            Logt(TAG,  "onPlayerError: ${error.localizedMessage}, retrying...")
-                            val lastPosition = exoPlayer?.currentPosition ?: 0L
-                            forcePlaybackReset = true
-                            exoPlayer?.prepare()
-                            if (lastPosition > 0) exoPlayer?.seekTo(lastPosition)
-                            exoPlayer?.play()
+                        // The player gave up on an output that never moved. A few tries, not one every ten seconds for ever.
+                        cause is StuckPlayerException -> {
+                            val now = System.currentTimeMillis()
+                            if (stuckEpisode != media?.id || now - stuckAt > 120_000) stuckTries = 0
+                            stuckEpisode = media?.id
+                            stuckAt = now
+                            if (++stuckTries <= 2) tryAgain(words(R.string.kuchusen_play_stuck)) else handleTerminalError(words(R.string.kuchusen_play_stuck_end))
                         }
-                        PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> {
+                        error.errorCode in listOf(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, PlaybackException.ERROR_CODE_TIMEOUT) ->
+                            tryAgain(words(R.string.kuchusen_play_offline))
+                        error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> {
                             Logt(TAG, context.getString(R.string.behind_live_window))
                             forcePlaybackReset = true
                             castPlayer?.prepare()
                             castPlayer?.play()
                         }
-                        PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> {
-                            forcePlaybackReset = true
-                            val cause = error.cause
-//                            LogtFor(TAG, curMediaFlow.value?.id, "Caught Source Error 2000 (NPE). Attempting a clean recovery...")
-                            LogeFor(TAG, curMediaFlow.value?.id,
-                                """
-                                    onPlayerError IO error:
-                                      class=${cause?.javaClass?.name}
-                                      message=${cause?.message}
-                                      root=${cause?.cause?.javaClass?.name}
-                                      rootMessage=${cause?.cause?.message}
-                                    """.trimIndent())
-//                            when (val cause = error.cause) {
-//                                is HttpDataSource.InvalidResponseCodeException -> LogtFor(TAG, curMediaFlow.value?.id, "Server rejected request. HTTP ${cause.responseCode}: ${cause.message}")
-//                                is HttpDataSource.HttpDataSourceException -> LogtFor(TAG, curMediaFlow.value?.id, "HTTP Error playing media. Response Code: ${cause.message}")
-//                                is java.io.FileNotFoundException -> LogtFor(TAG, curMediaFlow.value?.id, "Local file or cache source missing.")
-//                                else -> LogtFor(TAG, curMediaFlow.value?.id, "Generic IO Error stack trace: ${cause?.message}")
-//                            }
-//                            val currentPosition = exoPlayer?.currentPosition ?: 0L
-//                            val currentMediaItem = exoPlayer?.currentMediaItem
-//                            if (currentMediaItem != null) {
-//                                exoPlayer?.stop()
-//                                exoPlayer?.setMediaItem(currentMediaItem)
-//                                exoPlayer?.seekTo(currentPosition)
-//                                exoPlayer?.prepare()
-//                                exoPlayer?.play()
-//                            }
-                        }
-                        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-                        PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED -> handleTerminalError("onPlayerError Device media decoder failed. Try restart the app.")
-                        PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED,
-                        PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED -> handleTerminalError("onPlayerError This content is protected and cannot be played.")
-                        PlaybackException.ERROR_CODE_DECODING_FAILED,
-                        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> handleTerminalError("onPlayerError This device cannot play this file format.")
-                        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED-> {
-                            curMediaFlow.value?.let { streamsManager.clearSpecs() }
+                        error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED || error.errorCode == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED -> handleTerminalError(words(R.string.kuchusen_play_decoder))
+                        error.errorCode == PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED || error.errorCode == PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED -> handleTerminalError(words(R.string.kuchusen_play_protected))
+                        error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED || error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> handleTerminalError(words(R.string.kuchusen_play_format))
+                        error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> {
+                            media?.let { streamsManager.clearSpecs() }
                             forcePlaybackReset = true
                             Logt(TAG, context.getString(R.string.parsing_unsupported))
                         }
+                        cause is AudioSink.InitializationException && enableFloat -> {
+                            Logt(TAG, context.getString(R.string.can_not_handle_float_sampling))
+                            enableFloat = false
+                            playbackService?.switchPlayersMode()
+                        }
                         else -> {
-                            val cause = error.cause
-//                            LogeFor(TAG, curMediaFlow.value?.id, "Player error: ${error.localizedMessage} ${error.errorCode} ${cause?.message}")
-                            when {
-                                cause is AudioSink.InitializationException -> {
-                                    if (enableFloat) {
-                                        Logt(TAG, context.getString(R.string.can_not_handle_float_sampling))
-                                        enableFloat = false
-                                        playbackService?.switchPlayersMode()
-                                    }
-                                }
-                                error.errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND || (cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 404) -> handleTerminalError("onPlayerError Episode not found on server (404).")
-                                cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403 -> {
-                                    curMediaFlow.value?.let { streamsManager.clearSpecs() }
-                                    Logt(TAG, context.getString(R.string.access_denied))
-                                    Logd(TAG) {
-                                        val uri = cause.dataSpec.uri
-                                        val nowSec = System.currentTimeMillis() / 1000
-                                        val expire = uri.getQueryParameter("expire")?.toLongOrNull()
-                                        val client = curClient
-                                        val at = attribsFor(client, cause.dataSpec.uri)
-                                        buildString {
-                                            appendLine("403 ${cause.responseMessage} host=${uri.host}")
-                                            appendLine("itag=${uri.getQueryParameter("itag")} c=${uri.getQueryParameter("c")} cver=${uri.getQueryParameter("cver")}")
-                                            appendLine("expireIn=${expire?.minus(nowSec)}s ip=${uri.getQueryParameter("ip")} sparams=${uri.getQueryParameter("sparams")}")
-                                            appendLine("potLen=${uri.getQueryParameter("pot")?.length} n=${uri.getQueryParameter("n")?.take(6)}… sigPresent=${uri.getQueryParameter("sig") != null}")
-                                            appendLine("dataSpec.pos=${cause.dataSpec.position} len=${cause.dataSpec.length} reqHeaders=${cause.dataSpec.httpRequestHeaders}")
-                                            appendLine("attribsUA=${at.useragent}")
-                                            appendLine("respHeaders=${cause.headerFields}")
-                                            appendLine("respBody=${cause.responseBody.decodeToString().take(300)}")
-                                        }
-                                    }
-                                    Logd(TAG) { "onPlayerError Access denied (403) headers=${cause.headerFields} url: ${cause.dataSpec.uri}" }
-                                    forcePlaybackReset = true
-                                }
-                                else -> {
-                                    Loge(TAG, "onPlayerError other error code: ${error.errorCode} cause: ${cause?.localizedMessage} ${cause?.message}")
-                                    val httpError = error.cause as? HttpDataSource.InvalidResponseCodeException
-                                    if (httpError != null) {
-                                        val dataSpec = httpError.dataSpec
-                                        Loge(TAG, """
-                                            HTTP error: ${httpError.responseCode}
-                                            URI: ${dataSpec.uri}
-                                            Position: ${dataSpec.position}
-                                            Length: ${dataSpec.length}
-                                            Headers: ${httpError.headerFields}
-                                            """.trimIndent()
-                                        )
-                                    }
-                                    forcePlaybackReset = true
-                                }
-                            }
+                            val what = response?.toString() ?: (error.errorCodeName + (cause?.let { ", " + it.javaClass.simpleName } ?: ""))
+                            LogeFor(TAG, media?.id, words(R.string.kuchusen_play_failed, what))
+                            forcePlaybackReset = true
                         }
                     }
-//                    if (wasDownloadBlocked(error)) {
-//                        Logpe(TAG, "audioErrorListener: ${getAppContext().getString(R.string.download_error_blocked)}")
-//                        setPlayerStatus(PlayerStatus.ERROR, curMediaFlow.value)
-//                    } else {
-//                        var cause = error.cause
-//                        if (cause is HttpDataSourceException && cause.cause != null) cause = cause.cause
-//                        if (cause != null && "Source error" == cause.message) cause = cause.cause
-//                        Logpe(TAG, "audioErrorListener: ${if (cause != null) cause.message else error.message}")
-//                        setPlayerStatus(PlayerStatus.ERROR, curMediaFlow.value)
-//                    }
                 }
                 override fun onAudioSessionIdChanged(audioSessionId: Int) {
                     Logd(TAG) { "exoplayerListener onAudioSessionIdChanged $audioSessionId" }
@@ -531,7 +476,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         if (!needChangeOffload || exoPlayer == null || isCasting) return
 
         Logd(TAG) { "switchOffload offloadSpeedEnabled: $speedEnablesOffload offloadSilenceEnabled: $silenceEnablesOffload" }
-        val enabled = speedEnablesOffload && silenceEnablesOffload
+        val enabled = OFFLOAD && speedEnablesOffload && silenceEnablesOffload
         if (enabled == offloadEnabled) {
             needChangeOffload = false
             return
@@ -691,7 +636,8 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                 if (at.useragent.isNotBlank()) put("User-Agent", at.useragent)
                 if (client != null && dataSpec.position == 0L && dataSpec.length == C.LENGTH_UNSET.toLong()) put("Range", "bytes=0-")
             }
-            dataSpec.withAdditionalHeaders(headers)
+            val spec = dataSpec.withAdditionalHeaders(headers)
+            if (client != null) spec else withLogin(spec)
         }
         val upstreamFactory = DefaultDataSource.Factory(context, uaFactory)
         val cacheDataSourceFactory = CacheDataSource.Factory()
@@ -734,6 +680,28 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 
     internal fun configurePlayerForCar(isCarConnected: Boolean) {
         exoPlayer?.trackSelectionParameters = exoPlayer!!.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, isCarConnected).build()
+    }
+
+    private val loginAddresses = ConcurrentHashMap<String, kotlin.Pair<String, Long>>()
+
+    /**
+     * The login of the podcast, for a file of the podcast's own owner. The redirects are followed first, so that the login
+     * is not handed on to whoever stores the file.
+     */
+    private fun withLogin(spec: DataSpec): DataSpec {
+        val feed = curMediaFlow.value?.feed ?: return spec
+        val login = loginHeader(feed.username, feed.password) ?: return spec
+        val url = spec.uri.toString()
+        if (!url.startsWith("http", ignoreCase = true) || !sameOwner(url, feed.downloadUrl)) return spec
+        val known = loginAddresses[url]?.takeIf { System.currentTimeMillis() - it.second < 300_000 }?.first
+        val target = known ?: try {
+            runBlocking { finalAddress(url, login) }.also { loginAddresses[url] = it to System.currentTimeMillis() }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw InterruptedIOException()
+        } catch (e: Exception) { url }
+        val moved = if (target == url) spec else spec.withUri(target.toUri())
+        return if (sameOwner(target, feed.downloadUrl)) moved.withAdditionalHeaders(mapOf("Authorization" to login)) else moved
     }
 
     private data class AttribKey(val client: SourceGatewayClient, val host: String)
@@ -917,7 +885,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         val media = curMediaFlow.value ?: return
         if (mediaSource == null && mediaItem == null) return
         if (needChangeOffload) {
-            val enabled = speedEnablesOffload && silenceEnablesOffload
+            val enabled = OFFLOAD && speedEnablesOffload && silenceEnablesOffload
             if (enabled != offloadEnabled) {
                 offloadEnabled = enabled
 //                Logt(TAG, "switchOffload set audio offload $offloadEnabled")
@@ -1413,6 +1381,12 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 
     companion object {
         private const val TAG = "Media3Player"
+
+        /**
+         * Handing the undecoded audio to the phone's audio chip is off. Upstream does it at 1.00× without silence skipping;
+         * on Huawei's EMUI the chip never tells how far it has played, so an MP3 stands at 0:00 until the player gives up.
+         */
+        private const val OFFLOAD = false
 
 //        private const val ACTION_PLAYER_STATUS_CHANGED: String = "action.ac.mdiq.podcini.service.playerStatusChanged"
 //        private const val AVRCP_ACTION_PLAYER_STATUS_CHANGED = "com.android.music.playstatechanged"

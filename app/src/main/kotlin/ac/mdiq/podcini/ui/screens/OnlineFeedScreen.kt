@@ -1,5 +1,30 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.sourcing.clientByFeed
+import ac.mdiq.podcini.ui.compose.showSwipeActionsDialog
+import ac.mdiq.podcini.ui.house.FoldUnder
+import ac.mdiq.podcini.ui.house.PageHead
+import ac.mdiq.podcini.ui.house.RoundButton
+import ac.mdiq.podcini.ui.house.SearchPill
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.house.orderGroup
+import ac.mdiq.podcini.ui.house.orderTokens
+import ac.mdiq.podcini.ui.sk.FilterDragLayer
+import ac.mdiq.podcini.ui.sk.FilterRow
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.rememberFilterHead
+import ac.mdiq.podcini.ui.sk.skFold
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.runtime.derivedStateOf
+import ac.mdiq.podcini.ui.house.LoginDialog
+import ac.mdiq.podcini.ui.house.seemsPrivate
+import ac.mdiq.podcini.utils.loginHeader
+import ac.mdiq.podcini.utils.splitLogin
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.house.episodesWords
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -43,8 +68,6 @@ import ac.mdiq.podcini.ui.actions.SwipeActions
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.EpisodeScreen
-import ac.mdiq.podcini.ui.compose.EpisodeSortDialog
-import ac.mdiq.podcini.ui.compose.InforBar
 import ac.mdiq.podcini.ui.compose.NumberEditor
 import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.episodeForInfo
@@ -79,9 +102,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,7 +113,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -156,9 +179,9 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
 
     internal var feedOptions: List<String?> = listOf()
 
-    internal var infoBarText = mutableStateOf("")
 
     var episodeSortOrder by mutableStateOf(EpisodeSortOrder.DATE_DESC)
+    var query by mutableStateOf("")
 
     internal val episodes = mutableStateListOf<Episode>()
 
@@ -167,6 +190,28 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
     internal var feed by mutableStateOf<Feed?>(null)
     internal var username: String? = null
     internal var password: String? = null
+
+    /** The login is asked for; [loginRefused]: one was given and was not accepted. */
+    internal var askLogin by mutableStateOf(false)
+    internal var loginRefused by mutableStateOf(false)
+
+    private fun wantLogin() {
+        loginRefused = !username.isNullOrBlank()
+        progressing = false
+        askLogin = true
+    }
+
+    internal fun logIn(name: String, word: String) {
+        username = name
+        password = word
+        askLogin = false
+        errorMessage = ""
+        progressing = true
+        viewModelScope.launch(Dispatchers.IO) {
+            FeedBuilder(::wantLogin) { message, details -> errorMessage = message ?: "No message"; errorDetails = details }
+                .buildPodcast(getFinalRedirectedUrl(feedUrl, loginHeader(name, word)), name, word) { feed_, _ -> handleFeed(feed_) }
+        }
+    }
 
     val subLogs = mutableStateListOf<SubscriptionLog>()
 
@@ -183,7 +228,10 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
 
     init {
         timeIt("$TAG start of init")
-        feedUrl = url
+        val given = splitLogin(url)
+        feedUrl = given.url
+        username = given.username
+        password = given.password
         feedSource = source
         isShared = shared
         preparedUrl = prepareUrl(feedUrl)
@@ -266,8 +314,8 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
                     try {
                         val urlString = PodcastSearcherRegistry.lookupUrl(feedUrl)
                         Logd(TAG) { "lookupUrlAndBuild: urlString: $urlString" }
-                        val feedBuilder = FeedBuilder(showError)
-                        feedBuilder.buildPodcast(getFinalRedirectedUrl(urlString), username, password) { feed_, _ -> handleFeed(feed_) }
+                        val feedBuilder = FeedBuilder(::wantLogin, showError)
+                        feedBuilder.buildPodcast(getFinalRedirectedUrl(urlString, loginHeader(username, password)), username, password) { feed_, _ -> handleFeed(feed_) }
                     } catch (error: FeedUrlNotFoundException) {
                         Logd(TAG) { "lookupUrlAndBuild in error, trying to Retrieve FeedUrl By Search" }
                         var url: String? = null
@@ -286,8 +334,8 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
                             urlToLog = url
                             Logd(TAG) { "Successfully retrieve feed url: $url" }
                             isFeedFoundBySearch = true
-                            val feedBuilder = FeedBuilder(showError)
-                            feedBuilder.buildPodcast(getFinalRedirectedUrl(url), username, password) { feed_, _ -> handleFeed(feed_) }
+                            val feedBuilder = FeedBuilder(::wantLogin, showError)
+                            feedBuilder.buildPodcast(getFinalRedirectedUrl(url, loginHeader(username, password)), username, password) { feed_, _ -> handleFeed(feed_) }
                         } else {
                             progressing = false
                             Loge(TAG, getAppContext().getString(R.string.null_value_podcast_error))
@@ -341,6 +389,10 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
 
     internal fun handleFeed(feed_: Feed) {
         Logd(TAG) { "handleFeed feed_.title: ${feed_.title} ${feed_.author}" }
+        if (!username.isNullOrBlank()) {
+            feed_.username = username
+            feed_.password = password
+        }
         feed = feed_
 //        findExisting(preparedUrl, feed)?.apply { feedId = this.id }
 
@@ -363,7 +415,8 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
                 }
             }
         }
-        viewModelScope.launch(Dispatchers.IO) {
+        // The search services are not told who makes a private podcast.
+        if (!feed_.seemsPrivate()) viewModelScope.launch(Dispatchers.IO) {
             val fl = CombinedSearcher::class.java.getDeclaredConstructor().newInstance().search("${feed?.author} podcasts")
             withContext(Dispatchers.Main) { if (fl.isNotEmpty()) relatedResults = fl }
         }
@@ -376,7 +429,6 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
         if (feed == null) return
         if (episodes.isEmpty()) {
             episodes.addAll(feed!!.episodes)
-            infoBarText.value = "${episodes.size} episodes"
 
             Logd(TAG) { "showEpisodes ${episodes.size}" }
             if (episodes.isEmpty()) return
@@ -450,7 +502,6 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
                 Lifecycle.Event.ON_CREATE -> Logd(TAG) { "feedUrl: ${vm.feedUrl}" }
                 Lifecycle.Event.ON_START -> {
                     vm.isPaused = false
-                    vm.infoBarText.value = "${vm.episodes.size} episodes"
                 }
                 Lifecycle.Event.ON_STOP -> vm.isPaused = true
                 Lifecycle.Event.ON_DESTROY -> {}
@@ -474,8 +525,30 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
         }
     }
 
-    var showSortDialog by remember { mutableStateOf(false) }
-    if (showSortDialog) EpisodeSortDialog(initOrder = vm.episodeSortOrder, feed = vm.feed, onDismiss = { showSortDialog = false }) { order -> vm.episodeSortOrder = order ?: EpisodeSortOrder.DATE_DESC }
+    val head = rememberFilterHead("onlineFeed", listOf("order:DATE", "order:TITLE", "order:DURATION"))
+    val shown by remember(vm) { derivedStateOf { skFold(vm.query.trim()).let { wanted -> if (wanted.isEmpty()) vm.episodes.toList() else vm.episodes.filter { skFold(it.title.orEmpty()).contains(wanted) } } } }
+
+    /** The head over the list of its episodes. They are not stored yet, so that only their titles can be searched, and their order chosen. */
+    @Composable
+    fun EpisodesHead() = PageHead {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.kuchusen_go_back), size = 48.dp) { vm.showEpisodes = false }
+            SearchPill(vm.query, stringResource(R.string.kuchusen_search_these), Modifier.weight(1f), found = shown.size, total = vm.episodes.size, onText = { vm.query = it }) { close ->
+                SkMenuItem(stringResource(R.string.swipeactions_label), icon = Icons.Rounded.Swipe, tint = SkRole.ICON_CONTACT, opens = true, onClick = { close(); showSwipeActionsDialog = true })
+                SkMenuItem(stringResource(R.string.kuchusen_pages), icon = Icons.Rounded.Menu, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); drawerController?.open() })
+            }
+        }
+        val attributes = remember(vm.feed) { vm.feed?.let { clientByFeed(it) }?.attributes }
+        val counted = buildSet {
+            if (attributes?.hasViewCount == true) { add(EpisodeSortOrder.VIEWS_DESC); add(EpisodeSortOrder.TRENDING_DESC) }
+            if (attributes?.hasLikeCount == true) add(EpisodeSortOrder.LIKES_DESC)
+        }
+        val choose = { o: EpisodeSortOrder -> vm.episodeSortOrder = o }
+        val orders = orderGroup(vm.episodeSortOrder, counted, choose)
+        val clear = { choose(EpisodeSortOrder.DATE_DESC) }
+        FilterRow(head, orderTokens(orders, vm.episodeSortOrder, choose), listOf(orders), null, 0, clear)
+        FoldUnder(head, listOf(orders), clear)
+    }
 
     @Composable
     fun ShowTabsDialog(onDismiss: () -> Unit) {
@@ -548,6 +621,7 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
         )
     }
     if (vm.showTabsDialog) ShowTabsDialog(onDismiss = { vm.showTabsDialog = false })
+    if (vm.askLogin) LoginDialog(remember(vm.feedUrl) { vm.feedUrl.substringAfter("://").substringBefore('/') }, vm.username.orEmpty(), vm.loginRefused, onDismiss = { vm.askLogin = false }) { name, word -> vm.logIn(name, word) }
 
     LaunchedEffect(vm.errorMessage) {
         if (vm.errorMessage.isNotBlank()) {
@@ -560,28 +634,26 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(topBar = {
-            Box {
+            if (vm.showEpisodes) EpisodesHead()
+            else Box {
                 TopAppBar(title = {  Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "Online feed", modifier = Modifier.weight(1f))
-                    if (vm.showEpisodes) Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "butSort", modifier = Modifier.padding(start = 7.dp).clickable { showSortDialog = true })
+                    Text(text = stringResource(R.string.kuchusen_online_feed), modifier = Modifier.weight(1f))
                 } },
                     navigationIcon = {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back or drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable {
-                            if (vm.showEpisodes) vm.showEpisodes = false
-                            else if (!navBack()) drawerController?.open()
+                            if (!navBack()) drawerController?.open()
                         })
                     })
                 HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
             }
         }) { innerPadding ->
-            if (vm.showEpisodes) Column(modifier = Modifier.padding(innerPadding).fillMaxSize().padding(start = 5.dp, end = 5.dp).background(MaterialTheme.colorScheme.surface)) {
-                InforBar(swipeActions) { Text(vm.infoBarText.value, style = MaterialTheme.typography.bodyMedium) }
-                EpisodeLazyColumn(vm.episodes, isExternal = true, swipeActions = swipeActions, preferSingleAction = true, actionButtonCB = { _, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) actQueueFlow.update { tmpQueue() } })
+            if (vm.showEpisodes) Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(ink(SkRole.GROUND))) {
+                EpisodeLazyColumn(shown, isExternal = true, swipeActions = swipeActions, preferSingleAction = true, actionButtonCB = { _, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) actQueueFlow.update { tmpQueue() } })
             } else Column(modifier = Modifier.padding(innerPadding).fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp).background(MaterialTheme.colorScheme.surface)) {
                 Row(modifier = Modifier.fillMaxWidth().height(110.dp).background(MaterialTheme.colorScheme.surface), verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(model = vm.feed?.images?.firstOrNull()?.href, imageLoader = imageLoader, contentDescription = "coverImage", error = painterResource(R.drawable.ic_launcher_foreground), modifier = Modifier.width(80.dp).height(80.dp))
                     Column(Modifier.padding(start = 5.dp)) {
-                        Text(vm.feed?.title ?: "No title", color = textColor, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(vm.feed?.title ?: stringResource(R.string.kuchusen_no_title), color = textColor, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(vm.feed?.author ?: "", color = textColor, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row {
                             Spacer(modifier = Modifier.weight(0.1f))
@@ -658,24 +730,24 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
                                     Icon(imageVector = ImageVector.vectorResource(ratingRes), tint = buttonColor, contentDescription = null)
                                 }
                                 if (!sLog.description.isNullOrBlank()) Text(sLog.description ?: "", color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp))
-                                Text(sLog.url ?: "no url", color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp))
+                                Text(sLog.url ?: "–", color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp))
                                 val cancelDate = remember(sLog.id) { formatAbbrev(sLog.cancelDate) }
                                 Text(stringResource(R.string.removed_on) + ": " + cancelDate, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 15.dp, bottom = 10.dp))
                             }
                         }
                         if (!vm.feed?.medium.isNullOrBlank()) Text(stringResource(R.string.medium) + ": " + vm.feed!!.medium!!, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                         if (vm.feed?.aiContent == true) Text(stringResource(R.string.is_ai_content), color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                        Text("${vm.numEpisodes} episodes", color = textColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 5.dp, bottom = 10.dp))
+                        Text(episodesWords(vm.numEpisodes), color = textColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 5.dp, bottom = 10.dp))
                         Text(stringResource(R.string.description_label), color = textColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, bottom = 4.dp))
                         Text(HtmlToPlainText.getPlainText(vm.feed?.description ?: ""), color = textColor, style = MaterialTheme.typography.bodyMedium)
                         if (!vm.feed?.episodes.isNullOrEmpty()) {
                             Text(stringResource(R.string.recent_episode), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp, bottom = 4.dp))
                             Text(vm.feed?.episodes[0]?.title ?: "", color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 5.dp, bottom = 4.dp))
                         }
-                        Text(stringResource(R.string.feeds_related_to_author), color = buttonColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp).clickable {
+                        SkPill(stringResource(R.string.feeds_related_to_author), Modifier.padding(top = 10.dp), opens = true) {
                             setFeedsSearcherAndText(query = "${vm.feed?.author} podcasts")
                             navTo(OnlineSearch())
-                        })
+                        }
                         LazyRow(state = rememberLazyListState(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             items(vm.relatedResults) { result ->
                                 AsyncImage(model = ImageRequest.Builder(context).data(result.imageUrl).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.width(100.dp).height(100.dp).clickable {
@@ -694,6 +766,7 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
                 CircularProgressIndicator(strokeWidth = 10.dp, color = textColor, modifier = Modifier.size(50.dp).align(Alignment.Center))
             }
         }
+        FilterDragLayer(head)
         if (episodeForInfo != null) EpisodeScreen(episodeForInfo!!, isExternal = true)
     }
 }

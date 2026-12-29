@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.ui.screens.prefscreens
 
+import ac.mdiq.podcini.ui.sk.SkPill
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.forceRestart
 import ac.mdiq.podcini.R
@@ -20,7 +21,6 @@ import ac.mdiq.podcini.ui.compose.SetAVQuality
 import ac.mdiq.podcini.ui.compose.TitleSummaryActionColumn
 import ac.mdiq.podcini.ui.compose.TitleSummarySwitchRow
 import ac.mdiq.podcini.ui.compose.VideoModeDialog
-import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.confirm
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.compose.trackAsTextField
@@ -49,13 +49,13 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -139,7 +139,7 @@ fun PlaybackScreen() {
                 val newName = rememberTextFieldState(initialText = name)
                 var showIcon by remember(newName.text) { mutableStateOf(newName.text != name) }
                 val focusManager = LocalFocusManager.current
-                TextField(state = newName, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField(), label = { Text("Case sensitive. Separate with ,", style = MaterialTheme.typography.labelSmall) },
+                TextField(state = newName, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField(), label = { Text(stringResource(R.string.kuchusen_case_sensitive), style = MaterialTheme.typography.labelSmall) },
                     trailingIcon = {
                         if (showIcon) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.size(30.dp).clickable(
                             onClick = {
@@ -155,7 +155,7 @@ fun PlaybackScreen() {
                             }))
                     })
                 val langs = remember { appAttribs.langSet.joinToString(", ") }
-                Text("Candidates: $langs", color = textColor, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.kuchusen_candidates) + ": $langs", color = textColor, style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.preferred_languages_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -165,7 +165,7 @@ fun PlaybackScreen() {
         }
         if (appPrefs.useRingTone) {
             Column(Modifier.padding(start = 10.dp)) {
-                Text("Ringtone: $ringtoneName", modifier = Modifier.padding(start = 16.dp))
+                Text(stringResource(R.string.kuchusen_ringtone) + ": $ringtoneName", modifier = Modifier.padding(start = 16.dp))
                 TitleSummaryActionColumn(R.string.select_ring_tone, R.string.select_ring_tone_sum) {
                     val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                         putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
@@ -209,7 +209,7 @@ fun PlaybackScreen() {
             }
             Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp)) {
                 Row(Modifier.fillMaxWidth()) {
-                    Text(text = stringResource(R.string.pref_feed_audio_quality), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showAudioDialog = true })
+                    SkPill(stringResource(R.string.pref_feed_audio_quality), opens = true) { showAudioDialog = true }
                     Spacer(modifier = Modifier.width(30.dp))
                     Text(audioQuality.tag, style = MaterialTheme.typography.bodyMedium, color = textColor)
                 }
@@ -222,7 +222,7 @@ fun PlaybackScreen() {
             }
             Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp)) {
                 Row(Modifier.fillMaxWidth()) {
-                    Text(text = stringResource(R.string.pref_feed_video_quality), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showVideoDialog = true })
+                    SkPill(stringResource(R.string.pref_feed_video_quality), opens = true) { showVideoDialog = true }
                     Spacer(modifier = Modifier.width(30.dp))
                     Text(videoQuality.tag, style = MaterialTheme.typography.bodyMedium, color = textColor)
                 }
@@ -265,7 +265,7 @@ fun PlaybackScreen() {
                     TextButton(onClick = {
                         appIOScope.launch { upsert(appPrefs) { it.hardwareForwardButton = tempFFSelectedOption.toString() } }
                         showHardwareForwardButtonOptions = false
-                    }) { Text(text = "OK") }
+                    }) { Text(text = stringResource(R.string.OK)) }
                 },
                 dismissButton = { TextButton(onClick = { showHardwareForwardButtonOptions = false }) { Text(stringResource(R.string.cancel_label)) } }
             )
@@ -290,7 +290,7 @@ fun PlaybackScreen() {
                     TextButton(onClick = {
                         appIOScope.launch { upsert(appPrefs) { it.hardwarePreviousButton = tempPRSelectedOption.toString()} }
                         showHardwarePreviousButtonOptions = false
-                    }) { Text(text = "OK") }
+                    }) { Text(text = stringResource(R.string.OK)) }
                 },
                 dismissButton = { TextButton(onClick = { showHardwarePreviousButtonOptions = false }) { Text(stringResource(R.string.cancel_label)) } }
             )

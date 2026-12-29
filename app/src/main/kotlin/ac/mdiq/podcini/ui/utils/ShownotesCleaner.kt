@@ -1,10 +1,11 @@
 package ac.mdiq.podcini.ui.utils
 
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkUi
 import ac.mdiq.podcini.PodciniApp
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.storage.utils.durationStringLongToMs
 import ac.mdiq.podcini.storage.utils.durationStringShortToMs
-import ac.mdiq.podcini.ui.compose.isLightTheme
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.timeIt
@@ -18,10 +19,8 @@ class ShownotesCleaner {
 
     init {
         timeIt("$TAG start of init")
-        val isLightMode = isLightTheme()
-
-        val colorPrimary = (if (isLightMode) Color(0xFF000000) else Color(0xFFFFFFFF)).toHtmlRgba()
-        val colorAccent = (if (isLightMode) Color(0xFF6200EE) else Color(0xFFBB86FC)).toHtmlRgba()
+        val colorPrimary = SkUi.color(SkRole.TEXT_BODY).toHtmlRgba()
+        val colorAccent = SkUi.color(SkRole.ICON_CONTACT).toHtmlRgba()
         webviewStyle = getHtmlStyle(colorPrimary, colorAccent, 0)
         timeIt("$TAG end of init")
     }
@@ -39,7 +38,8 @@ class ShownotesCleaner {
                  color: $colorLink;
             }
             a.timecode {
-                 color: #669900;
+                 color: ${SkUi.color(SkRole.CHAPTER_TIME).toHtmlRgba()};
+                 font-weight: bold;
             }
             img, iframe {
                  display: block;

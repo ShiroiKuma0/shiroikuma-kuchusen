@@ -1,5 +1,9 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkYellow
+import ac.mdiq.podcini.ui.sk.SkRed
+import ac.mdiq.podcini.ui.sk.SkGreen
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.activity.MainActivity
@@ -63,17 +67,17 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenu
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import ac.mdiq.podcini.ui.sk.m3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -89,7 +93,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -214,9 +217,9 @@ fun LogsScreen() {
                 Text(message, color = textColor)
                 Row(Modifier.padding(top = 10.dp)) {
                     Spacer(Modifier.weight(0.5f))
-                    Text(stringResource(R.string.copy_to_clipboard), color = buttonColor, modifier = Modifier.clickable { copyToClipboard("Shared status", message) })
+                    SkPill(stringResource(R.string.copy_to_clipboard)) { copyToClipboard("Shared status", message) }
                     Spacer(Modifier.weight(0.3f))
-                    Text("OK", color = buttonColor, modifier = Modifier.clickable { onDismiss() })
+                    SkPill(stringResource(R.string.OK)) { onDismiss() }
                     Spacer(Modifier.weight(0.2f))
                 }
             }
@@ -327,7 +330,7 @@ fun LogsScreen() {
                         deleteLogDialog.value = false
                     }
                     Row {
-                        Icon(if (log.status == ShareLog.Status.SUCCESS.code) Icons.Filled.Info else Icons.Filled.Warning, "Info", tint = if (log.status == ShareLog.Status.SUCCESS.code) Color.Green else Color.Yellow, modifier = Modifier.padding(end = 2.dp))
+                        Icon(if (log.status == ShareLog.Status.SUCCESS.code) Icons.Filled.Info else Icons.Filled.Warning, "Info", tint = if (log.status == ShareLog.Status.SUCCESS.code) SkGreen else SkYellow, modifier = Modifier.padding(end = 2.dp))
                         Text(formatDateTimeFlex(log.id), color = textColor)
                         Spacer(Modifier.weight(1f))
                         if (log.status != ShareLog.Status.SUCCESS.code) Icon(imageVector = Icons.Filled.Delete, tint = textColor, contentDescription = null, modifier = Modifier.width(25.dp).height(25.dp).clickable {
@@ -335,13 +338,13 @@ fun LogsScreen() {
                             deleteLogDialog.value = true
                         })
                     }
-                    Text(log.title ?: "unknown title", color = textColor)
-                    Text(log.url ?: "unknown url", color = textColor)
+                    Text(log.title ?: stringResource(R.string.kuchusen_no_title), color = textColor)
+                    Text(log.url ?: stringResource(R.string.kuchusen_unknown), color = textColor)
                     Row {
                         val statusText = remember(log.status) { ShareLog.Status.entries.firstOrNull { it.code == log.status }?.name ?: ShareLog.Status.ERROR.name }
                         Text(statusText, color = textColor)
                         Spacer(Modifier.weight(1f))
-                        Text(log.type ?: "unknow type", color = textColor)
+                        Text(log.type ?: stringResource(R.string.kuchusen_unknown), color = textColor)
                     }
                 }
             }
@@ -356,19 +359,19 @@ fun LogsScreen() {
                 Text(stringResource(R.string.title), color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(log.title, color = textColor, modifier = Modifier.padding(bottom = 5.dp))
                 Text(stringResource(R.string.comments), color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(log.comment.ifEmpty { "None" }, color = textColor, modifier = Modifier.padding(bottom = 5.dp))
+                Text(log.comment.ifEmpty { "–" }, color = textColor, modifier = Modifier.padding(bottom = 5.dp))
                 Text(stringResource(R.string.description_label), color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(log.description?:"None", color = textColor, modifier = Modifier.padding(bottom = 5.dp))
-                Text("URL:", color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(log.url ?:"None", color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 5.dp).combinedClickable(
+                Text(log.description?:"–", color = textColor, modifier = Modifier.padding(bottom = 5.dp))
+                Text(stringResource(R.string.kuchusen_address) + ":", color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(log.url ?:"–", color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 5.dp).combinedClickable(
                     onClick = { log.url?.let { openInSystemDefault(it) } },
                     onLongClick = { log.url?.let { copyToClipboard("url", it) } }
                 ))
-                Text("Link:", color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(log.link ?: "None", color = textColor, style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.kuchusen_web_page) + ":", color = textColor,  style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(log.link ?: "–", color = textColor, style = MaterialTheme.typography.labelSmall)
                 Row(Modifier.padding(top = 10.dp)) {
                     Spacer(Modifier.weight(0.3f))
-                    Text("OK", color = buttonColor, modifier = Modifier.clickable { onDismiss() })
+                    SkPill(stringResource(R.string.OK)) { onDismiss() }
                     Spacer(Modifier.weight(0.2f))
                 }
             }
@@ -401,7 +404,7 @@ fun LogsScreen() {
         val logs = remember(sessionLogs, vm.showSuccessLogs) { sessionLogs.reversed().filter { vm.showSuccessLogs == !it.contains("Error", ignoreCase = true) } }
         vm.count = logs.size
         LazyColumn(state = lazyListState, modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(logs) { log -> Text(log, color = if (log.contains("Error", ignoreCase = true)) Color.Red else textColor, modifier = Modifier.clickable { copyToClipboard("Podcini session log", log) }) }
+            items(logs) { log -> Text(log, color = if (log.contains("Error", ignoreCase = true)) SkRed else textColor, modifier = Modifier.clickable { copyToClipboard("Podcini session log", log) }) }
         }
     }
 
@@ -429,30 +432,30 @@ fun LogsScreen() {
                 Text(stringResource(status.reason?.res ?: R.string.download_error_error_unknown), color = textColor, modifier = Modifier.padding(bottom = 5.dp))
                 Text(stringResource(R.string.reason), color = textColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(status.reasonDetailed, color = textColor, modifier = Modifier.padding(bottom = 5.dp))
-                Text("URL:", color = textColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.kuchusen_address) + ":", color = textColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(url, color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(bottom = 5.dp))
                 if (feed == null && media == null) Text(stringResource(R.string.content_not_exist))
 
                 Row(Modifier.padding(top = 10.dp)) {
                     Spacer(Modifier.weight(0.2f))
                     val message = stringResource(status.reason?.res ?: R.string.download_error_error_unknown) + "\n" + status.reasonDetailed + "\n" + url
-                    Text(stringResource(R.string.copy_to_clipboard), color = buttonColor, modifier = Modifier.clickable { copyToClipboard(context.getString(R.string.download_error_details), message) })
+                    SkPill(stringResource(R.string.copy_to_clipboard)) { copyToClipboard(context.getString(R.string.download_error_details), message) }
                     Spacer(Modifier.weight(0.3f))
-                    if (!status.isSuccessful) Text(stringResource(R.string.retry), color = buttonColor, modifier = Modifier.clickable {
+                    if (!status.isSuccessful) SkPill(stringResource(R.string.retry), opens = true) {
                         if (feed != null) appIOScope.launch { Updater(listOf(feed!!)).start() }
                         else if (media != null) {
                             ActionButton(media!!, typeInit = ButtonTypes.DOWNLOAD).onClick()
                             Logt(TAG, context.getString(R.string.status_downloading_label))
                         }
                         onDismiss()
-                    })
+                    }
                     Spacer(Modifier.weight(0.2f))
                     val bynText = if (feed != null || media != null) stringResource(R.string.open) else "OK"
-                    Text(bynText, color = buttonColor, modifier = Modifier.clickable {
+                    SkPill(bynText, opens = true) {
                         if (feed != null) navTo(FeedDetails(feedId = feed!!.id, modeName = FeedScreenMode.Info.name))
                         else if (media != null) navTo(EpisodeInfo(episodeId = media!!.id))
                         onDismiss()
-                    })
+                    }
                     Spacer(Modifier.weight(0.2f))
                 }
             }
@@ -475,7 +478,7 @@ fun LogsScreen() {
                     dialogParam = status
                 }) {
                     Row {
-                        Icon(if (status.isSuccessful) Icons.Filled.Info else Icons.Filled.Warning, "Info", tint =  if (status.isSuccessful) Color.Green else Color.Yellow, modifier = Modifier.padding(end = 5.dp))
+                        Icon(if (status.isSuccessful) Icons.Filled.Info else Icons.Filled.Warning, "Info", tint =  if (status.isSuccessful) SkGreen else SkYellow, modifier = Modifier.padding(end = 5.dp))
                         val statusText = remember(status.id) {
                             "" + when (status.feedfileType) {
                                 RequestType.FEED.code -> context.getString(R.string.download_type_feed)
@@ -486,7 +489,7 @@ fun LogsScreen() {
                         Text(statusText, color = textColor)
                     }
                     Text(status.title.ifEmpty { stringResource(R.string.download_log_title_unknown) }, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (!status.isSuccessful) Text(stringResource(status.reason?.res ?: R.string.download_error_error_unknown), color = Color.Red)
+                    if (!status.isSuccessful) Text(stringResource(status.reason?.res ?: R.string.download_error_error_unknown), color = SkRed)
                 }
             }
         }
@@ -500,7 +503,7 @@ fun LogsScreen() {
             TopAppBar(title = { Text(vm.count.toString() ) }, navigationIcon = { Icon(imageVector = ImageVector.vectorResource(vm.mode.res), contentDescription = "Open Drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { drawerController?.open() }) },
                 actions = {
                     if (vm.mode in listOf(LogsModes.Session, LogsModes.Downloads, LogsModes.Shares)) Switch(checked = vm.showSuccessLogs, onCheckedChange = { vm.showSuccessLogs = !vm.showSuccessLogs },
-                        thumbContent = { Icon(imageVector = if (vm.showSuccessLogs) Icons.Filled.Info else Icons.Filled.Warning, contentDescription = null, tint = if (vm.showSuccessLogs) Color.Green else Color.Yellow , modifier = Modifier.size(SwitchDefaults.IconSize)) })
+                        thumbContent = { Icon(imageVector = if (vm.showSuccessLogs) Icons.Filled.Info else Icons.Filled.Warning, contentDescription = null, tint = if (vm.showSuccessLogs) SkGreen else SkYellow , modifier = Modifier.size(SwitchDefaults.IconSize)) })
                     if (vm.mode != LogsModes.Session) IconButton(onClick = { vm.clearAllLogs(); vm.mode = LogsModes.Session }) { Icon(imageVector = ImageVector.vectorResource(LogsModes.Session.res), contentDescription = "session") }
                     if (vm.mode != LogsModes.Downloads) IconButton(onClick = { vm.clearAllLogs(); vm.mode = LogsModes.Downloads }) { Icon(imageVector = ImageVector.vectorResource(LogsModes.Downloads.res), contentDescription = "download") }
                     if (vm.mode != LogsModes.Shares) IconButton(onClick = { vm.clearAllLogs(); vm.mode = LogsModes.Shares }) { Icon(imageVector = ImageVector.vectorResource(LogsModes.Shares.res), contentDescription = "share") }
@@ -508,8 +511,8 @@ fun LogsScreen() {
                     var expanded by remember { mutableStateOf(false) }
                     IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                     if (vm.mode != LogsModes.Deletions) DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.clear_logs)) }, onClick = { showDeleteConfirmDialog.value = true; expanded = false })
-                        if (vm.mode == LogsModes.Downloads && !vm.showSuccessLogs && vm.count > 0) DropdownMenuItem(text = { Text(stringResource(R.string.retry_all)) }, onClick = {
+                        DropdownMenuItem(act = R.string.clear_logs, text = { Text(stringResource(R.string.clear_logs)) }, onClick = { showDeleteConfirmDialog.value = true; expanded = false })
+                        if (vm.mode == LogsModes.Downloads && !vm.showSuccessLogs && vm.count > 0) DropdownMenuItem(act = R.string.retry_all, text = { Text(stringResource(R.string.retry_all)) }, onClick = {
                             val logs = vm.downloadLogs.filter { !it.isSuccessful }.toList()
                             appIOScope.launch {
                                 logs.forEach { status ->

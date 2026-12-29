@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.sourcing
 
+import ac.mdiq.podcini.ui.sk.SkPill
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.shared.AudioSpec
@@ -12,7 +13,6 @@ import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.specs.AVQuality
 import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.filterChipBorder
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.utils.Logd
@@ -22,7 +22,6 @@ import ac.mdiq.podcini.utils.NetworkUtils.networkMonitor
 import ac.mdiq.podcini.utils.nowInSeconds
 import androidx.collection.LruCache
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -32,11 +31,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -372,7 +371,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                         var showLocales by remember { mutableStateOf(false) }
                         Text(stringResource(R.string.audio)+":", color = textColor, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.audio_stream_set_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
-                        Text("${stringResource(R.string.locale)}: ${locale ?: "null"}", color = buttonColor, modifier = Modifier.padding(top = 5.dp, start = 10.dp).clickable { showLocales = !showLocales })
+                        SkPill("${stringResource(R.string.locale)}: ${locale ?: "null"}", Modifier.padding(top = 5.dp, start = 10.dp), opens = true) { showLocales = !showLocales }
                         if (showLocales && curLocales.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                             val langs = remember(curLocales.size) { curLocales.toList() }
                             for (index in langs.indices) {
@@ -395,7 +394,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                             }
                         }
                         var showProts by remember { mutableStateOf(false) }
-                        Text("${stringResource(R.string.protocol)}: $prot", color = buttonColor, modifier = Modifier.padding(top = 5.dp, start = 10.dp).clickable { showProts = !showProts })
+                        SkPill("${stringResource(R.string.protocol)}: $prot", Modifier.padding(top = 5.dp, start = 10.dp), opens = true) { showProts = !showProts }
                         if (showProts && prots.size > 1) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                                 for (index in prots.indices) {
@@ -415,7 +414,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                             }
                         }
                         var showCodecs by remember { mutableStateOf(false) }
-                        Text("${stringResource(R.string.codec)}: $codec", color = buttonColor, modifier = Modifier.padding(top = 5.dp, start = 10.dp).clickable { showCodecs = !showCodecs })
+                        SkPill("${stringResource(R.string.codec)}: $codec", Modifier.padding(top = 5.dp, start = 10.dp), opens = true) { showCodecs = !showCodecs }
                         if (showCodecs && codecs.size > 1) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                                 for (index in codecs.indices) {
@@ -444,7 +443,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                         Text(stringResource(R.string.video)+":", color = textColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 3.dp))
                         Text(stringResource(R.string.video_stream_set_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
                         var showProts by remember { mutableStateOf(false) }
-                        Text("${stringResource(R.string.protocol)}: $vprot", color = buttonColor, modifier = Modifier.padding(top = 5.dp, start = 10.dp).clickable { showProts = !showProts })
+                        SkPill("${stringResource(R.string.protocol)}: $vprot", Modifier.padding(top = 5.dp, start = 10.dp), opens = true) { showProts = !showProts }
                         if (showProts && vprots.size > 1) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                                 for (index in vprots.indices) {
@@ -466,7 +465,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                             }
                         }
                         var showCodecs by remember { mutableStateOf(false) }
-                        Text("${stringResource(R.string.video)} ${stringResource(R.string.codec)}: $vcodec", color = buttonColor, modifier = Modifier.padding(top = 5.dp, start = 10.dp).clickable { showCodecs = !showCodecs })
+                        SkPill("${stringResource(R.string.video)} ${stringResource(R.string.codec)}: $vcodec", Modifier.padding(top = 5.dp, start = 10.dp), opens = true) { showCodecs = !showCodecs }
                         if (showCodecs && vcodecs.size > 1) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                                 for (index in vcodecs.indices) {

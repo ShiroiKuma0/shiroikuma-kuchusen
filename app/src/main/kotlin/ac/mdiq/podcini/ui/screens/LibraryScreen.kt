@@ -22,8 +22,6 @@ import ac.mdiq.podcini.sourcing.feed.loadLocalFolder
 import ac.mdiq.podcini.sourcing.sendFeed
 import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.deleteFeed
-import ac.mdiq.podcini.storage.database.feedCountFlow
-import ac.mdiq.podcini.storage.database.queuesFlow
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsert
@@ -31,49 +29,76 @@ import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.SubscriptionsPrefs
 import ac.mdiq.podcini.storage.model.Volume
+import ac.mdiq.podcini.storage.model.allVolumes
 import ac.mdiq.podcini.storage.model.deleteVolumeTree
-import ac.mdiq.podcini.storage.specs.EpisodeFilter
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.specs.FeedFilter
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.AddLocalFolder
-import ac.mdiq.podcini.storage.utils.durationInHours
-import ac.mdiq.podcini.storage.utils.durationStringFull
-import ac.mdiq.podcini.storage.utils.durationStringShort
 import ac.mdiq.podcini.storage.utils.findRootForUri
 import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
-import ac.mdiq.podcini.ui.screens.prefscreens.PFNav
-import ac.mdiq.podcini.ui.screens.prefscreens.pfBackStack
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.CommonToast
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.PutToQueueDialog
 import ac.mdiq.podcini.ui.compose.RemoveFeedDialog
-import ac.mdiq.podcini.ui.compose.SelectLowerAllUpper
 import ac.mdiq.podcini.ui.compose.SendToDevice
 import ac.mdiq.podcini.ui.compose.Spinner
 import ac.mdiq.podcini.ui.compose.TagSettingDialog
 import ac.mdiq.podcini.ui.compose.TagType
-import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
-import ac.mdiq.podcini.ui.compose.complementaryColorOf
 import ac.mdiq.podcini.ui.compose.confirm
 import ac.mdiq.podcini.ui.compose.feedOperationText
-import ac.mdiq.podcini.ui.compose.filterChipBorder
-import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.compose.trackAsTextField
+import ac.mdiq.podcini.ui.house.ChoiceDialog
+import ac.mdiq.podcini.ui.house.Counted
+import ac.mdiq.podcini.ui.house.EmptyNote
+import ac.mdiq.podcini.ui.house.FeedStanding
+import ac.mdiq.podcini.ui.house.FoldUnder
+import ac.mdiq.podcini.ui.house.LIBRARY_PINS
+import ac.mdiq.podcini.ui.house.LibraryCard
+import ac.mdiq.podcini.ui.house.LibraryCover
+import ac.mdiq.podcini.ui.house.LibraryNarrow
+import ac.mdiq.podcini.ui.house.LibrarySort
+import ac.mdiq.podcini.ui.house.NO_QUEUE
+import ac.mdiq.podcini.ui.house.NO_WORD
+import ac.mdiq.podcini.ui.house.PageHead
+import ac.mdiq.podcini.ui.house.RoundButton
+import ac.mdiq.podcini.ui.house.SearchPill
+import ac.mdiq.podcini.ui.house.SelectBar
+import ac.mdiq.podcini.ui.house.TextsDialog
+import ac.mdiq.podcini.ui.house.VolumeCard
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.house.libraryFilters
+import ac.mdiq.podcini.ui.house.noteSize
+import ac.mdiq.podcini.ui.house.sort
+import ac.mdiq.podcini.ui.house.standing
+import ac.mdiq.podcini.ui.house.standings
+import ac.mdiq.podcini.ui.house.word
+import ac.mdiq.podcini.ui.house.words
+import ac.mdiq.podcini.ui.screens.prefscreens.PFNav
+import ac.mdiq.podcini.ui.screens.prefscreens.pfBackStack
+import ac.mdiq.podcini.ui.sk.FilterDragLayer
+import ac.mdiq.podcini.ui.sk.FilterRow
+import ac.mdiq.podcini.ui.sk.FilterShareBar
+import ac.mdiq.podcini.ui.sk.SkDialog
+import ac.mdiq.podcini.ui.sk.SkMenuDivider
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkMenuToggle
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkTextField
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.TextButton
+import ac.mdiq.podcini.ui.sk.rememberFilterHead
+import ac.mdiq.podcini.ui.sk.skFold
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.NetworkUtils.getLocalIpAddress
-import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
-import ac.mdiq.podcini.utils.formatDateTimeFlex
-import ac.mdiq.podcini.utils.formatWithGrouping
 import ac.mdiq.podcini.utils.fullDateTimeString
-import ac.mdiq.podcini.utils.timeIt
 import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
 import android.content.ActivityNotFoundException
@@ -82,82 +107,71 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.view.Gravity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DevicesOther
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -166,495 +180,218 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import io.github.xilinjia.krdb.ext.toRealmSet
+import io.github.xilinjia.krdb.ext.query
 import io.github.xilinjia.krdb.query.Sort
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "LibraryScreen"
 
 var feedIdsToUse by mutableStateOf<List<Long>>(listOf())
 
+/** What the library shows: the podcasts left by the filters, how many of each standing there are, of how many, and the new episodes of each. */
+class LibraryList(val feeds: List<Feed> = emptyList(), val counts: Map<FeedStanding, Int> = emptyMap(), val total: Int = 0, val fresh: Map<Long, Int> = emptyMap())
+
 class LibraryVM : ViewModel() {
-    private val subPrefs_ = realm.query(SubscriptionsPrefs::class).query("id == 0").first().find() ?: SubscriptionsPrefs().apply { this.queueSelIds.add(0L) }
+    private val subPrefs_ = realm.query(SubscriptionsPrefs::class).query("id == 0").first().find() ?: SubscriptionsPrefs()
     val prefsFlow: StateFlow<SubscriptionsPrefs> = realm.query(SubscriptionsPrefs::class).query("id == 0").first().asFlow().map { it.obj ?: subPrefs_ }
         .distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = subPrefs_ )
 
     var showAllFeeds by mutableStateOf(feedIdsToUse.isNotEmpty())
-    var isViewGarden by mutableStateOf(feedIdsToUse.isNotEmpty())   // TODO, check
-
-    val subVolumesFlow = snapshotFlow { curVolume?.id }.combine(prefsFlow) { volumeId, prefs -> volumeId to prefs.showArchived }.distinctUntilChanged().flatMapLatest { [volumeId, showArchived] ->
-        val qStrArchive = if (curVolume == null) ( if (showArchived) "" else "AND id >= -1" ) else ""
-        Logd(TAG) { "getVolumesFlow qStrArchive: $qStrArchive" }
-        val realmFlow = realm.query(Volume::class).query("parentId == ${curVolume?.id ?: -1L} $qStrArchive").sort("name").asFlow()
-        realmFlow.map { it.list }
-    }.distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
+    /** The page shows podcasts another page handed over, not the library's own. */
+    var isViewGarden by mutableStateOf(feedIdsToUse.isNotEmpty())
 
     var curVolume by mutableStateOf<Volume?>(null)
 
-    var queueNames by mutableStateOf<List<String>>(listOf())
-    var queueIds by mutableStateOf<List<Long>>(listOf())
+    val subVolumesFlow = snapshotFlow { curVolume?.id }.combine(prefsFlow) { volumeId, prefs -> volumeId to prefs.showArchived }.distinctUntilChanged().flatMapLatest { [volumeId, showArchived] ->
+        val archive = if (volumeId == null && !showArchived) "AND id >= -1" else ""
+        realm.query(Volume::class).query("parentId == ${volumeId ?: -1L} $archive").sort("name").asFlow().map { it.list }
+    }.distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
 
-    var playStateQueries by mutableStateOf("")
-    var ratingQueries by mutableStateOf("")
-    var downloadedQuery by mutableStateOf("")
-    var commentedQuery by mutableStateOf("")
+    // ---- the filters
 
-    var languagesQS by mutableStateOf(" (langSet.@count > 0) ")
-    var tagsQS by mutableStateOf(" (tags.@count == 0) ")
-    var queuesQS by mutableStateOf("")
+    /** What is gone when the page is left; the rest is kept with the page's settings. */
+    var narrow by mutableStateOf(LibraryNarrow())
+    private var gardenFilter by mutableStateOf("")
 
-    data class FeedsFlowkeys(
-        val id: Long?,
-        val showAllFeeds: Boolean,
-        val feedsFiltered: Int,
-        val feedsSorted: Int,
-        val showArchived: Boolean
-    )
+    fun filterOf(prefs: SubscriptionsPrefs) = FeedFilter(if (isViewGarden) gardenFilter else prefs.feedsFilter)
 
-    val feedsFlow: StateFlow<List<Feed>> = snapshotFlow { feedIdsToUse.size to (curVolume?.id to showAllFeeds) }.combine(prefsFlow) { [feedCount, volumeInfo], prefs ->
-        FeedsFlowkeys(id = volumeInfo.first, showAllFeeds = volumeInfo.second, feedsFiltered = prefs.feedsFiltered, feedsSorted = prefs.feedsSorted, showArchived = prefs.showArchived) }
-        .distinctUntilChanged().flatMapLatest {
-            Logd(TAG) { "feedsFlow $it" }
-            val sortPair = Pair(prefsFlow.value.sortProperty.ifBlank { "eigenTitle" }, if (prefsFlow.value.sortDirCode == 0) Sort.ASCENDING else Sort.DESCENDING)
-            if (feedIdsToUse.isEmpty()) {
-                val sb = StringBuilder(FeedFilter(prefsFlow.value.feedsFilter).queryString())
-                if (languagesQS.isNotEmpty()) sb.append(" AND $languagesQS")
-                if (tagsQS.isNotEmpty()) sb.append(" AND $tagsQS")
-                if (queuesQS.isNotEmpty()) sb.append(" AND $queuesQS")
-                if (!prefsFlow.value.showArchived && curVolume?.id == -1L && !showAllFeeds) sb.append(" AND volumeId >= -1 ")
-                val fetchQS = sb.toString()
-                Logd(TAG) { "fetchQS: $fetchQS ${sortPair.first} ${sortPair.second.name}" }
-                val realmFlow = if (showAllFeeds) realm.query(Feed::class).query(fetchQS).sort(sortPair).asFlow()
-                else realm.query(Feed::class).query("volumeId == ${curVolume?.id ?: -1L}").query(fetchQS).sort(sortPair).asFlow()
-                realmFlow.map {r-> r.list }
-            } else realm.query(Feed::class).query("id IN $0", feedIdsToUse).sort(sortPair).asFlow().map  {r-> r.list}
-        }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun putFilter(ids: Set<String>) {
+        val text = ids.filter { it.isNotBlank() }.joinToString(",")
+        if (isViewGarden) gardenFilter = text
+        else appIOScope.launch { upsert(prefsFlow.value) { it.feedsFilter = text } }
+    }
+
+    /** Everything that narrows or sorts the library, off; the words in the search field stay. */
+    fun clear() {
+        narrow = LibraryNarrow(query = narrow.query)
+        if (isViewGarden) gardenFilter = ""
+        appIOScope.launch {
+            upsert(prefsFlow.value) {
+                if (!isViewGarden) it.feedsFilter = ""
+                it.putSort(LibrarySort.TITLE, true)
+            }
+        }
+    }
+
+    // ---- the order
+
+    private fun SubscriptionsPrefs.putSort(sort: LibrarySort, up: Boolean) {
+        sortIndex = sort.index.code
+        when (sort.index) {
+            FeedSortIndex.Feed -> { propertySortIndex = sort.sub; propertyAscending = up }
+            FeedSortIndex.Date -> { dateSortIndex = sort.sub; dateAscending = up }
+            FeedSortIndex.Time -> { timeSortIndex = sort.sub; timeAscending = up }
+            FeedSortIndex.Count -> {
+                countAscending = up
+                // Upstream begins with counting only what is both downloaded and commented; here all of it counts until something is chosen.
+                if (downlaodedSortIndex == 0 && commentedSortIndex == 0 && playStateCodeSet.isEmpty() && ratingCodeSet.isEmpty()) { downlaodedSortIndex = -1; commentedSortIndex = -1 }
+            }
+        }
+        sortProperty = sort.property
+        sortDirCode = if (up) 0 else 1
+    }
+
+    /** Sorts by [sort]; by the one it is sorted by already, the other way round. */
+    fun sortBy(sort: LibrarySort) {
+        appIOScope.launch { upsert(prefsFlow.value) { it.putSort(sort, if (it.sort == sort) it.sortDirCode != 0 else sort.rising) } }
+    }
+
+    fun toTitles() { appIOScope.launch { upsert(prefsFlow.value) { it.putSort(LibrarySort.TITLE, true) } } }
+
+    fun count(c: Counted) {
+        appIOScope.launch {
+            upsert(prefsFlow.value) {
+                it.playStateCodeSet.clear(); it.playStateCodeSet.addAll(c.states)
+                it.ratingCodeSet.clear(); it.ratingCodeSet.addAll(c.ratings)
+                it.downlaodedSortIndex = c.downloaded
+                it.commentedSortIndex = c.commented
+            }
+        }
+    }
+
+    private data class Place(val ids: List<Long>, val volume: Long?, val everywhere: Boolean, val searched: Boolean, val archived: Boolean, val property: String, val dir: Int)
+
+    /** All podcasts of the place that is open, in their order. At the top a search looks into every volume. */
+    private val wholeFlow: StateFlow<List<Feed>?> = combine(snapshotFlow { Triple(feedIdsToUse, curVolume?.id, showAllFeeds to narrow.query.isNotBlank()) }, prefsFlow) { p, prefs ->
+        Place(p.first, p.second, p.third.first, p.third.second && p.second == null, prefs.showArchived, prefs.sort.property, prefs.sortDirCode)
+    }.distinctUntilChanged().flatMapLatest { p ->
+        val all = realm.query(Feed::class)
+        val here = when {
+            p.ids.isNotEmpty() -> all.query("id IN $0", p.ids)
+            p.everywhere -> all
+            p.searched -> if (p.archived) all else all.query("volumeId >= -1")
+            else -> all.query("volumeId == ${p.volume ?: -1L}")
+        }
+        val dir = if (p.dir == 0) Sort.ASCENDING else Sort.DESCENDING
+        (if (p.property == "eigenTitle") here.sort("eigenTitle", dir) else here.sort(p.property to dir, "eigenTitle" to Sort.ASCENDING)).asFlow().map { it.list }
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val freshFlow: Flow<Map<Long, Int>> = realm.query(Episode::class).query("playState == ${EpisodeState.NEW.code}").asFlow().map { r -> r.list.mapNotNull { it.feedId }.groupingBy { it }.eachCount() }.distinctUntilChanged()
+
+    /** The podcasts of the page with its filters applied; null until they are read. */
+    val shownFlow: StateFlow<LibraryList?> = combine(wholeFlow.filterNotNull(), freshFlow, snapshotFlow { narrow }, combine(prefsFlow, snapshotFlow { gardenFilter to isViewGarden }) { prefs, _ -> filterOf(prefs).properties.toSet() }.distinctUntilChanged()) { whole, fresh, n, properties ->
+        val fit = if (properties.isEmpty()) whole
+        else realm.query(Feed::class).query(FeedFilter(*properties.toTypedArray()).queryString()).find().map { it.id }.toSet().let { ids -> whole.filter { it.id in ids } }
+        fun any(chosen: Set<String>, has: Collection<String>) = chosen.isEmpty() || has.any { it in chosen } || (NO_WORD in chosen && has.isEmpty())
+        val chosen = fit.filter { f -> any(n.tags, f.tags) && any(n.languages, f.langSet) && (n.queues.isEmpty() || f.queueId in n.queues || (NO_QUEUE in n.queues && f.queueId < 0)) }
+        val wanted = skFold(n.query.trim())
+        val left = chosen.filter { f -> (n.state == null || "s:" + f.standing(fresh).name == n.state) && (wanted.isEmpty() || skFold(f.title.orEmpty() + " " + f.author.orEmpty()).contains(wanted)) }
+        LibraryList(left, chosen.groupingBy { it.standing(fresh) }.eachCount(), whole.size, fresh)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        Logd(TAG) { "vm init" }
-        timeIt("$TAG start of vm init")
-
         viewModelScope.launch {
             snapshotFlow { feedIdsToUse }.distinctUntilChanged().collect {
                 showAllFeeds = it.isNotEmpty()
                 isViewGarden = it.isNotEmpty()
             }
         }
-        viewModelScope.launch {
-            appAttribsFlow!!.map { it.langSet }.distinctUntilChanged().collect { set->
-                upsert(prefsFlow.value) {
-                    it.langsSel = set
-                    it.feedsFilteredInc()
-                }
-            }
-        }
+        // What the database cannot sort by is measured first: when the page opens, when podcasts come or go, and after a refresh.
         viewModelScope.launch(Dispatchers.IO) {
-            queuesFlow.collect { changes ->
-                Logd(TAG) { "queuesFlow.collect" }
-                queueIds = changes.list.map { it.id }
-                queueNames = changes.list.map { it.name }
-            }
+            combine(wholeFlow.filterNotNull().map { l -> l.map { it.id }.toSet() }.distinctUntilChanged(), prefsFlow.map { p -> Measure(p.sort, p.playStateCodeSet.toSet(), p.ratingCodeSet.toSet(), p.downlaodedSortIndex, p.commentedSortIndex) }.distinctUntilChanged(),
+                snapshotFlow { feedOperationText.isBlank() }) { ids, m, quiet -> if (quiet && m.sort.measured) ids to m else null }.distinctUntilChanged().collectLatest { it?.let { [ids, m] -> measure(ids, m) } }
         }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map  { it.playStateCodeSet }.distinctUntilChanged().collect { set->
-                val sb = StringBuilder()
-                set.forEach {
-                    if (sb.isNotEmpty()) sb.append(" OR ")
-                    sb.append(" playState == $it ")
-                }
-                playStateQueries = sb.toString()
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map  { it.ratingCodeSet }.distinctUntilChanged().collect { set->
-                val sb = StringBuilder()
-                set.forEach {
-                    if (sb.isNotEmpty()) sb.append(" OR ")
-                    sb.append(" rating == $it ")
-                }
-                ratingQueries = sb.toString()
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map { it.downlaodedSortIndex }.distinctUntilChanged().collect { index->
-                downloadedQuery = when (index) {
-                    0 -> " fileUrl != nil "
-                    1 -> " fileUrl == nil "
-                    else -> ""
-                }
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map  { it.commentedSortIndex }.distinctUntilChanged().collect { index ->
-                commentedQuery = when (index) {
-                    0 -> " comment != '' "
-                    1 -> " comment == '' "
-                    else -> ""
-                }
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            queuesFlow.map { it.list.size to it }.distinctUntilChanged { old, new -> old.first == new.first }.collect { [_, results] ->
-                upsert(prefsFlow.value) { it.queueSelIds = results.list.map { q -> q.id }.toRealmSet() }
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            appAttribsFlow?.map { it.langSet }?.distinctUntilChanged()?.collect { langs->
-                upsert(prefsFlow.value) { it.langsSel = langs }
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            appAttribsFlow?.map { it.feedTagSet }?.distinctUntilChanged()?.collect { tags->
-                upsert(prefsFlow.value) { it.tagsSel = tags }
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map  { it.langsSel }.distinctUntilChanged().collect { langs ->
-                var qrs  = ""
-                when {
-                    langs.isEmpty() -> qrs = " (langSet.@count > 0) "
-                    langs.size == appAttribsFlow!!.value.langSet.size -> qrs = ""
-                    else -> {
-                        for (l in langs) qrs += if (qrs.isEmpty()) " ( ANY langSet == '$l' " else " OR ANY langSet == '$l' "
-                        if (qrs.isNotEmpty()) qrs += " ) "
-                    }
-                }
-                Logd(TAG) { "languagesQS: $qrs" }
-                languagesQS = qrs
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map  { it.tagsSel }.distinctUntilChanged().collect { tags ->
-                var qrs  = ""
-                when {
-                    tags.isEmpty() -> qrs = " (tags.@count == 0) "
-                    tags.size == appAttribsFlow!!.value.feedTagSet.size -> qrs = ""
-                    else -> {
-                        for (t in tags) {
-                            qrs += if (qrs.isEmpty()) " ( ANY tags == '$t' " else " OR ANY tags == '$t' "
-                        }
-                        if (qrs.isNotEmpty()) qrs += " ) "
-                    }
-                }
-                Logd(TAG) { "tagsQS: $qrs" }
-                tagsQS = qrs
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            prefsFlow.map  { it.queueSelIds }.distinctUntilChanged().collect { ids ->
-                val qSelIds_ = ids.toMutableSet()
-                if (qSelIds_.isEmpty()) qSelIds_.add(-2L)
-                else {
-                    if ((queueIds - qSelIds_).isEmpty()) qSelIds_.clear()
-                    else qSelIds_.remove(-2L)
-                }
-                var qrs  = ""
-                for (id in qSelIds_) qrs += if (qrs.isEmpty()) " ( queueId == '$id' " else " OR queueId == '$id' "
-                if (qrs.isNotEmpty()) qrs += " ) "
-                Logd(TAG) { "queuesQS: $qrs" }
-                queuesQS = qrs
-            }
-        }
+    }
 
-        timeIt("$TAG end of vm init")
+    private data class Measure(val sort: LibrarySort, val states: Set<String>, val ratings: Set<String>, val downloaded: Int, val commented: Int)
+
+    private suspend fun measure(ids: Set<Long>, m: Measure) {
+        fun anyOf(field: String, codes: Set<String>) = if (codes.isEmpty()) null else codes.joinToString(" OR ", "(", ")") { "$field == $it" }
+        val states = anyOf("playState", m.states)
+        val counted = listOfNotNull(states, anyOf("rating", m.ratings), when (m.downloaded) { 0 -> "fileUrl != nil"; 1 -> "fileUrl == nil"; else -> null }, when (m.commented) { 0 -> "comment != ''"; 1 -> "comment == ''"; else -> null })
+        realm.write {
+            for (f in query(Feed::class, "id IN $0", ids.toList()).find()) {
+                fun first(sort: String, and: String? = null) = query(Episode::class, "feedId == $0" + (if (and != null) " AND $and" else "") + " SORT($sort)", f.id).first().find()
+                val v: Long = when (m.sort) {
+                    LibrarySort.PUBLISHED -> first("pubDate DESC", states)?.pubDate ?: 0L
+                    LibrarySort.PLAYED -> first("lastPlayedTime DESC")?.lastPlayedTime ?: 0L
+                    LibrarySort.DOWNLOADED -> first("downloadTime DESC")?.downloadTime ?: 0L
+                    LibrarySort.EPISODE_COMMENTED -> first("commentTime DESC")?.commentTime ?: 0L
+                    LibrarySort.EPISODE_RATED -> first("ratingTime DESC")?.ratingTime ?: 0L
+                    // An episode whose length is not known is not the shortest one.
+                    LibrarySort.SHORTEST -> first("duration ASC", "duration > 0")?.duration?.toLong() ?: 0L
+                    LibrarySort.LONGEST -> first("duration DESC")?.duration?.toLong() ?: 0L
+                    LibrarySort.AVERAGE -> if (f.episodesCount > 0) f.totleDuration / f.episodesCount else 0L
+                    LibrarySort.COUNT -> query(Episode::class, (listOf("feedId == $0") + counted).joinToString(" AND "), f.id).count().find()
+                    else -> continue
+                }
+                if (f.sortValue != v) f.sortValue = v
+            }
+        }
     }
 
     override fun onCleared() {
         Logd(TAG) { "VM onCleared" }
         curVolume = null
-        queueIds = listOf()
-        queueNames = listOf()
         feedIdsToUse = listOf()
-    }
-
-    fun persistPropertySort(feeds: List<Feed>, subIndex: FeedPropertySortIndex? = null) {
-        val subIndexOrdinal = subIndex?.code ?: prefsFlow.value.propertySortIndex
-        Logd(TAG) { "preparePropertySort subIndexOrdinal: $subIndexOrdinal" }
-        appIOScope.launch {
-            realm.write {
-                for (f_ in feeds) {
-                    val f = findLatest(f_) ?: continue
-                    Logd(TAG) { "preparePropertySort f: ${f.title}" }
-                    f.sortInfo = when(subIndexOrdinal) {
-                        FeedPropertySortIndex.Rating.code -> Rating.fromCode(f.rating).name
-                        FeedPropertySortIndex.Score.code -> "${f.score}(${f.scoreCount})"
-                        FeedPropertySortIndex.ScoreCount.code -> "${f.score}(${f.scoreCount})"
-                        FeedPropertySortIndex.Updated.code -> formatDateTimeFlex(f.lastUpdateTime)
-                        FeedPropertySortIndex.FullUpdate.code -> formatDateTimeFlex(f.lastFullUpdateTime)
-                        FeedPropertySortIndex.Commented.code -> formatDateTimeFlex(f.commentTime)
-                        FeedPropertySortIndex.Visited.code -> formatDateTimeFlex(f.lastVisited)
-                        FeedPropertySortIndex.PlayedFrom.code -> formatDateTimeFlex(f.lastPlayed)
-                        FeedPropertySortIndex.TotleDuration.code -> durationStringShort(f.totleDuration, true)
-                        else -> formatDateTimeFlex(f.lastUpdateTime)
-                    }
-                }
-            }
-            upsert(prefsFlow.value) {
-                it.sortIndex = FeedSortIndex.Feed.code
-                it.propertySortIndex = subIndexOrdinal
-                it.sortProperty =
-                    when(subIndexOrdinal) {
-                        FeedPropertySortIndex.Title.code -> "eigenTitle"
-                        FeedPropertySortIndex.Author.code -> "author"
-                        FeedPropertySortIndex.Rating.code -> "rating"
-                        FeedPropertySortIndex.Score.code -> "score"
-                        FeedPropertySortIndex.ScoreCount.code -> "scoreCount"
-                        FeedPropertySortIndex.Updated.code -> "lastUpdateTime"
-                        FeedPropertySortIndex.FullUpdate.code -> "lastFullUpdateTime"
-                        FeedPropertySortIndex.Visited.code -> "commentTime"
-                        FeedPropertySortIndex.PlayedFrom.code -> "lastPlayed"
-                        FeedPropertySortIndex.Commented.code -> "lastVisited"
-                        FeedPropertySortIndex.TotleDuration.code -> "totleDuration"
-                        else -> "eigenTitle"
-                    }
-                it.feedsSortedInc()
-            }
-        }
-    }
-    fun persistDateSort(feeds: List<Feed>, subIndex: FeedDateSortIndex? = null) {
-        val subIndexOrdinal = subIndex?.code ?: prefsFlow.value.dateSortIndex
-        Logd(TAG) { "prepareDateSort" }
-        suspend fun upsertForDateSort() {
-            upsert(prefsFlow.value) {
-                it.sortIndex = FeedSortIndex.Date.code
-                it.dateSortIndex = subIndexOrdinal
-                it.sortProperty = "sortValue"
-                it.feedsSortedInc()
-            }
-        }
-        appIOScope.launch {
-            when (subIndexOrdinal) {
-                FeedDateSortIndex.Publish.code -> {  // date publish
-                    var queryString = "feedId == $0"
-                    if (playStateQueries.isNotEmpty()) queryString += " AND ($playStateQueries)"
-                    queryString += " SORT(pubDate DESC)"
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.pubDate ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = formatDateTimeFlex(d)
-                        }
-                    }
-                    upsertForDateSort()
-                }
-                FeedDateSortIndex.Downloaded.code -> {  // date downloaded
-                    val queryString = "feedId == $0 SORT(downloadTime DESC)"
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.downloadTime ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = "D: ${formatDateTimeFlex(d)}"
-                        }
-                    }
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    upsertForDateSort()
-                }
-                FeedDateSortIndex.Played.code -> {  // date last played
-                    val queryString = "feedId == $0 SORT(lastPlayedTime DESC)"
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.lastPlayedTime ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = "P: ${formatDateTimeFlex(d)}"
-                        }
-                    }
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    upsertForDateSort()
-                }
-                FeedDateSortIndex.Commented.code -> {  // date last commented
-                    val queryString = "feedId == $0 SORT(commentTime DESC)"
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.commentTime ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = "C: ${formatDateTimeFlex(d)}"
-                        }
-                    }
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    upsertForDateSort()
-                }
-                FeedDateSortIndex.Rated.code -> {  // date last rated
-                    val queryString = "feedId == $0 SORT(ratingTime DESC)"
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.ratingTime ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = "R: ${formatDateTimeFlex(d)}"
-                        }
-                    }
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    upsertForDateSort()
-                }
-                else -> Loge(TAG, "No such date sorting ${prefsFlow.value.dateSortIndex}")
-            }
-        }
-    }
-
-    fun persistTimeSort(feeds: List<Feed>, subIndex: FeedTimeSortIndex? = null) {
-        val subIndexOrdinal = subIndex?.code ?: prefsFlow.value.timeSortIndex
-        Logd(TAG) { "prepareTimeSort" }
-        suspend fun upsertForTimeSort() {
-            upsert(prefsFlow.value) {
-                it.sortIndex = FeedSortIndex.Time.code
-                it.timeSortIndex = subIndexOrdinal
-                it.sortProperty = "sortValue"
-                //                it.timeAscending = !it.timeAscending
-                it.feedsSortedInc()
-            }
-        }
-        appIOScope.launch {
-            when (subIndexOrdinal) {
-                FeedTimeSortIndex.Total.code -> { // total duration
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            f.sortValue = f.totleDuration
-                            f.sortInfo = "Total D: ${durationStringShort(f.totleDuration, true)}"
-                        }
-                    }
-                    upsertForTimeSort()
-                }
-                FeedTimeSortIndex.Min.code -> {  // min duration
-                    val queryString = "feedId == $0 SORT(duration ASC)"
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.duration?.toLong() ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = "Min D: ${durationStringFull(d.toInt())}"
-                        }
-                    }
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    upsertForTimeSort()
-                }
-                FeedTimeSortIndex.Max.code -> {  // max duration
-                    val queryString = "feedId == $0 SORT(duration DESC)"
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val d = query(Episode::class).query(queryString, f.id).first().find()?.duration?.toLong() ?: 0L
-                            f.sortValue = d
-                            f.sortInfo = "Max D: ${durationStringShort(d, true)}"
-                        }
-                    }
-                    Logd(TAG) { "prepareSort queryString: $queryString" }
-                    upsertForTimeSort()
-                }
-                FeedTimeSortIndex.Average.code -> {  // average duration
-                    realm.write {
-                        for (f_ in feeds) {
-                            val f = findLatest(f_) ?: continue
-                            val ln = f.episodesCount
-                            val aveDur = if (ln > 0) f.totleDuration/ln else 0
-                            f.sortValue = aveDur
-                            f.sortInfo = "Ave D: ${durationStringShort(aveDur, true)}"
-                        }
-                    }
-                    upsertForTimeSort()
-                }
-                else -> Loge(TAG, "No such time sorting ${prefsFlow.value.timeSortIndex}")
-            }
-        }
-    }
-
-    fun persistCountSort(feeds: List<Feed>) {
-        Logd(TAG) { "prepareCountSort" }
-        appIOScope.launch {
-            val sb = StringBuilder("feedId == $0")
-            if (playStateQueries.isNotEmpty()) sb.append(" AND ($playStateQueries)")
-            if (ratingQueries.isNotEmpty()) sb.append(" AND ($ratingQueries)")
-            if (downloadedQuery.isNotEmpty()) sb.append(" AND ($downloadedQuery)")
-            if (commentedQuery.isNotEmpty()) sb.append(" AND ($commentedQuery)")
-            val queryString = sb.toString()
-            Logd(TAG) { "prepareCountSort queryString: $queryString" }
-            realm.write {
-                for (f_ in feeds) {
-                    val f = findLatest(f_) ?: continue
-                    val c = query(Episode::class).query(queryString, f.id).count().find()
-                    f.sortValue = c
-                    f.sortInfo = "Count: $c"
-                }
-            }
-            upsert(prefsFlow.value) {
-                it.sortIndex = FeedSortIndex.Count.code
-                it.sortProperty = "sortValue"
-                //                it.countAscending = !it.countAscending
-                it.feedsSortedInc()
-            }
-        }
     }
 }
 
 @ExperimentalMaterial3Api
 @Composable
 fun LibraryScreen() {
-    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val context by rememberUpdatedState(LocalContext.current)
     val drawerController = LocalDrawerController.current
-
-//    val muteColor = MaterialTheme.colorScheme.onSurfaceVariant
-
-    val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
 
 //    val vm: LibraryVM = viewModel()
 
@@ -670,8 +407,6 @@ fun LibraryScreen() {
         getAppContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    var showFilterDialog by remember { mutableStateOf(false) }
-    var showSortDialog by remember { mutableStateOf(false) }
     var showNewSynthetic by remember { mutableStateOf(false) }
     var showNewVolume by remember { mutableStateOf(false) }
     var selectMode by remember { mutableStateOf(false) }
@@ -699,50 +434,36 @@ fun LibraryScreen() {
     val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
     val feedsSelected = remember { mutableStateListOf<Feed>() }
     val feedsOptionsMap = remember { linkedMapOf<String, @Composable ()->Unit>(
-        "AddToQueue" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        "AddToQueue" to { SkMenuItem(stringResource(R.string.add_to_queue) + " (max 200)", icon = Icons.AutoMirrored.Rounded.PlaylistAdd, tint = SkRole.ICON_MESSAGE, opens = true, onClick = {
             exitSelectMode()
             episodesToQueue = realm.query(Episode::class).query("feedId IN $0", feedsSelected.map { it.id }).limit(200).find()
-        }) {
-            Icon(imageVector = ImageVector.vectorResource(id = R.drawable.outline_playlist_add_24), "Add to queue")
-            Text(stringResource(id = R.string.add_to_queue) + " (max 200)") } },
-        "SetRating" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "SetRating" to { SkMenuItem(stringResource(R.string.set_feed_rating), icon = Icons.Rounded.Star, tint = SkRole.ICON_VIEW, opens = true, onClick = {
             exitSelectMode()
             showChooseRatingDialog = true
-        }) {
-            Icon(imageVector = Icons.Filled.Star, "Set rating")
-            Text(stringResource(id = R.string.set_feed_rating)) } },
-        "AssociatedQueue" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "AssociatedQueue" to { SkMenuItem(stringResource(R.string.set_associated_queue), icon = Icons.AutoMirrored.Rounded.PlaylistPlay, tint = SkRole.ICON_MESSAGE, opens = true, onClick = {
             showAssociateDialog = true
             exitSelectMode()
-        }) {
-            Icon(imageVector = ImageVector.vectorResource(id = R.drawable.ic_playlist_play), "associated queue")
-            Text(stringResource(id = R.string.set_associated_queue)) } },
-        "ParentVolume" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "ParentVolume" to { SkMenuItem(stringResource(R.string.set_parent_volume), icon = Icons.Rounded.LibraryBooks, tint = SkRole.ICON_CONTACT, opens = true, onClick = {
             showToVolumeDialog = true
             exitSelectMode()
-        }) {
-            Icon(imageVector = ImageVector.vectorResource(id = R.drawable.rounded_books_movies_and_music_24), "set parent volume", modifier = Modifier.height(24.dp))
-            Text(stringResource(id = R.string.set_parent_volume)) } },
-        "FullSettings" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "FullSettings" to { SkMenuItem(stringResource(R.string.full_feed_settings), icon = Icons.Rounded.Settings, tint = SkRole.ICON_VIEW, opens = true, onClick = {
             feedsToSet = feedsSelected
             navTo(FeedsSettings)
             exitSelectMode()
-        }) {
-            Icon(imageVector = Icons.Filled.Settings, "full settings")
-            Text(stringResource(id = R.string.full_feed_settings)) } },
-        "SendToDevice" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "SendToDevice" to { SkMenuItem(stringResource(R.string.transfer_to_device), icon = Icons.Rounded.DevicesOther, tint = SkRole.ICON_SHARE, opens = true, onClick = {
             showToDeviceDialog = true
             exitSelectMode()
-        }) {
-            Icon(imageVector = ImageVector.vectorResource(id = R.drawable.baseline_offline_share_24), "send to device")
-            Text(stringResource(id = R.string.transfer_to_device)) } },
-        "RemoveFeeds" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "RemoveFeeds" to { SkMenuItem(stringResource(R.string.remove_feed), icon = Icons.Rounded.Delete, tint = SkRole.ICON_DELETE, opens = true, destructive = true, onClick = {
             showRemoveFeedDialog = true
             exitSelectMode()
-        }) {
-            Icon(imageVector = Icons.Filled.Delete, "remove feed")
-            Text(stringResource(id = R.string.remove_feed)) } },
-        "OPMLExport" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+        }) },
+        "OPMLExport" to { SkMenuItem(stringResource(R.string.opml_export_label), icon = Icons.Rounded.Upload, tint = SkRole.ICON_SHARE, opens = true, onClick = {
             exitSelectMode()
             val exportType = ExportTypes.OPML_SELECTED
             fun getExportFileName(outputNameTemplate: String): String {
@@ -768,55 +489,25 @@ fun LibraryScreen() {
                         } catch (e: Exception) { Loge(TAG, e, "exportOPML error") }
                     }
                 }?.launch(intentPickAction)
-                return@clickable
+                return@SkMenuItem
             } catch (e: ActivityNotFoundException) { Loge(TAG, "No activity found. Should never happen...") }
-        }) {
-            Icon(imageVector = ImageVector.vectorResource(id = R.drawable.baseline_import_export_24), "")
-            Text(stringResource(id = R.string.opml_export_label)) } }
+        }) }
     ) }
 
     val subPrefs by vm.prefsFlow.collectAsStateWithLifecycle()
-    val feedList by vm.feedsFlow.collectAsStateWithLifecycle()
+    val shown by vm.shownFlow.collectAsStateWithLifecycle()
+    val feedList = shown?.feeds ?: emptyList()
+    val fresh = shown?.fresh ?: emptyMap()
     val volumes by vm.subVolumesFlow.collectAsStateWithLifecycle()
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            Logd(TAG) { "DisposableEffect Lifecycle.Event: $event" }
-            when (event) {
-                Lifecycle.Event.ON_CREATE -> {}
-                Lifecycle.Event.ON_START -> {}
-                Lifecycle.Event.ON_RESUME -> {}
-                Lifecycle.Event.ON_STOP -> {}
-                Lifecycle.Event.ON_DESTROY -> {}
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            Logd(TAG) { "Lifecycle.Event onDispose" }
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
+    val queues = queuesLive
     DisposableEffect(vm.curVolume) {
         if (vm.curVolume != null) handleBackSubScreens.add(TAG)
         else handleBackSubScreens.remove(TAG)
         onDispose { handleBackSubScreens.remove(TAG) }
     }
 
-    BackHandler(enabled = handleBackSubScreens.contains(TAG)) { vm.curVolume = realm.query(Volume::class).query("id == ${vm.curVolume?.parentId ?: -1L}").first().find() }
-
-    var inited by remember { mutableStateOf(false) }
-    LaunchedEffect(subPrefs.sortIndex, feedOperationText, feedList.size, vm.curVolume?.id) {
-        Logd(TAG) { "combine(feedsFlow, snapshotFlow {feedOperationText}) sortIndex: ${subPrefs.sortIndex}" }
-        if (feedOperationText.isBlank() && inited) when (subPrefs.sortIndex) {
-            FeedSortIndex.Feed.code -> vm.persistPropertySort(feedList)
-            FeedSortIndex.Date.code -> vm.persistDateSort(feedList)
-            FeedSortIndex.Time.code -> vm.persistTimeSort(feedList)
-            FeedSortIndex.Count.code -> vm.persistCountSort(feedList)
-            else -> {}
-        }
-        inited = true
-    }
+    fun upOneVolume() { vm.curVolume = realm.query(Volume::class).query("id == ${vm.curVolume?.parentId ?: -1L}").first().find() }
+    BackHandler(enabled = handleBackSubScreens.contains(TAG)) { upOneVolume() }
 
     val addLocalFolderLauncher = rememberLauncherForActivityResult(AddLocalFolder()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -825,778 +516,89 @@ fun LibraryScreen() {
         appIOScope.launch { loadLocalFolder(uri, volumeId = vm.curVolume?.id ?: -1L) }
     }
 
+    val head = rememberFilterHead("library", LIBRARY_PINS)
+
+    fun fullRefresh() {
+        val volume = vm.curVolume
+        if (volume != null && volume.isLocal) appIOScope.launch {
+            var uri = volume.uriString.toSafeUri()
+            val rootUri =  findRootForUri(uri)
+            if (rootUri != null && uri != rootUri) {
+                uri = rootUri; Logt(TAG, "Loading from the root directory: $rootUri")
+            }
+            loadLocalFolder(uri, volume.allFeeds.filter { it.isLocal })
+        } else confirm(title = context.getString(R.string.full_refresh_label), message = context.getString(R.string.full_refresh_Confirm_message), confirmRes = R.string.yes, cancelRes = R.string.no, onConfirm = {
+            if (volume == null) runOrAsk(fullUpdate = true, removeUnlisted = true)
+            else runOrAsk(volume.allFeeds, fullUpdate = true, doItWanyway = volume.isNormal, removeUnlisted = true)
+        })
+    }
+
+    /** The fork's own page of settings, straight from here. */
+    fun openUiPage() {
+        pfBackStack.clear()
+        pfBackStack.add(PFNav.Portal)
+        pfBackStack.add(PFNav.KuchusenUI)
+        navTo(Settings, PopMode.Clear)
+    }
+
     @Composable
-    fun TopBar() {
-        var expanded by remember { mutableStateOf(false) }
-        val isFiltered = remember(subPrefs.feedsFilter, subPrefs.tagsSel.size, subPrefs.langsSel.size, subPrefs.queueSelIds.size) { subPrefs.feedsFilter.isNotEmpty() || subPrefs.tagsSel.size != appAttribs.feedTagSet.size || subPrefs.langsSel.size != appAttribs.langSet.size || subPrefs.queueSelIds.size != vm.queueIds.size }
-        Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val feedCount by feedCountFlow.collectAsStateWithLifecycle()
-            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_subscriptions), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() })
-            if (feedOperationText.isNotEmpty()) Text(feedOperationText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            else {
-                val feedCountState = remember(feedList.size, feedCount) { "${feedList.size}/$feedCount ${vm.curVolume?.name?:""}" }
-                Text(feedCountState, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.weight(1f).scale(scaleX = 1f, scaleY = 1.8f))
-            }
-            if (!vm.isViewGarden) IconButton(onClick = { navTo(Search) }) { Icon(imageVector = Icons.Filled.Search, contentDescription = "search") }
-            if (!vm.isViewGarden) IconButton(onClick = { showFilterDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_filter), tint = if (isFiltered) buttonAltColor else MaterialTheme.colorScheme.onSurface, contentDescription = "filter") }
-            IconButton(onClick = { showSortDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "sort") }
-            if (!vm.isViewGarden) IconButton(onClick = {
-                facetsCustomTag = "Subscriptions"
-                facetsCustomQuery = realm.query(Episode::class).query("feedId IN $0", feedList.map { it.id })
-                navTo(Facets(modeName = QuickAccess.Custom.name))
-            }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_view_in_ar_24), contentDescription = "facets") }
-            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                // Long-press jumps straight to the fork's 白い熊 空中線 UI page (same as the drawer cog).
-                Box(modifier = Modifier.size(48.dp).clip(CircleShape).combinedClickable(
-                    onClick = { expanded = true },
-                    onLongClick = {
-                        pfBackStack.clear()
-                        pfBackStack.add(PFNav.Portal)
-                        pfBackStack.add(PFNav.KuchusenUI)
-                        navTo(Settings, PopMode.Clear)
-                    }), contentAlignment = Alignment.Center) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
-                DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.toggle_grid_list)) }, onClick = {
-                        appIOScope.launch { upsert(subPrefs) { it.prefFeedGridLayout = !it.prefFeedGridLayout } }; expanded = false
-                    })
-                    if (!vm.isViewGarden) {
-                        if (vm.curVolume != null) DropdownMenuItem(text = { Text(stringResource(R.string.volume_operations)) }, onClick = {
-                            volumeToOperate = vm.curVolume; expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.new_volume_label)) }, onClick = {
-                            showNewVolume = true; expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.new_synthetic_feed)) }, onClick = {
-                            showNewSynthetic = true; expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.search_feeds_online)) }, onClick = {
-                            navTo(OnlineSearch()); expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.top_podcasts)) }, onClick = {
-                            navTo(TopChart); expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.add_local_feed)) }, onClick = {
-                            try { addLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, context.getString(R.string.unable_to_start_system_file_manager)) }
-                            expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.receive_contents)) }, onClick = {
-                            showReceiverDialog = true; expanded = false
-                        })
-                        // TODO
-                        //                        DropdownMenuItem(text = { Text(stringResource(R.string.send_catalog)) }, onClick = {
-                        //                            showSendCatalogDialog = true
-                        //                            expanded = false
-                        //                        })
-                    }
-                    DropdownMenuItem(text = { Text(stringResource(R.string.full_refresh_label)) }, onClick = {
-                        if (vm.curVolume == null) {
-                            confirm(title = context.getString(R.string.full_refresh_label),
-                                message = context.getString(R.string.full_refresh_Confirm_message),
-                                confirmRes = R.string.yes,
-                                cancelRes = R.string.no,
-                                onConfirm = { runOrAsk(fullUpdate = true, removeUnlisted = true) })
-                        }
-                        else {
-                            if (vm.curVolume!!.isLocal) {
-                                appIOScope.launch {
-                                    var uri = vm.curVolume!!.uriString.toSafeUri()
-                                    val rootUri =  findRootForUri(uri)
-                                    if (rootUri != null && uri != rootUri) {
-                                        uri = rootUri; Logt(TAG, "Loading from root folder: $rootUri")
-                                    }
-                                    loadLocalFolder(uri, vm.curVolume!!.allFeeds.filter { it.isLocal })
-                                }
-                            } else {
-                                confirm(title = context.getString(R.string.full_refresh_label),
-                                    message = context.getString(R.string.full_refresh_Confirm_message),
-                                    confirmRes = R.string.yes,
-                                    cancelRes = R.string.no,
-                                    onConfirm = { runOrAsk(vm.curVolume!!.allFeeds, fullUpdate = true, doItWanyway = vm.curVolume!!.isNormal, removeUnlisted = true) })
-                            }
-                        }
-                        expanded = false
-                    })
-                    if (!vm.isViewGarden) {
-                        fun toggleAllFeeds() {
-                            vm.curVolume = null
-                            vm.showAllFeeds = !vm.showAllFeeds
-                        }
-                        DropdownMenuItem(text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.show_all_feeds))
-                                Checkbox(checked = vm.showAllFeeds, onCheckedChange = { toggleAllFeeds() })
-                            }
-                        }, onClick = { toggleAllFeeds() })
-                        fun toggleArchived() {
-                            appIOScope.launch { upsert(subPrefs) { it.showArchived = !it.showArchived } }
-                            expanded = false
-                        }
-                        DropdownMenuItem(text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.show_archived))
-                                Checkbox(checked = subPrefs.showArchived, onCheckedChange = { toggleArchived() })
-                            }
-                        }, onClick = { toggleArchived() })
-                    }
-                }
-            }
+    fun Search(modifier: Modifier = Modifier) = SearchPill(vm.narrow.query, stringResource(R.string.kuchusen_search_mine), modifier, found = feedList.size, total = shown?.total, onText = { vm.narrow = vm.narrow.copy(query = it) }, onMenuHold = ::openUiPage) { close ->
+        SkMenuItem(stringResource(R.string.kuchusen_their_episodes), icon = Icons.AutoMirrored.Rounded.FormatListBulleted, tint = SkRole.ICON_MESSAGE, opens = true, enabled = feedList.isNotEmpty(), onClick = {
+            close()
+            facetsCustomTag = getAppContext().getString(R.string.kuchusen_podcasts)
+            facetsCustomQuery = realm.query(Episode::class).query("feedId IN $0", feedList.map { it.id })
+            navTo(Facets(modeName = QuickAccess.Custom.name))
+        })
+        SkMenuItem(stringResource(R.string.kuchusen_search_everywhere), icon = Icons.Rounded.Search, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); navTo(Search) })
+        SkMenuItem(stringResource(R.string.full_refresh_label), icon = Icons.Rounded.Sync, tint = SkRole.ICON_CALL, opens = true, onClick = { close(); fullRefresh() })
+        SkMenuItem(stringResource(R.string.kuchusen_pages), icon = Icons.Rounded.Menu, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); drawerController?.open() })
+        SkMenuItem(stringResource(R.string.kuchusen_ui_label), icon = Icons.Rounded.Settings, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); openUiPage() })
+        if (!vm.isViewGarden) {
+            SkMenuDivider()
+            SkMenuItem(stringResource(R.string.kuchusen_add_podcast), icon = Icons.Rounded.Add, tint = SkRole.ICON_CALL, opens = true, onClick = { close(); navTo(OnlineSearch()) })
+            SkMenuItem(stringResource(R.string.top_podcasts), icon = Icons.Rounded.TrendingUp, tint = SkRole.ICON_SHARE, opens = true, onClick = { close(); navTo(TopChart) })
+            SkMenuItem(stringResource(R.string.add_local_feed), icon = Icons.Rounded.CreateNewFolder, tint = SkRole.ICON_CALL, opens = true, onClick = {
+                close()
+                try { addLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, context.getString(R.string.unable_to_start_system_file_manager)) }
+            })
+            SkMenuItem(stringResource(R.string.new_synthetic_feed), icon = Icons.Rounded.AutoAwesome, tint = SkRole.ICON_CALL, opens = true, onClick = { close(); showNewSynthetic = true })
+            SkMenuItem(stringResource(R.string.receive_contents), icon = Icons.Rounded.DevicesOther, tint = SkRole.ICON_SHARE, opens = true, onClick = { close(); showReceiverDialog = true })
+            SkMenuItem(stringResource(R.string.new_volume_label), icon = Icons.Rounded.LibraryAdd, tint = SkRole.ICON_CONTACT, opens = true, onClick = { close(); showNewVolume = true })
+            if (vm.curVolume != null) SkMenuItem(stringResource(R.string.volume_operations), icon = Icons.Rounded.LibraryBooks, tint = SkRole.ICON_CONTACT, opens = true, onClick = {
+                close()
+                feedsSelected.clear()
+                feedsSelected.addAll(vm.curVolume!!.allFeeds)
+                volumeToOperate = vm.curVolume
+            })
+            SkMenuDivider()
+            SkMenuToggle(stringResource(R.string.show_all_feeds), vm.showAllFeeds, { vm.curVolume = null; vm.showAllFeeds = it }, icon = Icons.Rounded.Apps, tint = SkRole.ICON_VIEW)
+            SkMenuToggle(stringResource(R.string.show_archived), subPrefs.showArchived, { on -> appIOScope.launch { upsert(subPrefs) { it.showArchived = on } } }, icon = Icons.Rounded.Inventory2, tint = SkRole.STATE_OTHER)
         }
     }
 
     @Composable
+    fun Head() = PageHead {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Search(Modifier.weight(1f))
+            val covers = subPrefs.prefFeedGridLayout
+            RoundButton(if (covers) Icons.AutoMirrored.Rounded.FormatListBulleted else Icons.Rounded.GridView, stringResource(if (covers) R.string.kuchusen_as_list else R.string.kuchusen_as_covers), size = 48.dp) {
+                appIOScope.launch { upsert(subPrefs) { it.prefFeedGridLayout = !it.prefFeedGridLayout } }
+            }
+        }
+        vm.curVolume?.let { v -> SkPill(v.name, Modifier.padding(top = 8.dp), main = true, icon = Icons.AutoMirrored.Rounded.ArrowBack, iconTint = ink(SkRole.ICON_VIEW), onClick = ::upOneVolume) }
+        val states = standings(shown?.counts ?: emptyMap())
+        FilterShareBar(states, vm.narrow.state, { vm.narrow = vm.narrow.copy(state = it) }, Modifier.padding(top = 8.dp))
+        val filters = libraryFilters(
+            vm.filterOf(subPrefs), vm.narrow, states, subPrefs.sort, subPrefs.sortDirCode == 0, Counted(subPrefs.playStateCodeSet.toSet(), subPrefs.ratingCodeSet.toSet(), subPrefs.downlaodedSortIndex, subPrefs.commentedSortIndex),
+            appAttribs.feedTagSet.sorted(), appAttribs.langSet.filter { it.isNotBlank() }.sorted(), queues.map { it.id to it.words() }, vm::putFilter, { vm.narrow = it }, vm::sortBy, vm::toTitles, vm::count,
+        )
+        FilterRow(head, filters.tokens, filters.groups, null, shown?.total ?: 0, vm::clear)
+        FoldUnder(head, filters.groups, vm::clear)
+        if (feedOperationText.isNotBlank()) Text(feedOperationText, color = ink(SkRole.TEXT_NOTE), fontSize = noteSize(), modifier = Modifier.padding(bottom = 4.dp))
+    }
+
+    @Composable
     fun OpenDialogs() {
-        @Composable
-        fun SortDialog(onDismiss: () -> Unit) {
-            Dialog(properties = DialogProperties(usePlatformDefaultWidth = false), onDismissRequest = { onDismiss() }) {
-                val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
-                dialogWindowProvider?.window?.setGravity(Gravity.BOTTOM)
-                Surface(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp).height(350.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                            OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.sortIndex != FeedSortIndex.Feed.code) borderColor else buttonAltColor),
-                                onClick = {
-                                    if (subPrefs.sortIndex == FeedSortIndex.Feed.code)
-                                        appIOScope.launch {
-                                            upsert(subPrefs) {
-                                                if (it.sortIndex == FeedSortIndex.Feed.code) {
-                                                    it.propertyAscending = !it.propertyAscending
-                                                    it.sortDirCode = if (it.propertyAscending) 0 else 1
-                                                } else {
-                                                    it.sortIndex = FeedSortIndex.Feed.code
-                                                    it.sortProperty = "eigenTitle"
-                                                }
-                                                it.feedsSortedInc()
-                                            }
-                                        }
-                                    else vm.persistPropertySort(feedList)
-                                }
-                            ) { Text(text = stringResource(FeedSortIndex.Feed.res) + if (subPrefs.propertyAscending) "\u00A0▲" else "\u00A0▼", color = textColor) }
-                            OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.sortIndex != FeedSortIndex.Date.code) borderColor else buttonAltColor),
-                                onClick = {
-                                    if (subPrefs.sortIndex == FeedSortIndex.Date.code)
-                                        appIOScope.launch {
-                                            upsert(subPrefs) {
-                                                it.dateAscending = !it.dateAscending
-                                                it.sortDirCode = if (it.dateAscending) 0 else 1
-                                                it.feedsSortedInc()
-                                            }
-                                        }
-                                    else vm.persistDateSort(feedList)
-                                }
-                            ) { Text(text = stringResource(FeedSortIndex.Date.res) + if (subPrefs.dateAscending) "\u00A0▲" else "\u00A0▼", color = textColor) }
-                            OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.sortIndex != FeedSortIndex.Time.code) borderColor else buttonAltColor),
-                                onClick = {
-                                    if (subPrefs.sortIndex == FeedSortIndex.Time.code)
-                                        appIOScope.launch {
-                                            upsert(subPrefs) {
-                                                it.timeAscending = !it.timeAscending
-                                                it.sortDirCode = if (it.timeAscending) 0 else 1
-                                                it.feedsSortedInc()
-                                            }
-                                        }
-                                    else vm.persistTimeSort(feedList)
-                                }
-                            ) { Text(text = stringResource(FeedSortIndex.Time.res) + if (subPrefs.timeAscending) "\u00A0▲" else "\u00A0▼", color = textColor) }
-                            OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.sortIndex != FeedSortIndex.Count.code) borderColor else buttonAltColor),
-                                onClick = {
-                                    if (subPrefs.sortIndex == FeedSortIndex.Count.code)
-                                        appIOScope.launch {
-                                            upsert(subPrefs) {
-                                                it.countAscending = !it.countAscending
-                                                it.sortDirCode = if (it.countAscending) 0 else 1
-                                                it.feedsSortedInc()
-                                            }
-                                        }
-                                    else vm.persistCountSort(feedList)
-                                }
-                            ) { Text(text = stringResource(FeedSortIndex.Count.res) + if (subPrefs.countAscending) "\u00A0▲" else "\u00A0▼", color = textColor) }
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.onTertiaryContainer, thickness = 1.dp)
-                        when (subPrefs.sortIndex) {
-                            FeedSortIndex.Feed.code -> {
-                                Text(stringResource(R.string.feed_sort_sum), style = MaterialTheme.typography.labelSmall)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-                                    for (sd in FeedPropertySortIndex.entries) {
-                                        OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.propertySortIndex != sd.code) borderColor else buttonAltColor), onClick = { if (subPrefs.propertySortIndex != sd.code) vm.persistPropertySort(feedList, sd) }) { Text(stringResource(sd.res), style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                }
-                            }
-                            FeedSortIndex.Date.code -> {
-                                Text(stringResource(R.string.feed_date_sort_sum), style = MaterialTheme.typography.labelSmall)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-                                    for (sd in FeedDateSortIndex.entries) {
-                                        OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.dateSortIndex != sd.code) borderColor else buttonAltColor), onClick = { if (subPrefs.dateSortIndex != sd.code) vm.persistDateSort(feedList,sd) }) { Text(stringResource(sd.res), style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                }
-                            }
-                            FeedSortIndex.Time.code -> {
-                                Text(stringResource(R.string.feed_time_sort_sum), style = MaterialTheme.typography.labelSmall)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-                                    for (sd in FeedTimeSortIndex.entries) {
-                                        OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.timeSortIndex != sd.code) borderColor else buttonAltColor), onClick = { if (subPrefs.timeSortIndex != sd.code) vm.persistTimeSort(feedList, sd) }) { Text(stringResource(sd.res), style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                }
-                            }
-                            else -> {   // Count
-                                Text(stringResource(R.string.feed_count_sort_sum), style = MaterialTheme.typography.labelSmall)
-                                Column(modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                                    if (subPrefs.sortIndex == FeedSortIndex.Count.code) {
-                                        Row(modifier = Modifier.padding(2.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                            val item = EpisodeFilter.EpisodesFilterGroup.DOWNLOADED
-                                            Text(stringResource(item.nameRes) + " :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = textColor, modifier = Modifier.padding(end = 10.dp))
-                                            Spacer(Modifier.weight(0.3f))
-                                            fun persistDLSort(i: Int) {
-                                                appIOScope.launch {
-                                                    val downlaodedSortIndex = if (subPrefs.downlaodedSortIndex != i) i else -1
-                                                    upsert(subPrefs) { it.downlaodedSortIndex = downlaodedSortIndex }
-                                                    vm.downloadedQuery = when (downlaodedSortIndex) {
-                                                        0 -> " fileUrl != nil "
-                                                        1 -> " fileUrl == nil "
-                                                        else -> ""
-                                                    }
-                                                    vm.persistCountSort(feedList)
-                                                }
-                                            }
-                                            OutlinedButton(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.downlaodedSortIndex != 0) borderColor else buttonAltColor), onClick = { persistDLSort(0) }) { Text(text = stringResource(item.properties[0].displayName), color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                            Spacer(Modifier.weight(0.1f))
-                                            OutlinedButton(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.downlaodedSortIndex != 1) borderColor else buttonAltColor), onClick = { persistDLSort(1) }) { Text(text = stringResource(item.properties[1].displayName), color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                            Spacer(Modifier.weight(0.5f))
-                                        }
-                                        Row(modifier = Modifier.padding(2.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                            val item = EpisodeFilter.EpisodesFilterGroup.OPINION
-                                            Text(stringResource(item.nameRes) + " :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = textColor, modifier = Modifier.padding(end = 10.dp))
-                                            Spacer(Modifier.weight(0.3f))
-                                            fun persistCommentSort(i: Int) {
-                                                appIOScope.launch {
-                                                    val commentedSortIndex = if (subPrefs.commentedSortIndex != i) i else -1
-                                                    upsert(subPrefs) { it.commentedSortIndex = commentedSortIndex }
-                                                    vm.commentedQuery = when (subPrefs.commentedSortIndex) {
-                                                        0 -> " comment != '' "
-                                                        1 -> " comment == '' "
-                                                        else -> ""
-                                                    }
-                                                    vm.persistCountSort(feedList)
-                                                }
-                                            }
-                                            OutlinedButton(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.commentedSortIndex != 0) borderColor else buttonAltColor), onClick = { persistCommentSort(0) }) { Text(text = stringResource(item.properties[0].displayName), color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                            Spacer(Modifier.weight(0.1f))
-                                            OutlinedButton(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (subPrefs.commentedSortIndex != 1) borderColor else buttonAltColor), onClick = { persistCommentSort(1) }) { Text(text = stringResource(item.properties[1].displayName), color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                            Spacer(Modifier.weight(0.5f))
-                                        }
-                                    }
-                                    val episodeStateSort = remember { MutableList(EpisodeState.entries.size) { mutableStateOf(false) } }
-                                    // TODO: FeedSortIndex.Date condition not met here
-                                    if ((subPrefs.sortIndex == FeedSortIndex.Date.code && subPrefs.dateSortIndex == FeedDateSortIndex.Publish.code) || subPrefs.sortIndex == FeedSortIndex.Count.code) {
-                                        var allOrNone by remember { mutableStateOf(false) }
-                                        LaunchedEffect(Unit) {
-                                            for (i in episodeStateSort.indices) {
-                                                if (EpisodeState.entries[i].code.toString() in subPrefs.playStateCodeSet) episodeStateSort[i].value = true
-                                            }
-                                            val c = episodeStateSort.count { it.value }
-                                            allOrNone = c == 0 || c == episodeStateSort.size
-                                        }
-                                        suspend fun persistStateSort() {
-                                            val sb = StringBuilder()
-                                            val playStateCodeSet = mutableSetOf<String>()
-                                            for (i in episodeStateSort.indices) {
-                                                if (episodeStateSort[i].value) {
-                                                    playStateCodeSet.add(EpisodeState.entries[i].code.toString())
-                                                    if (sb.isNotEmpty()) sb.append(" OR ")
-                                                    sb.append(" playState == ${EpisodeState.entries[i].code} ")
-                                                }
-                                            }
-                                            vm.playStateQueries = sb.toString()
-                                            upsert(subPrefs) {
-                                                it.playStateCodeSet.clear()
-                                                it.playStateCodeSet.addAll(playStateCodeSet)
-                                            }
-                                            when (subPrefs.sortIndex) {
-                                                FeedSortIndex.Date.code -> vm.persistDateSort(feedList)
-                                                FeedSortIndex.Count.code -> vm.persistCountSort(feedList)
-                                                else -> {}
-                                            }
-                                        }
-                                        val item = EpisodeFilter.EpisodesFilterGroup.PLAY_STATE
-                                        var expandRow by remember { mutableStateOf(false) }
-                                        Row {
-                                            Text(stringResource(item.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = if (allOrNone) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                            if (expandRow) {
-                                                var lowerSelected by remember { mutableStateOf(false) }
-                                                var higherSelected by remember { mutableStateOf(false) }
-                                                Spacer(Modifier.weight(1f))
-                                                Text("<<<", color = if (lowerSelected) buttonAltColor else buttonColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable {
-                                                    appIOScope.launch {
-                                                        val hIndex = episodeStateSort.indexOfLast { it.value }
-                                                        if (hIndex < 0) return@launch
-                                                        if (!lowerSelected) {
-                                                            for (i in 0..hIndex) episodeStateSort[i].value = true
-                                                        } else {
-                                                            for (i in 0..hIndex) episodeStateSort[i].value = false
-                                                            episodeStateSort[hIndex].value = true
-                                                        }
-                                                        val c = episodeStateSort.count { it.value }
-                                                        allOrNone = c == 0 || c == episodeStateSort.size
-                                                        lowerSelected = !lowerSelected
-                                                        persistStateSort()
-                                                    }
-                                                })
-                                                Spacer(Modifier.weight(1f))
-                                                Text("A", color = buttonColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable {
-                                                    appIOScope.launch {
-                                                        val selectAll = !(lowerSelected && higherSelected)
-                                                        lowerSelected = selectAll
-                                                        higherSelected = selectAll
-                                                        for (i in item.properties.indices) episodeStateSort[i].value = selectAll
-                                                        val c = episodeStateSort.count { it.value }
-                                                        allOrNone = c == 0 || c == episodeStateSort.size
-                                                        persistStateSort()
-                                                    }
-                                                })
-                                                Spacer(Modifier.weight(1f))
-                                                Text(">>>", color = if (higherSelected) buttonAltColor else buttonColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable {
-                                                    appIOScope.launch {
-                                                        val lIndex = episodeStateSort.indexOfFirst { it.value }
-                                                        if (lIndex < 0) return@launch
-                                                        if (!higherSelected) {
-                                                            for (i in lIndex..<item.properties.size) episodeStateSort[i].value = true
-                                                        } else {
-                                                            for (i in lIndex..<item.properties.size) episodeStateSort[i].value = false
-                                                            episodeStateSort[lIndex].value = true
-                                                        }
-                                                        val c = episodeStateSort.count { it.value }
-                                                        allOrNone = c == 0 || c == episodeStateSort.size
-                                                        higherSelected = !higherSelected
-                                                        persistStateSort()
-                                                    }
-                                                })
-                                            }
-                                            Spacer(Modifier.weight(1f))
-                                        }
-                                        if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                            for (index in item.properties.indices) {
-                                                OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (episodeStateSort[index].value) buttonAltColor else borderColor),
-                                                    onClick = {
-                                                        episodeStateSort[index].value = !episodeStateSort[index].value
-                                                        val c = episodeStateSort.count { it.value }
-                                                        allOrNone = c == 0 || c == episodeStateSort.size
-                                                        appIOScope.launch { persistStateSort() }
-                                                    },
-                                                ) { Text(text = stringResource(item.properties[index].displayName), maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                            }
-                                        }
-                                    }
-                                    if (subPrefs.sortIndex == FeedSortIndex.Count.code) {
-                                        val ratingSort = remember { MutableList(Rating.entries.size) { mutableStateOf(false) } }
-                                        var allOrNone by remember { mutableStateOf(false) }
-                                        LaunchedEffect(Unit) {
-                                            for (i in ratingSort.indices) {
-                                                if (Rating.entries[i].code.toString() in subPrefs.ratingCodeSet) ratingSort[i].value = true
-                                            }
-                                            val c = ratingSort.count { it.value }
-                                            allOrNone = c == 0 || c == ratingSort.size
-                                        }
-                                        suspend fun persistRatingSort() {
-                                            val sb = StringBuilder()
-                                            val ratingCodeSet = mutableSetOf<String>()
-                                            for (i in ratingSort.indices) {
-                                                if (ratingSort[i].value) {
-                                                    ratingCodeSet.add(Rating.entries[i].code.toString())
-                                                    if (sb.isNotEmpty()) sb.append(" OR ")
-                                                    sb.append(" rating == ${Rating.entries[i].code} ")
-                                                }
-                                            }
-                                            vm.ratingQueries = sb.toString()
-                                            upsert(subPrefs) {
-                                                it.ratingCodeSet.clear()
-                                                it.ratingCodeSet.addAll(ratingCodeSet)
-                                            }
-                                            when (subPrefs.sortIndex) {
-                                                FeedSortIndex.Count.code -> vm.persistCountSort(feedList)
-                                                else -> {}
-                                            }
-                                        }
-                                        val item = EpisodeFilter.EpisodesFilterGroup.RATING
-                                        var expandRow by remember { mutableStateOf(false) }
-                                        Row {
-                                            Text(stringResource(item.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = if (allOrNone) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                            if (expandRow) {
-                                                var lowerSelected by remember { mutableStateOf(false) }
-                                                var higherSelected by remember { mutableStateOf(false) }
-                                                Spacer(Modifier.weight(1f))
-                                                Text("<<<", color = if (lowerSelected) buttonAltColor else buttonColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable {
-                                                    appIOScope.launch {
-                                                        val hIndex = ratingSort.indexOfLast { it.value }
-                                                        if (hIndex < 0) return@launch
-                                                        if (!lowerSelected) {
-                                                            for (i in 0..hIndex) ratingSort[i].value = true
-                                                        } else {
-                                                            for (i in 0..hIndex) ratingSort[i].value = false
-                                                            ratingSort[hIndex].value = true
-                                                        }
-                                                        val c = ratingSort.count { it.value }
-                                                        allOrNone = c == 0 || c == ratingSort.size
-                                                        lowerSelected = !lowerSelected
-                                                        persistRatingSort()
-                                                    }
-                                                })
-                                                Spacer(Modifier.weight(1f))
-                                                Text("A", color = buttonColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable {
-                                                    appIOScope.launch {
-                                                        val selectAll = !(lowerSelected && higherSelected)
-                                                        lowerSelected = selectAll
-                                                        higherSelected = selectAll
-                                                        for (i in item.properties.indices) ratingSort[i].value = selectAll
-                                                        val c = ratingSort.count { it.value }
-                                                        allOrNone = c == 0 || c == ratingSort.size
-                                                        persistRatingSort()
-                                                    }
-                                                })
-                                                Spacer(Modifier.weight(1f))
-                                                Text(">>>", color = if (higherSelected) buttonAltColor else buttonColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable {
-                                                    appIOScope.launch {
-                                                        val lIndex = ratingSort.indexOfFirst { it.value }
-                                                        if (lIndex >= 0) {
-                                                            if (!higherSelected) {
-                                                                for (i in lIndex..<item.properties.size) ratingSort[i].value = true
-                                                            } else {
-                                                                for (i in lIndex..<item.properties.size) ratingSort[i].value = false
-                                                                ratingSort[lIndex].value = true
-                                                            }
-                                                            val c = ratingSort.count { it.value }
-                                                            allOrNone = c == 0 || c == ratingSort.size
-                                                            higherSelected = !higherSelected
-                                                            persistRatingSort()
-                                                        }
-                                                    }
-                                                })
-                                            }
-                                            Spacer(Modifier.weight(1f))
-                                        }
-                                        if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                            for (index in item.properties.indices) {
-                                                OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (ratingSort[index].value) buttonAltColor else borderColor),
-                                                    onClick = {
-                                                        ratingSort[index].value = !ratingSort[index].value
-                                                        val c = ratingSort.count { it.value }
-                                                        allOrNone = c == 0 || c == ratingSort.size
-                                                        appIOScope.launch { persistRatingSort() }
-                                                    },
-                                                ) { Text(text = stringResource(item.properties[index].displayName), maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        @Composable
-        fun FilterDialog(filter: FeedFilter? = null, onDismiss: () -> Unit) {
-            val filterValues = remember { filter?.properties ?: mutableSetOf() }
-            var reset by remember { mutableIntStateOf(0) }
-            var langFull by remember(subPrefs.langsSel.size) { mutableStateOf(subPrefs.langsSel.size == appAttribs.langSet.size) }
-            var tagsFull by remember(subPrefs.tagsSel.size) { mutableStateOf(subPrefs.tagsSel.size == appAttribs.feedTagSet.size) }
-            var queuesFull by remember(subPrefs.queueSelIds.size) { mutableStateOf(subPrefs.queueSelIds.size == vm.queueNames.size) }
-            fun onFilterChanged(newFilterValues: Set<String>) {
-                appIOScope.launch {
-                    upsert(subPrefs) {
-                        it.feedsFilter = newFilterValues.joinToString(",")
-                        it.feedsFilteredInc()
-                    }
-                }
-                Logd(TAG) { "onFilterChanged: ${subPrefs.feedsFilter}" }
-            }
-            Dialog(properties = DialogProperties(usePlatformDefaultWidth = false), onDismissRequest = { onDismiss() }) {
-                val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
-                dialogWindowProvider?.window?.setGravity(Gravity.BOTTOM)
-                Surface(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp).height(350.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Logd(TAG) { "appAttribs.langSet: ${appAttribs.langSet.size}" }
-                        if (appAttribs.langSet.isNotEmpty()) {
-                            val langs = remember(appAttribs.langSet.size) { appAttribs.langSet.toList().sorted().toMutableStateList() }
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                val selectedList = remember { MutableList(langs.size) { mutableStateOf(false) } }
-                                LaunchedEffect(reset) {
-                                    Logd(TAG) { "LaunchedEffect(reset) lang" }
-                                    for (index in selectedList.indices) {
-                                        if (langs[index] in subPrefs.langsSel) selectedList[index].value = true
-                                        langFull = selectedList.count { it.value } == selectedList.size
-                                    }
-                                }
-                                var expandRow by remember { mutableStateOf(false) }
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                                    Text(stringResource(R.string.languages) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (langFull) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                    if (expandRow) {
-                                        val cb = {
-                                            appIOScope.launch {
-                                                val langsSel = mutableSetOf<String>()
-                                                for (i in langs.indices) if (selectedList[i].value) langsSel.add(langs[i])
-                                                upsert(subPrefs) {
-                                                    it.langsSel = langsSel.toRealmSet()
-                                                    it.feedsFilteredInc()
-                                                }
-                                            }
-                                            Logd(TAG) { "langsSel: ${subPrefs.langsSel.size} ${langs.size}" }
-                                        }
-                                        SelectLowerAllUpper(selectedList, lowerCB = cb, allCB = cb, upperCB = cb)
-                                    }
-                                }
-                                if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                    for (index in langs.indices) {
-                                        OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedList[index].value) buttonAltColor else borderColor),
-                                            onClick = {
-                                                selectedList[index].value = !selectedList[index].value
-                                                appIOScope.launch {
-                                                    val langsSel = subPrefs.langsSel.toMutableSet()
-                                                    if (selectedList[index].value) langsSel.add(langs[index])
-                                                    else langsSel.remove(langs[index])
-                                                    upsert(subPrefs) {
-                                                        it.langsSel = langsSel.toRealmSet()
-                                                        it.feedsFilteredInc()
-                                                    }
-                                                }
-                                            },
-                                        ) { Text(text = langs[index], maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                }
-                            }
-                        }
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            val selectedList = remember { MutableList(vm.queueNames.size) { mutableStateOf(false) } }
-                            LaunchedEffect(reset) {
-                                Logd(TAG) { "LaunchedEffect(reset) queue" }
-                                for (index in selectedList.indices) {
-                                    if (vm.queueIds[index] in subPrefs.queueSelIds) selectedList[index].value = true
-                                    queuesFull = selectedList.count { it.value } == selectedList.size
-                                }
-                            }
-                            var expandRow by remember { mutableStateOf(false) }
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                                Text(stringResource(R.string.queue_label) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (queuesFull) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                if (expandRow) {
-                                    val cb = {
-                                        appIOScope.launch {
-                                            val qSelIds = mutableSetOf<Long>()
-                                            for (i in vm.queueNames.indices) if (selectedList[i].value) qSelIds.add(vm.queueIds[i])
-                                            upsert(subPrefs) {
-                                                it.queueSelIds = qSelIds.toRealmSet()
-                                                it.feedsFilteredInc()
-                                            }
-                                        }
-                                        Unit
-                                    }
-                                    SelectLowerAllUpper(selectedList, lowerCB = cb, allCB = cb, upperCB = cb)
-                                }
-                            }
-                            if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                for (index in vm.queueNames.indices) {
-                                    OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedList[index].value) buttonAltColor else borderColor),
-                                        onClick = {
-                                            selectedList[index].value = !selectedList[index].value
-                                            appIOScope.launch {
-                                                val qSelIds = subPrefs.queueSelIds.toMutableSet()
-                                                if (selectedList[index].value) qSelIds.add(vm.queueIds[index])
-                                                else qSelIds.remove(vm.queueIds[index])
-                                                upsert(subPrefs) {
-                                                    it.queueSelIds = qSelIds.toRealmSet()
-                                                    it.feedsFilteredInc()
-                                                }
-                                            }
-                                        },
-                                    ) { Text(text = vm.queueNames[index], maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                }
-                            }
-                        }
-                        if (appAttribs.feedTagSet.isNotEmpty()) {
-                            val tagList = remember(appAttribs.feedTagSet.size) { appAttribs.feedTagSet.toList().sorted().toMutableStateList() }
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                val selectedList = remember { MutableList(tagList.size) { mutableStateOf(false) } }
-                                LaunchedEffect(reset) {
-                                    Logd(TAG) { "LaunchedEffect(reset) tag" }
-                                    for (index in selectedList.indices) {
-                                        if (tagList[index] in subPrefs.tagsSel) selectedList[index].value = true
-                                        tagsFull = selectedList.count { it.value } == selectedList.size
-                                    }
-                                }
-                                var expandRow by remember { mutableStateOf(false) }
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                                    Text(stringResource(R.string.tags_label) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (tagsFull) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                    if (expandRow) {
-                                        val cb = {
-                                            appIOScope.launch {
-                                                val tagsSel = mutableSetOf<String>()
-                                                for (i in tagList.indices) if (selectedList[i].value) tagsSel.add(tagList[i])
-                                                upsert(subPrefs) {
-                                                    it.tagsSel = tagsSel.toRealmSet()
-                                                    it.feedsFilteredInc()
-                                                }
-                                            }
-                                            Unit
-                                        }
-                                        SelectLowerAllUpper(selectedList, lowerCB = cb, allCB = cb, upperCB = cb)
-                                    }
-                                }
-                                if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                    for (index in tagList.indices) {
-                                        OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedList[index].value) buttonAltColor else borderColor),
-                                            onClick = {
-                                                selectedList[index].value = !selectedList[index].value
-                                                appIOScope.launch {
-                                                    val tagsSel = subPrefs.tagsSel.toMutableSet()
-                                                    if (selectedList[index].value) tagsSel.add(tagList[index])
-                                                    else tagsSel.remove(tagList[index])
-                                                    upsert(subPrefs) {
-                                                        it.tagsSel = tagsSel.toRealmSet()
-                                                        it.feedsFilteredInc()
-                                                    }
-                                                }
-                                            },
-                                        ) { Text(text = tagList[index], maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                }
-                            }
-                        }
-                        var selectNone by remember { mutableStateOf(false) }
-                        for (item in FeedFilter.FeedFilterGroup.entries) {
-                            if (!item.expand) {
-                                Row(modifier = Modifier.padding(start = 5.dp).fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.Absolute.Left, verticalAlignment = Alignment.CenterVertically) {
-                                    var selectedIndex by remember(selectNone) { mutableIntStateOf(when {
-                                        selectNone -> -1
-                                        filter != null -> {
-                                            var index = -1
-                                            for (i in item.values.indices) {
-                                                if (item.values[i].filterId in filter.properties) { index = i; break }
-                                            }
-                                            index
-                                        }
-                                        else -> -1
-                                    }) }
-                                    Text(stringResource(item.nameRes) + " :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = textColor, modifier = Modifier.padding(end = 5.dp))
-                                    fun removeAllBut(index: Int) {
-                                        for (i in item.values.indices) {
-                                            if (i != index) filterValues.remove(item.values[i].filterId)
-                                        }
-                                    }
-                                    for (i in item.values.indices) {
-                                        Spacer(Modifier.width(10.dp))
-                                        OutlinedButton(contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedIndex != i) borderColor else buttonAltColor),
-                                            onClick = {
-                                                if (selectedIndex != i) {
-                                                    selectNone = false
-                                                    selectedIndex = i
-                                                    filterValues.add(item.values[i].filterId)
-                                                    removeAllBut(i)
-                                                } else {
-                                                    selectedIndex = -1
-                                                    filterValues.remove(item.values[i].filterId)
-                                                }
-                                                onFilterChanged(filterValues)
-                                            },
-                                        ) { Text(text = if (item.values[i].nameRes > 0) stringResource(item.values[i].nameRes) else item.values[i].filterId, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                }
-                            } else {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    val selectedList = remember { MutableList(item.values.size) { mutableStateOf(false) } }
-                                    var allOrNone by remember { mutableStateOf(false) }
-                                    LaunchedEffect(reset) {
-                                        Logd(TAG) { "LaunchedEffect(reset) filter" }
-                                        if (filter != null) {
-                                            for (index in selectedList.indices) {
-                                                if (item.values[index].filterId in filter.properties) selectedList[index].value = true
-                                            }
-                                            val c = selectedList.count { it.value }
-                                            allOrNone = c == 0 || c == item.values.size
-                                        } else allOrNone = true
-                                    }
-                                    var expandRow by remember { mutableStateOf(false) }
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                                        Text(stringResource(item.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (allOrNone) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                        if (expandRow) {
-                                            val cb = {
-                                                for (i in item.values.indices) {
-                                                    if (selectedList[i].value) filterValues.add(item.values[i].filterId)
-                                                    else filterValues.remove(item.values[i].filterId)
-                                                }
-                                                val c = selectedList.count { it.value }
-                                                allOrNone = c == 0 || c == item.values.size
-                                                onFilterChanged(filterValues)
-                                            }
-                                            SelectLowerAllUpper(selectedList, lowerCB = cb, allCB = cb, upperCB = cb)
-                                        }
-                                    }
-                                    if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                        for (index in item.values.indices) {
-                                            if (selectNone) selectedList[index].value = false
-                                            OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedList[index].value) buttonAltColor else borderColor),
-                                                onClick = {
-                                                    selectNone = false
-                                                    selectedList[index].value = !selectedList[index].value
-                                                    if (selectedList[index].value) filterValues.add(item.values[index].filterId)
-                                                    else filterValues.remove(item.values[index].filterId)
-                                                    val c = selectedList.count { it.value }
-                                                    allOrNone = c == 0 || c == item.values.size
-                                                    onFilterChanged(filterValues)
-                                                },
-                                            ) { Text(text = if (item.values[index].nameRes > 0) stringResource(item.values[index].nameRes) else item.values[index].filterId, maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(Modifier.weight(0.3f))
-                            Button(onClick = {
-                                appIOScope.launch {
-                                    upsert(subPrefs) {
-                                        it.tagsSel = appAttribs.feedTagSet.toRealmSet()
-                                        it.queueSelIds = vm.queueIds.toRealmSet()
-                                        it.langsSel = appAttribs.langSet.toRealmSet()
-                                        it.feedsFilteredInc()
-                                    }
-                                }
-                                selectNone = true
-                                reset++
-                                onFilterChanged(setOf(""))
-                            }) { Text(stringResource(R.string.reset)) }
-                            Spacer(Modifier.weight(0.4f))
-                            Button(onClick = { onDismiss() }) { Text(stringResource(R.string.close)) }
-                            Spacer(Modifier.weight(0.3f))
-                        }
-                    }
-                }
-            }
-        }
-
-        @Composable
-        fun CreateVolume(parent: Volume?, onDismiss: () -> Unit) {
-            CommonPopupCard(onDismiss = { onDismiss() }) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(stringResource(R.string.rename_feed), color = textColor, style = MaterialTheme.typography.bodyLarge)
-                    val name = rememberTextFieldState(initialText = "")
-                    TextField(state = name, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField(), label = { Text(stringResource(R.string.new_name)) })
-                    Row {
-                        Button({ onDismiss() }) { Text(stringResource(R.string.cancel_label)) }
-                        Spacer(Modifier.weight(1f))
-                        Button({
-                            val v = Volume()
-                            v.id = getEntityId()
-                            appIOScope.launch {
-                                upsert(v) {
-                                    it.name = name.text.toString()
-                                    it.parentId = parent?.id ?: -1L
-                                }
-                            }
-                            onDismiss()
-                        }) { Text(stringResource(R.string.confirm_label)) }
-                    }
-                }
-            }
-        }
-
         @Composable
         fun ReceiveContentDialog() {
             val tcpPort = remember(appAttribs.transceivePort) { TextFieldState(appAttribs.transceivePort.toString()) }
@@ -1625,11 +627,11 @@ fun LibraryScreen() {
                                 TextField(state = udpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.broadcast_port)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f))
                                 TextField(state = tcpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.port_label)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f))
                             }
-                        } else Text("Receiving at port ${tcpPort.text}")
+                        } else Text(stringResource(R.string.kuchusen_receiving_at, tcpPort.text.toString()))
                         if (receiveJob == null) Row {
                             Text(stringResource(R.string.content_type), modifier = Modifier.padding(end = 5.dp))
                             Spinner(ContentType.entries.map { it.name }, ContentType.Feed.name) { index -> contentType = ContentType.entries.toTypedArray()[index] }
-                        } else Text("Receiving: ${contentType.name}")
+                        } else Text(stringResource(R.string.kuchusen_receiving, contentType.name))
                     }
                     CommonToast(onDismiss = { })
                 },
@@ -1666,10 +668,19 @@ fun LibraryScreen() {
 
         if (showReceiverDialog) ReceiveContentDialog()
 //        if (showSendCatalogDialog) SendToDevice(onDismiss = { showSendCatalogDialog = false}) { host, port -> sendCatalog(host, port) { showSendCatalogDialog =  false } }
-        if (showFilterDialog) FilterDialog(FeedFilter(subPrefs.feedsFilter)) { showFilterDialog = false }
-        if (showSortDialog) SortDialog { showSortDialog = false }
         if (showNewSynthetic) CommonPopupCard(onDismiss = { showNewSynthetic = false }) { AmendSyntheticFeed(volume = vm.curVolume, onDismiss = { showNewSynthetic = false }) {} }
-        if (showNewVolume) CreateVolume(parent = vm.curVolume) { showNewVolume = false }
+        if (showNewVolume) TextsDialog(stringResource(R.string.new_volume_label), Icons.Rounded.LibraryAdd, listOf(stringResource(R.string.new_name)), listOf(""), { showNewVolume = false },
+            refuse = { [name] -> if (name.isBlank()) context.getString(R.string.kuchusen_name_needed) else null }) { [name] ->
+            val v = Volume()
+            v.id = getEntityId()
+            val parent = vm.curVolume?.id ?: -1L
+            appIOScope.launch {
+                upsert(v) {
+                    it.name = name.trim()
+                    it.parentId = parent
+                }
+            }
+        }
 
         @SuppressLint("LocalContextResourcesRead")
         fun saveSelectedFeeds(cbBlock: (Feed)->Unit) {
@@ -1679,85 +690,12 @@ fun LibraryScreen() {
         }
 
         @Composable
-        fun SetToVolumeDialog(onDismiss: () -> Unit) {
-            CommonPopupCard(onDismiss = { onDismiss() }) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    var selectedOption by remember {mutableStateOf("")}
-                    val custom = "Custom"
-                    val none = "None"
-                    var selected by remember {mutableStateOf(if (selectedOption == none) none else custom)}
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = none == selected,
-                            onCheckedChange = {
-                                selected = none
-                                saveSelectedFeeds { it: Feed -> it.volumeId = -1L }
-                                onDismiss()
-                            })
-                        Text(none)
-                        Spacer(Modifier.width(50.dp))
-                        Checkbox(checked = custom == selected, onCheckedChange = { selected = custom })
-                        Text(custom)
-                    }
-                    if (selected == custom) {
-                        Logd(TAG) { "volumes: ${volumes.size}" }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            for (index in volumes.indices) {
-                                FilterChip(label = { Text(volumes[index].name) }, selected = false, onClick = { saveSelectedFeeds { it: Feed -> it.volumeId = volumes[index].id }; onDismiss() })
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        @Composable
-        fun SetAssociateQueueDialog(onDismiss: () -> Unit) {
-            CommonPopupCard(onDismiss = { onDismiss() }) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    var selectedOption by remember {mutableStateOf("")}
-                    val custom = "Custom"
-                    val none = "None"
-                    var selected by remember {mutableStateOf(if (selectedOption == none) none else custom)}
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = none == selected,
-                            onCheckedChange = {
-                                selected = none
-                                saveSelectedFeeds { it: Feed ->
-                                    it.queue = null
-                                    it.autoDownload = false
-                                    it.autoEnqueue = false
-                                }
-                                onDismiss()
-                            })
-                        Text(none)
-                        Spacer(Modifier.width(50.dp))
-                        Checkbox(checked = custom == selected, onCheckedChange = { selected = custom })
-                        Text(custom)
-                    }
-                    if (selected == custom) {
-                        Logd(TAG) { "queues: ${queuesLive.size}" }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            for (index in queuesLive.indices) {
-                                FilterChip(label = { Text(queuesLive[index].name) }, selected = false, onClick = { saveSelectedFeeds { it: Feed -> it.queue = queuesLive[index] }; onDismiss() })
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        @Composable
         fun ChooseRatingDialog(selected: List<Feed>, onDismiss: () -> Unit) {
             CommonPopupCard(onDismiss = onDismiss) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    for (rating in Rating.entries.reversed()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp).clickable {
-                            appIOScope.launch { realm.write { for (f_ in selected) findLatest(f_)?.let { it.rating = rating.code } } }; onDismiss()
-                        }) {
-                            Icon(imageVector = ImageVector.vectorResource(id = rating.res), "")
-                            Text(rating.name, Modifier.padding(start = 4.dp))
-                        }
-                    }
+                    for (rating in Rating.entries.reversed()) SkMenuItem(stringResource(rating.word()), icon = ImageVector.vectorResource(id = rating.res), tint = SkRole.PODCAST_RATE_ICON, onClick = {
+                        appIOScope.launch { realm.write { for (f_ in selected) findLatest(f_)?.let { it.rating = rating.code } } }; onDismiss()
+                    })
                 }
             }
         }
@@ -1769,10 +707,8 @@ fun LibraryScreen() {
                     Text(stringResource(id = R.string.volume_operations), style = MaterialTheme.typography.titleLarge)
                     feedsOptionsMap.entries.forEachIndexed { _, entry -> if (entry.key != "ParentVolume") entry.value() }
                     HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable { showEditVolume = true }) {
-                        Icon(imageVector = Icons.Filled.Edit, "edit volume")
-                        Text(stringResource(id = R.string.edit_volume)) }
-                    if (volumeToOperate != null && volumeToOperate!!.id >= 0L) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+                    SkMenuItem(stringResource(R.string.edit_volume), icon = Icons.Rounded.Edit, tint = SkRole.ICON_CONTACT, opens = true, onClick = { showEditVolume = true })
+                    if (volumeToOperate != null && volumeToOperate!!.id >= 0L) SkMenuItem(stringResource(R.string.remove_volume), icon = Icons.Rounded.Delete, tint = SkRole.ICON_DELETE, opens = true, destructive = true, onClick = {
                         confirm(title = context.getString(R.string.remove_volume) + "?", message = context.getString(R.string.remove_volume_msg) + "\n" + volumeToOperate?.name, confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                             onConfirm = {
                                 Logd(TAG) { "removing volume: ${volumeToOperate?.name}" }
@@ -1783,15 +719,11 @@ fun LibraryScreen() {
                                     onDismiss()
                                 }
                             })
-                    }) {
-                        Icon(imageVector = Icons.Filled.Delete, "remove volume")
-                        Text(stringResource(id = R.string.remove_volume)) }
-                    if (volumeToOperate?.isLocal == true) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
+                    })
+                    if (volumeToOperate?.isLocal == true) SkMenuItem(stringResource(R.string.reconnect_local_folder), icon = Icons.Rounded.Sync, tint = SkRole.ICON_CALL, opens = true, onClick = {
                         confirm(title = context.getString(R.string.reconnect_local_folder) + "?", message = volumeToOperate?.name + "\n" + context.getString(R.string.reconnect_local_folder_warning), confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                             onConfirm = { try { connectLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, "No activity found. Should never happen...") } })
-                    }) {
-                        Icon(imageVector = ImageVector.vectorResource(id = R.drawable.rounded_books_movies_and_music_24), "reconnect folder", modifier = Modifier.size(24.dp))
-                        Text(stringResource(id = R.string.reconnect_local_folder)) }
+                    })
                 }
             }
         }
@@ -1827,50 +759,52 @@ fun LibraryScreen() {
         if (showRemoveFeedDialog) RemoveFeedDialog(feedsSelected, onDismiss = {showRemoveFeedDialog = false}) {}
 
         if (showChooseRatingDialog) ChooseRatingDialog(feedsSelected) { showChooseRatingDialog = false }
-        if (showAssociateDialog) SetAssociateQueueDialog {showAssociateDialog = false}
-        if (showToVolumeDialog) SetToVolumeDialog {showToVolumeDialog = false}
+        if (showAssociateDialog) ChoiceDialog(stringResource(R.string.set_associated_queue), Icons.AutoMirrored.Rounded.PlaylistPlay, listOf(NO_QUEUE to stringResource(R.string.kuchusen_none)) + queues.map { it.id to it.words() }, null, { showAssociateDialog = false }, stringResource(R.string.kuchusen_no_queue_note)) { id ->
+            val q = queuesLive.find { it.id == id }
+            saveSelectedFeeds {
+                it.queue = q
+                if (q == null) {
+                    it.autoDownload = false
+                    it.autoEnqueue = false
+                }
+            }
+        }
+        if (showToVolumeDialog) ChoiceDialog(stringResource(R.string.set_parent_volume), Icons.Rounded.LibraryBooks, listOf(-1L to stringResource(R.string.kuchusen_none)) + allVolumes.filter { !it.isLocal }.sortedBy { it.name }.map { it.id to it.name }, null, { showToVolumeDialog = false }) { id -> saveSelectedFeeds { it.volumeId = id } }
         if (showTagsSettingDialog) TagSettingDialog(TagType.Feed, setOf(), multiples = true, { showTagsSettingDialog = false } ) { tags ->
             appIOScope.launch { realm.write { for (f_ in feedsSelected) findLatest(f_)?.tags?.addAll(tags) } }
         }
+        /** A volume can go into any other, only not into itself or one of its own. */
         @Composable
         fun EditVolume(volume: Volume, onDismiss: () -> Unit) {
-            CommonPopupCard(onDismiss = { onDismiss() }) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(stringResource(R.string.rename_feed), color = textColor, style = MaterialTheme.typography.bodyLarge)
-                    val name = rememberTextFieldState(initialText = volume.name)
-                    TextField(state = name, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField(), label = { Text(stringResource(R.string.rename)) })
-                    var parent by remember { mutableStateOf<Volume?>(null) }
-                    val custom = "Custom"
-                    val none = "None"
-                    var selected by remember { mutableStateOf(none) }
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = none == selected, onCheckedChange = { selected = none; parent = null })
-                        Text(none)
-                        Spacer(Modifier.width(50.dp))
-                        if (volumes.size > 1) {
-                            Checkbox(checked = custom == selected, onCheckedChange = { selected = custom })
-                            Text(custom)
+            var name by remember { mutableStateOf(volume.name) }
+            var parent by remember { mutableStateOf(volume.parentId) }
+            fun inside(v: Volume): Boolean {
+                var up: Volume? = v
+                repeat(32) {
+                    if (up == null) return false
+                    if (up!!.id == volume.id) return true
+                    up = allVolumes.find { it.id == up!!.parentId }
+                }
+                return true
+            }
+            SkDialog(onDismiss, stringResource(R.string.edit_volume), Icons.Rounded.Edit, buttons = {
+                SkPill(stringResource(R.string.cancel_label), onClick = onDismiss)
+                SkPill(stringResource(R.string.kuchusen_save), main = true, enabled = name.isNotBlank()) {
+                    appIOScope.launch {
+                        upsert(volume) {
+                            it.name = name.trim()
+                            it.parentId = parent
                         }
                     }
-                    if (selected == custom) {
-                        Logd(TAG) { "volumes: ${volumes.size}" }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            for (index in volumes.indices) if (volumes[index].id != volume.id) FilterChip(onClick = { parent = volumes[index] }, label = { Text(volumes[index].name) }, selected = parent == volumes[index], border = filterChipBorder(parent == volumes[index]))
-                        }
-                    }
-                    Row {
-                        Button({ onDismiss() }) { Text(stringResource(R.string.cancel_label)) }
-                        Spacer(Modifier.weight(1f))
-                        Button({
-                            appIOScope.launch {
-                                upsert(volume) {
-                                    it.name = name.text.toString()
-                                    it.parentId = parent?.id ?: -1L
-                                }
-                            }
-                            onDismiss()
-                        }) { Text(stringResource(R.string.confirm_label)) }
-                    }
+                    onDismiss()
+                }
+            }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkTextField(name, { name = it }, singleLine = true, hint = stringResource(R.string.new_name))
+                    Text(stringResource(R.string.set_parent_volume), color = ink(SkRole.TEXT_NOTE), fontSize = noteSize())
+                    val others = remember { allVolumes.filter { !it.isLocal && it.id >= 0 && !inside(it) }.sortedBy { it.name } }
+                    SkPill(stringResource(R.string.kuchusen_none), Modifier.fillMaxWidth(), main = parent == -1L, fillWidth = true) { parent = -1L }
+                    for (v in others) SkPill(v.name, Modifier.fillMaxWidth(), main = parent == v.id, fillWidth = true) { parent = v.id }
                 }
             }
         }
@@ -1879,12 +813,40 @@ fun LibraryScreen() {
 
     OpenDialogs()
 
-    Scaffold(topBar = { TopBar() }) { innerPadding ->
-        var selectedSize by remember { mutableIntStateOf(0) }
+    val wanted = skFold(vm.narrow.query.trim())
+    val volumesShown = if (vm.isViewGarden || vm.showAllFeeds || vm.narrow.copy(query = "") != LibraryNarrow() || vm.filterOf(subPrefs).properties.isNotEmpty()) emptyList()
+    else if (wanted.isEmpty()) volumes else volumes.filter { skFold(it.name).contains(wanted) }
+
+    Box(Modifier.fillMaxSize()) {
+    Scaffold(topBar = { Head() }) { innerPadding ->
         var longPressIndex by remember { mutableIntStateOf(-1) }
         var refreshing by remember { mutableStateOf(false)}
 
-        PullToRefreshBox(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface), isRefreshing = refreshing, indicator = {}, onRefresh = {
+        fun toggle(feed: Feed) { if (feedsSelected.any { it.id == feed.id }) feedsSelected.removeAll { it.id == feed.id } else feedsSelected.add(feed) }
+        fun open(feed: Feed, info: Boolean = false) = when {
+            feed.isBuilding -> {}
+            selectMode -> toggle(feed)
+            info -> navTo(FeedDetails(feedId = feed.id, modeName = FeedScreenMode.Info.name))
+            else -> navTo(FeedDetails(feedId = feed.id))
+        }
+        fun hold(feed: Feed) {
+            if (feed.isBuilding) return
+            selectMode = !selectMode
+            feedsSelected.clear()
+            longPressIndex = -1
+            if (selectMode) {
+                feedsSelected.add(feed)
+                longPressIndex = feedList.indexOfFirst { it.id == feed.id }
+            }
+        }
+        fun operate(volume: Volume) {
+            feedsSelected.clear()
+            feedsSelected.addAll(volume.allFeeds)
+            volumeToOperate = volume
+        }
+        fun isSelected(feed: Feed) = selectMode && feedsSelected.any { it.id == feed.id }
+
+        PullToRefreshBox(modifier = Modifier.padding(innerPadding).fillMaxSize().background(ink(SkRole.GROUND)), isRefreshing = refreshing, indicator = {}, onRefresh = {
             refreshing = true
             confirm(title = context.getString(R.string.feed_refresh_title) + "?", message = "", confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                 onConfirm = {
@@ -1895,69 +857,26 @@ fun LibraryScreen() {
                 })
             refreshing = false
         }) {
-            if (subPrefs.prefFeedGridLayout) {
-                LazyVerticalGrid(state = rememberLazyGridState(), columns = GridCells.Adaptive(80.dp), modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 12.dp, top = 16.dp, end = 12.dp, bottom = 16.dp)) {
-                    if (feedIdsToUse.isEmpty() && !vm.showAllFeeds && volumes.isNotEmpty()) items(volumes, key = { it.id}) { volume ->
-                        Column(Modifier.background(MaterialTheme.colorScheme.surface).combinedClickable(onClick = { vm.curVolume = volume},
-                                onLongClick = {
-                                    feedsSelected.clear()
-                                    feedsSelected.addAll(volume.allFeeds)
-                                    volumeToOperate = volume
-                                })) {
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.rounded_books_movies_and_music_24), tint = buttonColor, contentDescription = null, modifier = Modifier.fillMaxWidth())
-                            val childrenCount = remember(volume.id) { volume.directChildrenCount }
-                            Text("${volume.name}: $childrenCount", color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    items(feedList, key = { it.id}) { feed ->
-                        var isSelected by remember(selectMode, selectedSize, feed.id) { mutableStateOf(selectMode && feed in feedsSelected) }
-                        fun toggleSelected() {
-                            isSelected = !isSelected
-                            if (isSelected) feedsSelected.add(feed)
-                            else feedsSelected.remove(feed)
-                        }
-                        Column(Modifier.background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface).combinedClickable(
-                            onClick = {
-                                Logd(TAG) { "clicked: ${feed.title}" }
-                                if (!feed.isBuilding) {
-                                    if (selectMode) toggleSelected()
-                                    else navTo(FeedDetails(feedId = feed.id))
-                                } },
-                            onLongClick = {
-                                if (!feed.isBuilding) {
-                                    selectMode = !selectMode
-                                    isSelected = selectMode
-                                    feedsSelected.clear()
-                                    if (selectMode) {
-                                        val index = feedList.indexOfFirst { it.id == feed.id }
-                                        feedsSelected.add(feed)
-                                        longPressIndex = index
-                                    } else {
-                                        selectedSize = 0
-                                        longPressIndex = -1
-                                    }
-                                }
-                                Logd(TAG) { "long clicked: ${feed.title}" }
-                            })) {
-                            Box(Modifier.fillMaxSize()) {
-                                AsyncImage(model = ImageRequest.Builder(context).data(feed.images.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), imageLoader = imageLoader, contentDescription = "coverImage", colorFilter = if (!feed.inNormalVolume) ColorFilter.tint(color = Color.Gray.copy(alpha = 0.5f), blendMode = BlendMode.SrcAtop) else null, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
-                                val measureString = remember(feed.episodesCount) { formatWithGrouping(feed.episodesCount.toLong()) }
-                                if (measureString.isNotBlank()) Text(measureString, color = buttonAltColor, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow.copy(0.8f)).align(Alignment.TopEnd))
-                                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow.copy(0.8f)).align(Alignment.BottomStart))
-                                if (feed.lastUpdateFailed) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_error), tint = Color.Red, contentDescription = "error", modifier = Modifier.background(Color.Gray).align(Alignment.BottomEnd))
-                            }
-                            Text(feed.title ?: "No title", color = textColor, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+            val list = shown
+            if (list == null) {}
+            else if (feedList.isEmpty() && volumesShown.isEmpty()) Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                EmptyNote(stringResource(if (list.total > 0 || wanted.isNotEmpty()) R.string.kuchusen_nothing_found else R.string.kuchusen_no_podcasts)) {
+                    if (list.total == 0 && wanted.isEmpty() && !vm.isViewGarden && vm.curVolume == null) SkPill(stringResource(R.string.kuchusen_add_podcast), main = true, opens = true, icon = Icons.Rounded.Add, iconTint = ink(SkRole.HOME_ADD_ICON)) { navTo(OnlineSearch()) }
                 }
-            } else {
-                val listState = rememberLazyListState()
-                DisposableEffect(LocalLifecycleOwner.current) {
+            }
+            else if (subPrefs.prefFeedGridLayout) LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(volumesShown, key = { "v${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { volume -> VolumeCard(volume, { operate(volume) }) { vm.curVolume = volume } }
+                items(feedList, key = { it.id }) { feed -> LibraryCover(feed, fresh[feed.id] ?: 0, isSelected(feed), { hold(feed) }) { open(feed) } }
+            }
+            else {
+                // The page opens where it was left; the place inside a volume or under a filter is not kept.
+                val listState = rememberLazyListState(subPrefs.positionIndex, subPrefs.positionOffset)
+                val keep by rememberUpdatedState(vm.curVolume == null && !vm.isViewGarden && wanted.isEmpty())
+                DisposableEffect(Unit) {
                     onDispose {
                         val index = listState.firstVisibleItemIndex
                         val offset = listState.firstVisibleItemScrollOffset
-                        Logd(TAG) { "DisposableEffect onDispose save positions: $index $offset" }
-                        appIOScope.launch {
+                        if (keep) appIOScope.launch {
                             upsert(subPrefs) {
                                 it.positionIndex = index
                                 it.positionOffset = offset
@@ -1965,129 +884,28 @@ fun LibraryScreen() {
                         }
                     }
                 }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (feedIdsToUse.isEmpty() && !vm.showAllFeeds && volumes.isNotEmpty()) items(volumes, key = { v -> v.id}) { volume ->
-//                        Logd(TAG) { "Volume: ${volume.name} ${volume.id}" }
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.combinedClickable(
-                            onClick = { vm.curVolume = volume },
-                            onLongClick = {
-                                feedsSelected.clear()
-                                feedsSelected.addAll(volume.allFeeds)
-                                volumeToOperate = volume
-                            })) {
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.rounded_books_movies_and_music_24), tint = buttonColor, contentDescription = null, modifier = Modifier.width(50.dp).height(50.dp))
-                            val childrenCount = remember(volume.id) { volume.directChildrenCount }
-                            Text("${volume.name}: $childrenCount", color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f).fillMaxHeight().wrapContentHeight(Alignment.CenterVertically))
-                        }
-                    }
-                    items(feedList, key = { feed -> feed.id}) { feed_ ->
-                        val feed by rememberUpdatedState(feed_)
-                        var isSelected by remember(key1 = selectMode, key2 = selectedSize) { mutableStateOf(selectMode && feed in feedsSelected) }
-                        fun toggleSelected() {
-                            isSelected = !isSelected
-                            if (isSelected) feedsSelected.add(feed)
-                            else feedsSelected.remove(feed)
-                            Logd(TAG) { "toggleSelected: selected: ${feedsSelected.size}" }
-                        }
-                        val imageSize = 60
-                        Row(Modifier.height(imageSize.dp).background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
-                            Box(modifier = Modifier.size(imageSize.dp)) {
-                                AsyncImage(model = ImageRequest.Builder(context).data(feed.images.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover",
-                                    colorFilter = if (!feed.inNormalVolume) ColorFilter.tint(color = Color.Gray.copy(alpha = 0.5f), blendMode = BlendMode.SrcAtop) else null,
-                                    modifier = Modifier.fillMaxSize().clickable {
-                                        Logd(TAG) { "icon clicked!" }
-                                        if (!feed.isBuilding) {
-                                            if (selectMode) toggleSelected()
-                                            else navTo(FeedDetails(feedId = feed.id, modeName = FeedScreenMode.Info.name))
-                                        }
-                                    })
-                                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size((imageSize/4).dp).align(Alignment.BottomStart).background(MaterialTheme.colorScheme.surfaceContainerLow.copy(0.8f)))
-                            }
-                            Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp).combinedClickable(onClick = {
-                                if (!feed.isBuilding) {
-                                    if (selectMode) toggleSelected()
-                                    else navTo(FeedDetails(feedId = feed.id))
-                                }
-                            }, onLongClick = {
-                                if (!feed.isBuilding) {
-                                    selectMode = !selectMode
-                                    isSelected = selectMode
-                                    feedsSelected.clear()
-                                    if (selectMode) {
-                                        feedsSelected.add(feed)
-                                        val index = feedList.indexOfFirst { it.id == feed.id }
-                                        longPressIndex = index
-                                    } else {
-                                        selectedSize = 0
-                                        longPressIndex = -1
-                                    }
-                                }
-                            })) {
-                                Text(feed.title ?: "No title", color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.align(Alignment.TopStart))
-                                Row(modifier = Modifier.align(Alignment.BottomStart)) {
-                                    if (feed.hasVideoMedia) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_videocam), tint = textColor, contentDescription = "hasVideo", modifier = Modifier.size(16.dp))
-                                    if (feed.comment.isNotBlank()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_comment_24), tint = textColor, contentDescription = "comment", modifier = Modifier.size(16.dp))
-                                    if (feed.tags.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_tag), tint = textColor, contentDescription = "tags", modifier = Modifier.size(16.dp))
-                                    if (feed.autoDownload || feed.autoEnqueue) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_automation_24), tint = textColor, contentDescription = "tags", modifier = Modifier.size(16.dp))
-                                    if (feed.scoreCount > 0) {
-                                        Spacer(Modifier.width(5.dp))
-                                        val scoreText = remember(feed.score, feed.scoreCount) { (feed.score).toString() + "(" + feed.scoreCount + ")" }
-                                        Text(scoreText, style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                    //                                    Logd(TAG) { "episodesCount: ${feed.id} ${feed.episodesCount} ${feed.totleDuration}" }
-                                    Spacer(Modifier.width(5.dp))
-                                    val measureString = remember(feed.episodesCount, feed.totleDuration) { formatWithGrouping(feed.episodesCount.toLong()) + " : " + durationInHours(feed.totleDuration/1000, false) }
-                                    Text(measureString, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Text(feed.sortInfo, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                            if (feed.lastUpdateFailed) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_error), tint = Color.Red, contentDescription = "error")
-                        }
-                    }
+                LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(volumesShown, key = { "v${it.id}" }) { volume -> VolumeCard(volume, { operate(volume) }) { vm.curVolume = volume } }
+                    items(feedList, key = { it.id }) { feed -> LibraryCard(feed, fresh[feed.id] ?: 0, subPrefs.sort, isSelected(feed), { open(feed, info = true) }, { hold(feed) }) { open(feed) } }
                 }
             }
             if (selectMode) {
-                Row(modifier = Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.surfaceContainerLow), horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_upward_24), tint = buttonColor, contentDescription = null, modifier = Modifier.padding(start = 10.dp).width(35.dp).height(35.dp).clickable {
-                        feedsSelected.clear()
-                        for (i in 0..longPressIndex) feedsSelected.add(feedList[i])
-                        selectedSize = feedsSelected.size
-                        Logd(TAG) { "selectedIds: ${feedsSelected.size}" }
-                    })
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_downward_24), tint = buttonColor, contentDescription = null, modifier = Modifier.width(35.dp).height(35.dp).clickable {
-                        feedsSelected.clear()
-                        for (i in longPressIndex..<feedList.size) feedsSelected.add(feedList[i])
-                        selectedSize = feedsSelected.size
-                        Logd(TAG) { "selectedIds: ${feedsSelected.size}" }
-                    })
-                    var selectAllRes by remember { mutableIntStateOf(R.drawable.ic_select_all) }
-                    Icon(imageVector = ImageVector.vectorResource(selectAllRes), tint = buttonColor, contentDescription = null, modifier = Modifier.width(35.dp).height(35.dp).clickable {
-                        if (selectedSize != feedList.size) {
-                            feedsSelected.clear()
-                            feedsSelected.addAll(feedList)
-                            selectAllRes = R.drawable.ic_select_none
-                        } else {
-                            feedsSelected.clear()
-                            longPressIndex = -1
-                            selectAllRes = R.drawable.ic_select_all
-                        }
-                        selectedSize = feedsSelected.size
-                        Logd(TAG) { "selectedIds: ${feedsSelected.size}" }
-                    })
-                    @Composable
-                    fun FeedsSpeedDial(selected: List<Feed>, modifier: Modifier = Modifier) {
-                        val bgColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        val fgColor = remember { complementaryColorOf(bgColor) }
-                        if (isFeedsOptionsExpanded) CommonPopupCard(onDismiss = { isFeedsOptionsExpanded = false }) {
-                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { feedsOptionsMap.entries.forEachIndexed { _, entry -> entry.value() } }
-                        }
-                        FloatingActionButton(containerColor = bgColor, contentColor = fgColor, onClick = { isFeedsOptionsExpanded = !isFeedsOptionsExpanded }) { Icon(Icons.Filled.Menu, "Menu") }
-                    }
-                    FeedsSpeedDial(feedsSelected, modifier = Modifier.padding(start = 16.dp))
+                fun select(range: IntRange) {
+                    feedsSelected.clear()
+                    for (i in range) if (i in feedList.indices) feedsSelected.add(feedList[i])
                 }
+                SelectBar(feedsSelected.size, feedList.size, Modifier.align(Alignment.TopCenter), onAbove = { select(0..longPressIndex) }, onBelow = { select(longPressIndex..<feedList.size) },
+                    onAll = {
+                        if (feedsSelected.size != feedList.size) select(feedList.indices)
+                        else {
+                            select(IntRange.EMPTY)
+                            longPressIndex = -1
+                        }
+                    }, onClose = { feedsSelected.clear(); exitSelectMode() }) { feedsOptionsMap.values.forEach { it() } }
             }
         }
+    }
+    FilterDragLayer(head)
     }
 }
 

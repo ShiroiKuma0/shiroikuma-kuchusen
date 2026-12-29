@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.activity
 
+import ac.mdiq.podcini.R
+import androidx.compose.ui.res.stringResource
 import ac.mdiq.podcini.config.AppConfig.initialize
 import ac.mdiq.podcini.playback.actQueueFlow
 import ac.mdiq.podcini.receiver.PodciniWidget
@@ -19,7 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
+import ac.mdiq.podcini.ui.sk.m3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +44,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 class QueuePickerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(ac.mdiq.podcini.ui.sk.SkLanguage.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawableResource(android.R.color.transparent)
@@ -53,7 +57,7 @@ class QueuePickerActivity : ComponentActivity() {
             PodciniTheme(AppTheme.BLACK) {
                 Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth().padding(5.dp)) {
                     Column(modifier = Modifier.padding(5.dp)) {
-                        Text(text = "Select queue", style = MaterialTheme.typography.headlineSmall)
+                        Text(text = stringResource(R.string.kuchusen_select_queue), style = MaterialTheme.typography.headlineSmall)
                         Spacer(modifier = Modifier.height(16.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                             var curIndex by remember { mutableIntStateOf(-1) }

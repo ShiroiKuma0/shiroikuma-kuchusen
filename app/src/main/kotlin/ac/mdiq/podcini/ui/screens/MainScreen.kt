@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.sk.SkYellow
+import ac.mdiq.podcini.ui.sk.SkDarkGray
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.shared.nowInMillis
@@ -86,12 +88,13 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import ac.mdiq.podcini.ui.house.PLAYER_BAR
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "MainScreen"
 
-var playerMinHeight by mutableIntStateOf(100)
+var playerMinHeight by mutableIntStateOf(PLAYER_BAR)
 
 @Composable
 fun MainScreen() {
@@ -234,7 +237,7 @@ fun MainScreen() {
                     }
                 }
             }
-            Surface(shape = RoundedCornerShape(topStart = 2.dp, topEnd = 5.dp), shadowElevation = 8.dp, tonalElevation = 2.dp,
+            Surface(shape = RoundedCornerShape(topStart = 2.dp, topEnd = 5.dp), color = MaterialTheme.colorScheme.background, tonalElevation = 0.dp,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(sheetHeight)
                     .then(if (state.value == SheetPos.Expanded) { Modifier.draggable(state = dragState, orientation = Orientation.Vertical, onDragStopped = { settle(it) }) } else Modifier)
                     .graphicsLayer { translationY = state.offset.value }.nestedScroll(nestedScroll)) {
@@ -257,7 +260,7 @@ fun MainScreen() {
                 }
                 Box(modifier = Modifier.background(MaterialTheme.colorScheme.surface).fillMaxSize().padding(bottom = dynamicBottomPadding)) {
                     NavDisplay(backStack = backStack, onBack = { navBack() }, entryProvider = myEntryProvider, entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()))
-                    if ((curMedia0?.id ?: -1L) > 0 && sheetState.value == SheetPos.Hidden) Text(stringResource(R.string.player_in_drawer), color = Color.Yellow, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationBarBottom).background(Color.DarkGray).clickable { sheetState.value = SheetPos.Partial })
+                    if ((curMedia0?.id ?: -1L) > 0 && sheetState.value == SheetPos.Hidden) Text(stringResource(R.string.player_in_drawer), color = SkYellow, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationBarBottom).background(SkDarkGray).clickable { sheetState.value = SheetPos.Partial })
                 }
             }
         }

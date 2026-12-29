@@ -1,5 +1,12 @@
 package ac.mdiq.podcini.ui.actions
 
+import ac.mdiq.podcini.ui.sk.SkDialog
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkUi
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayCircle
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -39,7 +46,6 @@ import ac.mdiq.podcini.storage.model.tmpQueue
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.utils.toUF
 import ac.mdiq.podcini.ui.compose.AnyDialog
-import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.confirm
 import ac.mdiq.podcini.utils.EventFlow
 import ac.mdiq.podcini.utils.FlowEvent
@@ -52,25 +58,15 @@ import ac.mdiq.podcini.utils.NetworkUtils
 import ac.mdiq.podcini.utils.NetworkUtils.mobileAllowEpisodeDownload
 import ac.mdiq.podcini.utils.NetworkUtils.networkMonitor
 import ac.mdiq.podcini.utils.openInSystemDefault
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -465,40 +461,38 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
 
     @Composable
     fun AltActionsDialog(isExternal: Boolean, onDismiss: () -> Unit) {
-        CommonPopupCard(onDismiss = onDismiss) {
+        SkDialog(onDismiss, title = stringResource(R.string.kuchusen_actions), icon = Icons.Rounded.PlayCircle, iconTint = SkUi.color(SkRole.EPISODE_PLAY_ICON), buttons = { SkPill(stringResource(R.string.cancel_label), onClick = onDismiss) }) {
             @Composable
-            fun OptionRow(type_:  ButtonTypes, reset: Boolean = false) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
-                    val btn = ActionButton(item, typeInit = type_)
-                    btn.onClick()
-                    if (reset) btn.type = type_
-                    onDismiss()
-                }) {
-                    Icon(imageVector = ImageVector.vectorResource(type_.drawable), modifier = Modifier.size(24.dp), contentDescription = "")
-                    Text(stringResource(type_.labelRes))
-                }
+            fun Line(type_: ButtonTypes, onClick: () -> Unit) = SkMenuItem(
+                stringResource(type_.labelRes), icon = ImageVector.vectorResource(type_.drawable), onClick = onClick, destructive = type_ == ButtonTypes.DELETE,
+                tint = when (type_) {
+                    ButtonTypes.DELETE, ButtonTypes.CANCEL -> SkRole.ICON_DELETE
+                    ButtonTypes.DOWNLOAD, ButtonTypes.DOWNLOAD_DIY -> SkRole.EPISODE_DOWNLOAD_ICON
+                    ButtonTypes.TTS, ButtonTypes.TTS_NOW -> SkRole.EPISODE_NOTES_ICON
+                    ButtonTypes.WEBSITE -> SkRole.EPISODE_WEB_ICON
+                    in streamActions -> SkRole.ICON_MESSAGE
+                    else -> SkRole.EPISODE_PLAY_ICON
+                },
+                opens = type_ == ButtonTypes.WEBSITE,
+            )
+            @Composable
+            fun OptionRow(type_:  ButtonTypes, reset: Boolean = false) = Line(type_) {
+                val btn = ActionButton(item, typeInit = type_)
+                btn.onClick()
+                if (reset) btn.type = type_
+                onDismiss()
             }
-            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+            Column {
                 Logd(TAG) { "button label: $type" }
-                if (!isExternal && type !in listOf(ButtonTypes.PAUSE, ButtonTypes.TTS)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
-                        type = ButtonTypes.TTS
-                        onClick()
-                        onDismiss()
-                    }) {
-                        Icon(imageVector = ImageVector.vectorResource(ButtonTypes.TTS.drawable), modifier = Modifier.size(24.dp), contentDescription = "TTS")
-                        Text(stringResource(ButtonTypes.TTS.labelRes))
-                    }
+                if (!isExternal && type !in listOf(ButtonTypes.PAUSE, ButtonTypes.TTS)) Line(ButtonTypes.TTS) {
+                    type = ButtonTypes.TTS
+                    onClick()
+                    onDismiss()
                 }
-                if (!isExternal && type !in listOf(ButtonTypes.PAUSE,  ButtonTypes.TTS_NOW)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable {
-                        type = ButtonTypes.TTS_NOW
-                        onClick()
-                        onDismiss()
-                    }) {
-                        Icon(imageVector = ImageVector.vectorResource(ButtonTypes.TTS_NOW.drawable), modifier = Modifier.size(24.dp), contentDescription = "TTS now")
-                        Text(stringResource(ButtonTypes.TTS_NOW.labelRes))
-                    }
+                if (!isExternal && type !in listOf(ButtonTypes.PAUSE,  ButtonTypes.TTS_NOW)) Line(ButtonTypes.TTS_NOW) {
+                    type = ButtonTypes.TTS_NOW
+                    onClick()
+                    onDismiss()
                 }
                 if (!isExternal && type !in listOf(ButtonTypes.PLAY, ButtonTypes.PAUSE, ButtonTypes.DOWNLOAD, ButtonTypes.DELETE, ButtonTypes.CANCEL)) {
                     val client = clientByEpisode(item)

@@ -1,5 +1,9 @@
 package ac.mdiq.podcini.ui.screens.prefscreens
 
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkUi
+import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
+import ac.mdiq.podcini.ui.sk.SkRed
 import ac.mdiq.podcini.BuildConfig
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.activity.BugReportActivity
@@ -22,7 +26,6 @@ import ac.mdiq.podcini.utils.openInSystemDefault
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +64,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -143,11 +145,11 @@ val pfAnyEntryProvider: (Any) -> NavEntry<Any> = { key ->
 
 @Composable
 fun PrefsScreen() {
-    var topAppBarTitle by remember { mutableStateOf("Settings") }
+    var topAppBarTitle by remember { mutableStateOf(getAppContext().getString(R.string.settings_label)) }
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "No ViewModelStoreOwner was provided via LocalViewModelStoreOwner" }
     val drawerController = LocalDrawerController.current
 
-    Scaffold(topBar = { TopAppBar(title = { Text(topAppBarTitle) },
+    Scaffold(topBar = { if (pfBackStack.lastOrNull() !is PFNav.KuchusenUI) TopAppBar(title = { Text(topAppBarTitle) },
         navigationIcon = { Icon(imageVector = Icons.Filled.Settings, contentDescription = "Back", modifier = Modifier.padding(horizontal = 7.dp).clickable { if (!pfNavBack()) drawerController?.open() } ) }) }) { innerPadding ->
         CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
             NavDisplay(backStack = pfBackStack, onBack = { pfNavBack() }, entryProvider = pfAnyEntryProvider, modifier = Modifier.padding(innerPadding))
@@ -187,7 +189,7 @@ fun PrefPortalScreen() {
         val copyrightNoticeText by remember { mutableStateOf(getCopyrightNoticeText()) }
         if (copyrightNoticeText.isNotBlank()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp)) {
-                Icon(imageVector = Icons.Filled.Info, contentDescription = "", tint = Color.Red, modifier = Modifier.padding(end = 15.dp).size(40.dp))
+                Icon(imageVector = Icons.Filled.Info, contentDescription = "", tint = SkRed, modifier = Modifier.padding(end = 15.dp).size(40.dp))
                 Text(copyrightNoticeText, color = textColor)
             }
         }
@@ -214,7 +216,7 @@ fun AboutScreen() {
     BackHandler(enabled = true) { pfBackStack.removeLastOrNull() }
 
     Column(modifier = Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp).background(MaterialTheme.colorScheme.surface)) {
-        Image(painter = painterResource(R.drawable.teaser), contentDescription = "")
+        Icon(painterResource(R.drawable.ic_launcher_sk_foreground), null, tint = SkUi.color(SkRole.ACCENT), modifier = Modifier.align(Alignment.CenterHorizontally).size(120.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, top = 5.dp, bottom = 5.dp)) {
             Icon(imageVector = Icons.Filled.Star, contentDescription = "", tint = textColor)
             Column(Modifier.padding(start = 10.dp).clickable { copyToClipboard(context.getString(R.string.bug_report_title), "Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") }) {
@@ -267,7 +269,7 @@ fun LicensesScreen() {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(licenses[curLicenseIndex].title, color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
             Row {
-                Button(onClick = { openInSystemDefault(licenses[curLicenseIndex].licenseUrl) }) { Text("View website") }
+                Button(onClick = { openInSystemDefault(licenses[curLicenseIndex].licenseUrl) }) { Text(stringResource(R.string.kuchusen_view_website)) }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = {
                     try {
@@ -279,7 +281,7 @@ fun LicensesScreen() {
                         showLicense.value = true
                     } catch (e: IOException) { Logs(TAG, e) }
                     //                            showLicenseText(licenses[curLicenseIndex].licenseTextFile)
-                }) { Text("View license") }
+                }) { Text(stringResource(R.string.kuchusen_view_licence)) }
             }
         }
     }

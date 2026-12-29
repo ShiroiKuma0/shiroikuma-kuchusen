@@ -1,6 +1,40 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.house.Cover
+import ac.mdiq.podcini.ui.house.RoundButton
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.house.labelSize
+import ac.mdiq.podcini.ui.house.noteSize
+import ac.mdiq.podcini.ui.sk.SkDivider
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkSize
+import ac.mdiq.podcini.ui.sk.SkUi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.FiberNew
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LooksOne
+import androidx.compose.material.icons.rounded.LooksTwo
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import ac.mdiq.podcini.R
+import ac.mdiq.podcini.ui.house.PLAYER_BAR
+import ac.mdiq.podcini.ui.house.PLAYER_BARS
 import ac.mdiq.podcini.playback.PlaybackService.Companion.playbackService
 import ac.mdiq.podcini.playback.activeTheatresCount
 import ac.mdiq.podcini.storage.database.feedCountFlow
@@ -8,29 +42,21 @@ import ac.mdiq.podcini.storage.database.getEpisodesCount
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.model.Feed
-import ac.mdiq.podcini.ui.compose.CustomTextStyles
-import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
-import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.screens.prefscreens.PFNav
 import ac.mdiq.podcini.ui.screens.prefscreens.pfBackStack
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Logm
-import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
 import ac.mdiq.podcini.utils.sessionLogsFlow
 import ac.mdiq.podcini.utils.showMemoryUsage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
@@ -40,9 +66,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,12 +81,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -70,7 +92,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import io.github.xilinjia.krdb.query.Sort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
@@ -128,111 +149,90 @@ fun NavDrawerScreen() {
     val drawerWidth = min(350.dp,windowWidthDp * 0.7f)
     val myShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
 
-    ModalDrawerSheet(modifier = Modifier.width(drawerWidth).border(1.dp, MaterialTheme.colorScheme.tertiary, myShape),
-        drawerContainerColor = MaterialTheme.colorScheme.surface, drawerTonalElevation = 0.dp, drawerShape = myShape, windowInsets = WindowInsets.systemBars) {
-        Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface).fillMaxSize().padding(start = 10.dp, end = 5.dp, top = 10.dp, bottom = 10.dp)) {
-            Box(modifier = Modifier.fillMaxWidth().padding( bottom = 10.dp)) {
-                AsyncImage(model = R.drawable.teaser, imageLoader = imageLoader, contentDescription = "bgImage", contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxWidth().height(30.dp))
-                Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)))
-                Text("Podcini.A", color = borderColor, style = MaterialTheme.typography.titleLarge, modifier = Modifier.align(Alignment.Center))
+    fun open(key: NavKey, popMode: PopMode = PopMode.None) {
+        navTo(key, popMode)
+        drawerCtrl?.close()
+    }
+    @Composable
+    fun Line(icon: ImageVector, tint: SkRole, label: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit, end: @Composable RowScope.() -> Unit = {}) = Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).heightIn(min = 50.dp).padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = ink(tint), modifier = Modifier.size(26.dp))
+        Text(label, color = ink(SkRole.LIST_PRIMARY), fontSize = (SkUi.size(SkSize.LABEL_SIZE) + 2).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        end()
+    }
+
+    ModalDrawerSheet(modifier = Modifier.width(drawerWidth).border(SkUi.dp(SkSize.CARD_FRAME).coerceAtLeast(1.dp), ink(SkRole.CARD_FRAME), myShape),
+        drawerContainerColor = ink(SkRole.GROUND), drawerTonalElevation = 0.dp, drawerShape = myShape, windowInsets = WindowInsets.systemBars) {
+        Column(modifier = Modifier.background(ink(SkRole.GROUND)).fillMaxSize().padding(10.dp)) {
+            Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_launcher_sk_foreground), null, tint = ink(SkRole.ACCENT), modifier = Modifier.size(46.dp))
+                Text(stringResource(R.string.app_name), color = ink(SkRole.TEXT_HEADING), fontSize = (SkUi.size(SkSize.HEADING_SIZE) + 2).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-//            Spacer(Modifier.width(20.dp))
-            for ((key, value) in navMap) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 15.dp)) {
-                    Icon(imageVector = ImageVector.vectorResource(value.iconRes), tint = textColor, contentDescription = key, modifier = Modifier.padding(start = 10.dp))
-                    Text(stringResource(value.nameRes), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 20.dp).clickable {
-                        Logd(TAG) { "nav.key: $key" }
-                        if (key == Screens.Library.name) feedIdsToUse = listOf()
-                        navTo(value.navKey, PopMode.Clear)
-                        drawerCtrl?.close()
-                    })
-                    Spacer(Modifier.weight(1f))
-                    when {
-                        value.count.isNotBlank() -> Text(value.count, color = textColor, modifier = Modifier.padding(end = 10.dp))
-                        key == Screens.Logs.name -> {
-                            Icon(imageVector = ImageVector.vectorResource(value.iconRes), tint = buttonColor, contentDescription = "recent", modifier = Modifier.padding(start = 10.dp).clickable {
+            SkDivider()
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                for ((key, value) in navMap) Line(value.icon, value.tint, stringResource(value.nameRes), onClick = {
+                    Logd(TAG) { "nav.key: $key" }
+                    if (key == Screens.Library.name) feedIdsToUse = listOf()
+                    open(value.navKey, PopMode.Clear)
+                }) {
+                    if (value.count.isNotBlank()) Text(value.count, color = ink(SkRole.LIST_SECONDARY), fontSize = noteSize())
+                    when (key) {
+                        Screens.Logs.name -> {
+                            RoundButton(Icons.AutoMirrored.Rounded.ReceiptLong, stringResource(R.string.kuchusen_recent_logs), size = 38.dp) {
                                 Logm(TAG, "Recent logs:", sessionLogsFlow.value.reversed().take(5).joinToString("\n")); drawerCtrl?.close()
-                            })
-                            Spacer(Modifier.weight(0.3f))
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_memory_24), tint = buttonColor, contentDescription = "memory", modifier = Modifier.padding(start = 10.dp).clickable {
-                                showMemoryUsage(); drawerCtrl?.close()
-                            })
-                            Spacer(Modifier.weight(0.1f))
+                            }
+                            RoundButton(Icons.Rounded.Memory, stringResource(R.string.kuchusen_memory), size = 38.dp, tint = SkRole.ICON_CALL) { showMemoryUsage(); drawerCtrl?.close() }
                         }
-                        key == Screens.Facets.name -> {
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_new_releases_24), tint = buttonColor, contentDescription = "new", modifier = Modifier.padding(start = 10.dp).clickable {
-                                navTo(Facets(modeName = QuickAccess.New.name)); drawerCtrl?.close()
-                            })
-                            Spacer(Modifier.weight(0.3f))
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_history), tint = buttonColor, contentDescription = "history", modifier = Modifier.padding(start = 10.dp).clickable {
-                                navTo(Facets(modeName = QuickAccess.History.name)); drawerCtrl?.close()
-                            })
-                            Spacer(Modifier.weight(0.1f))
+                        Screens.Facets.name -> {
+                            RoundButton(Icons.Rounded.FiberNew, stringResource(R.string.kuchusen_new_episodes), size = 38.dp, tint = SkRole.STATE_NEW) { open(Facets(modeName = QuickAccess.New.name)) }
+                            RoundButton(Icons.Rounded.History, stringResource(R.string.kuchusen_only_history), size = 38.dp, tint = SkRole.ICON_MESSAGE) { open(Facets(modeName = QuickAccess.History.name)) }
                         }
-                        key == Screens.Search.name -> {
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_cloud_download_24), tint = buttonColor, contentDescription = "add feed", modifier = Modifier.padding(start = 10.dp).clickable {
-                                navTo(OnlineSearch(), PopMode.Clear); drawerCtrl?.close()
-                            })
-                            Spacer(Modifier.weight(0.4f))
-                        }
+                        Screens.Search.name -> RoundButton(Icons.Rounded.Add, stringResource(R.string.kuchusen_add_podcast), size = 38.dp, tint = SkRole.ICON_CALL) { open(OnlineSearch(), PopMode.Clear) }
                     }
                 }
-            }
-            HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 10.dp).fillMaxWidth().combinedClickable(
-                onClick = {
-                    navTo(Settings, PopMode.Clear)
-                    drawerCtrl?.close()
-                },
-                onLongClick = {
+                SkDivider(Modifier.padding(vertical = 4.dp))
+                Line(Icons.Rounded.Settings, SkRole.ICON_VIEW, stringResource(R.string.settings_label), onClick = { open(Settings, PopMode.Clear) }, onLongClick = {
                     // Long-press jumps straight to the fork's 白い熊 空中線 UI page.
                     pfBackStack.clear()
                     pfBackStack.add(PFNav.Portal)
                     pfBackStack.add(PFNav.KuchusenUI)
-                    navTo(Settings, PopMode.Clear)
-                    drawerCtrl?.close()
-                })) {
-                Icon(imageVector = Icons.Filled.Settings, tint = textColor, contentDescription = "settings", modifier = Modifier.padding(start = 10.dp))
-                Text(stringResource(R.string.settings_label), color = textColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 20.dp))
-                Spacer(Modifier.weight(1f))
-                val playersRes = if (theatresCount == 1) R.drawable.teaser else R.drawable.ic_launcher_sk_foreground
-                AsyncImage(model = playersRes, contentDescription = "Players", contentScale = ContentScale.Fit, modifier = Modifier.height(24.dp).clickable {
-                    Logd(TAG) { "activeTheatres: $theatresCount" }
-                    activeTheatresCount.update { if (theatresCount == 1) 2 else { playbackService?.shutdownPlayer(1); 1 } }
-                    playerMinHeight = if (activeTheatresCount.value == 1) 100 else 210
-                    playbackService?.switchPlayersMode()
-                })
-                Spacer(Modifier.width(10.dp))
-            }
-            HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                for ((id, title, imageUrl) in feedBriefs) {
-                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clickable {
-                        navTo(FeedDetails(feedId = id))
-                        drawerCtrl?.close()
-                        sheetState.value = SheetPos.Partial
-                    }) {
-                        AsyncImage(model = imageUrl, imageLoader = imageLoader, contentDescription = "imgvCover", placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), modifier = Modifier.width(40.dp).height(40.dp))
-                        Text(title ?: "No title", color = textColor, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp))
+                    open(Settings, PopMode.Clear)
+                }) {
+                    RoundButton(if (theatresCount == 1) Icons.Rounded.LooksOne else Icons.Rounded.LooksTwo, stringResource(R.string.kuchusen_players), size = 38.dp, main = theatresCount > 1) {
+                        Logd(TAG) { "activeTheatres: $theatresCount" }
+                        activeTheatresCount.update { if (theatresCount == 1) 2 else { playbackService?.shutdownPlayer(1); 1 } }
+                        playerMinHeight = if (activeTheatresCount.value == 1) PLAYER_BAR else PLAYER_BARS
+                        playbackService?.switchPlayersMode()
                     }
                 }
+                SkDivider(Modifier.padding(vertical = 4.dp))
+                for ((id, title, imageUrl) in feedBriefs) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                    open(FeedDetails(feedId = id))
+                    sheetState.value = SheetPos.Partial
+                }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(imageUrl, Modifier.size(42.dp), radius = 9.dp)
+                    Text(title ?: stringResource(R.string.kuchusen_no_title), color = ink(SkRole.LIST_PRIMARY), fontSize = labelSize(), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
+                }
             }
-            if (sheetState.value == SheetPos.Hidden) AsyncImage(model = R.drawable.ic_launcher_sk_foreground, contentDescription = "PlayerUI", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(60.dp).clickable { sheetState.value = SheetPos.Partial })
+            if (sheetState.value == SheetPos.Hidden) SkPill(stringResource(R.string.kuchusen_show_player), Modifier.padding(top = 8.dp), fillWidth = true, icon = Icons.Rounded.PlayCircle, iconTint = ink(SkRole.PLAYER_PLAY)) { sheetState.value = SheetPos.Partial }
         }
     }
 }
 
-data class NavItem(val navKey: NavKey, val iconRes: Int, val nameRes: Int) {
+data class NavItem(val navKey: NavKey, val icon: ImageVector, val tint: SkRole, val nameRes: Int) {
     var count by mutableStateOf("")
 }
 
 private val navMap: LinkedHashMap<String, NavItem> = linkedMapOf(
-    Screens.Library.name to NavItem(Library,R.drawable.ic_subscriptions, R.string.library),
-    Screens.Queues.name to NavItem(Queues(), R.drawable.ic_playlist_play, R.string.queue_label),
-    Screens.Facets.name to NavItem(Facets(), R.drawable.baseline_view_in_ar_24, R.string.facets),
-    Screens.Search.name to NavItem(Search, R.drawable.ic_search, R.string.search_label),
-    Screens.Logs.name to NavItem(Logs, R.drawable.ic_history, R.string.logs_label),
-    Screens.Statistics.name to NavItem(Statistics, R.drawable.ic_chart_box, R.string.statistics_label),
+    Screens.Home.name to NavItem(Home, Icons.Rounded.Home, SkRole.ICON_VIEW, R.string.kuchusen_home),
+    Screens.Library.name to NavItem(Library, Icons.Rounded.Podcasts, SkRole.ICON_SHARE, R.string.library),
+    Screens.Queues.name to NavItem(Queues(), Icons.AutoMirrored.Rounded.PlaylistPlay, SkRole.ICON_MESSAGE, R.string.queue_label),
+    Screens.Facets.name to NavItem(Facets(), Icons.Rounded.Category, SkRole.ICON_BLOCK, R.string.facets),
+    Screens.Search.name to NavItem(Search, Icons.Rounded.Search, SkRole.ICON_VIEW, R.string.search_label),
+    Screens.Logs.name to NavItem(Logs, Icons.Rounded.History, SkRole.ICON_CONTACT, R.string.logs_label),
+    Screens.Statistics.name to NavItem(Statistics, Icons.Rounded.BarChart, SkRole.ICON_CALL, R.string.statistics_label),
 )
 
 interface DrawerController {

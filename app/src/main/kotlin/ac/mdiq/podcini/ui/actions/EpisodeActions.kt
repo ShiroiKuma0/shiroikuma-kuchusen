@@ -1,5 +1,10 @@
 package ac.mdiq.podcini.ui.actions
 
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkUi
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -36,19 +41,15 @@ import ac.mdiq.podcini.ui.screens.navTo
 import ac.mdiq.podcini.ui.screens.setSearchTerms
 import ac.mdiq.podcini.utils.Logd
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -57,7 +58,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -124,7 +124,7 @@ class NoAction : EpisodeAction() {
         get() = getAppContext().getString(R.string.no_action_label)
 
     override val iconRes:  Int = R.drawable.ic_questionmark
-    override val color: Color = Color.Red
+    override val color: Color get() = SkUi.color(SkRole.ICON_BLOCK)
 
     override fun enabled(): Boolean = false
 }
@@ -135,7 +135,7 @@ class Combo : EpisodeAction() {
     override val title: String
         get() = getAppContext().getString(R.string.combo_action)
     override val iconRes:  Int = R.drawable.baseline_category_24
-    override val color: Color = Color.Cyan
+    override val color: Color get() = SkUi.color(SkRole.ICON_VIEW)
 
     var showDialog by mutableStateOf(false)
     private var useAction by mutableStateOf<EpisodeAction?>(null)
@@ -148,18 +148,14 @@ class Combo : EpisodeAction() {
     override fun ActionOptions() {
         useAction?.ActionOptions()
         if (showDialog && onEpisode != null) CommonPopupCard(onDismiss = { showDialog = false }) {
-            Column(modifier = Modifier.width(IntrinsicSize.Max).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(8.dp)) {
                 for (action in episodeActions) {
                     if (action is NoAction || action is Combo) continue
                     if (!action.enabled()) continue
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)
-                        .clickable {
-                            useAction = action
-                            action.performAction(onEpisode!!)
-                            showDialog = false
-                        }) {
-                        Icon(imageVector = ImageVector.vectorResource(id = action.iconRes),  tint = action.color, contentDescription = action.title)
-                        Text(action.title, Modifier.padding(start = 4.dp))
+                    SkPill(action.title, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fillWidth = true, icon = ImageVector.vectorResource(id = action.iconRes), iconTint = action.color) {
+                        useAction = action
+                        action.performAction(onEpisode!!)
+                        showDialog = false
                     }
                 }
             }
@@ -175,7 +171,7 @@ class SetPlaybackState : EpisodeAction() {
         get() = getAppContext().getString(R.string.set_play_state_label)
 
     override val iconRes:  Int = R.drawable.ic_mark_played
-    override val color: Color = Color(0xFF66FFAA)
+    override val color: Color get() = SkUi.color(SkRole.ICON_CALL)
 
     override fun performAction(e: Episode) {
         super.performAction(e)
@@ -199,7 +195,7 @@ class SetDueDate : EpisodeAction() {
         get() = getAppContext().getString(R.string.set_due_date)
 
     override val iconRes:  Int = R.drawable.outline_timer_24
-    override val color: Color = Color(0xFF66AABB)
+    override val color: Color get() = SkUi.color(SkRole.EPISODE_TIMER_ICON)
 
     override fun enabled(): Boolean {
         return (onEpisode?.playState in listOf(EpisodeState.AGAIN.code, EpisodeState.FOREVER.code, EpisodeState.LATER.code))
@@ -222,7 +218,7 @@ class AddToAssociatedQueue : EpisodeAction() {
         get() = getAppContext().getString(R.string.add_to_associated_queue)
 
     override val iconRes:  Int = R.drawable.ic_playlist_play
-    override val color: Color = Color(0xFF5599FF)
+    override val color: Color get() = SkUi.color(SkRole.ICON_MESSAGE)
 
     override fun enabled(): Boolean {
         val q = onEpisode?.feed?.queue ?: return false
@@ -242,7 +238,7 @@ class AddToActiveQueue : EpisodeAction() {
         get() = getAppContext().getString(R.string.add_to_active_queue)
 
     override val iconRes:  Int = R.drawable.ic_playlist_play
-    override val color: Color = Color(0xFF55BBFF)
+    override val color: Color get() = SkUi.color(SkRole.ICON_MESSAGE)
 
     override fun enabled(): Boolean {
         return onEpisode != null && !actQueueFlow.value.contains(onEpisode!!)
@@ -262,7 +258,7 @@ class AddToQueue : EpisodeAction() {
         get() = getAppContext().getString(R.string.add_to_queue)
 
     override val iconRes:  Int = R.drawable.ic_playlist_play
-    override val color: Color = Color(0xFF55DDFF)
+    override val color: Color get() = SkUi.color(SkRole.ICON_MESSAGE)
 
     override fun performAction(e: Episode) {
         super.performAction(e)
@@ -283,7 +279,7 @@ class RemoveFromAllQueues : EpisodeAction() {
         get() = getAppContext().getString(R.string.remove_from_all_queues)
 
     override val iconRes:  Int = R.drawable.ic_playlist_remove
-    override val color: Color = Color(0xFFDDAAFF)
+    override val color: Color get() = SkUi.color(SkRole.ICON_BLOCK)
 
     override fun enabled(): Boolean {
         val media = onEpisode ?: return false
@@ -307,7 +303,7 @@ class RemoveFromCurQueue : EpisodeAction() {
         get() = getAppContext().getString(R.string.remove_from_cur_queue)
 
     override val iconRes:  Int = R.drawable.outline_remove_from_queue_24
-    override val color: Color = Color(0xFFDD77FF)
+    override val color: Color get() = SkUi.color(SkRole.ICON_BLOCK)
 
     override fun enabled(): Boolean {
         val e = onEpisode ?: return false
@@ -331,7 +327,7 @@ class ResetPlayedPosition : EpisodeAction() {
         get() = getAppContext().getString(R.string.reset_played_position)
 
     override val iconRes:  Int = R.drawable.outline_reset_tv_24
-    override val color: Color = Color(0xFFDDDD00)
+    override val color: Color get() = SkUi.color(SkRole.ICON_SHARE)
 
     override fun enabled(): Boolean =  (onEpisode?.position?:0) > 0
 
@@ -349,7 +345,7 @@ class SetRating : EpisodeAction() {
         get() = getAppContext().getString(R.string.set_rating_label)
 
     override val iconRes:  Int = R.drawable.ic_star
-    override val color: Color = Color(0xFFFFAA88)
+    override val color: Color get() = SkUi.color(SkRole.PODCAST_RATE_ICON)
 
     override fun performAction(e: Episode) {
         super.performAction(e)
@@ -372,7 +368,7 @@ class AddComment : EpisodeAction() {
         get() = getAppContext().getString(R.string.add_comments)
 
     override val iconRes:  Int = R.drawable.baseline_comment_24
-    override val color: Color = Color(0xFFFFCC00)
+    override val color: Color get() = SkUi.color(SkRole.ICON_MESSAGE)
 
     override fun performAction(e: Episode) {
         //            val e_ = (if (isCurMedia(e)) curEpisode else realm.query(Episode::class).query("id == ${e.id}").first().find()) ?: return
@@ -398,7 +394,7 @@ class AddTodo : EpisodeAction() {
         get() = getAppContext().getString(R.string.add_todo)
 
     override val iconRes:  Int = R.drawable.outline_add_task_24
-    override val color: Color = Color(0xFFAACC00)
+    override val color: Color get() = SkUi.color(SkRole.ICON_CALL)
 
     override fun performAction(e: Episode) {
         onEpisode = e
@@ -418,7 +414,7 @@ class AddTag : EpisodeAction() {
         get() = getAppContext().getString(R.string.tags_label)
 
     override val iconRes:  Int = R.drawable.baseline_label_24
-    override val color: Color = Color(0xFFFFCC33)
+    override val color: Color get() = SkUi.color(SkRole.ICON_CONTACT)
 
     override fun performAction(e: Episode) {
         onEpisode = e
@@ -447,7 +443,7 @@ class SearchSelected : EpisodeAction() {
         get() = getAppContext().getString(R.string.search_selected)
 
     override val iconRes:  Int = R.drawable.ic_search
-    override val color: Color = Color(0xFF55AA55)
+    override val color: Color get() = SkUi.color(SkRole.ICON_VIEW)
 
     override val subscribedOnly: Boolean = false
 
@@ -488,7 +484,7 @@ class Download : EpisodeAction() {
         get() = getAppContext().getString(R.string.download_label)
 
     override val iconRes:  Int = R.drawable.ic_download
-    override val color: Color = Color(0xFF55FF00)
+    override val color: Color get() = SkUi.color(SkRole.EPISODE_DOWNLOAD_ICON)
 
     override fun enabled(): Boolean {
         val media = onEpisode ?: return false
@@ -510,7 +506,7 @@ class Shelve : EpisodeAction() {
         get() = getAppContext().getString(R.string.shelve_label)
 
     override val iconRes:  Int = R.drawable.baseline_shelves_24
-    override val color: Color = Color(0xFF88FF99)
+    override val color: Color get() = SkUi.color(SkRole.ICON_VIEW)
 
     override fun performAction(e: Episode) {
         super.performAction(e)
@@ -529,7 +525,7 @@ class Delete : EpisodeAction() {
         get() = getAppContext().getString(R.string.delete_episode_media)
 
     override val iconRes:  Int = R.drawable.ic_delete
-    override val color: Color = Color(0xFFFF3388)
+    override val color: Color get() = SkUi.color(SkRole.ICON_DELETE)
 
     override fun enabled(): Boolean = onEpisode?.downloaded == true
 
@@ -558,7 +554,7 @@ class Erase : EpisodeAction() {
         get() = getAppContext().getString(R.string.erase_episodes)
 
     override val iconRes: Int = R.drawable.baseline_delete_forever_24
-    override val color: Color = Color(0xFFFF0099)
+    override val color: Color get() = SkUi.color(SkRole.ICON_DELETE)
 
     override fun performAction(e: Episode) {
         super.performAction(e)
@@ -579,7 +575,7 @@ class Timer : EpisodeAction() {
         get() = getAppContext().getString(R.string.play_episode_at_time)
 
     override val iconRes:  Int = R.drawable.baseline_access_alarms_24
-    override val color: Color = Color(0xFFB9BE33)
+    override val color: Color get() = SkUi.color(SkRole.EPISODE_TIMER_ICON)
 
     override fun performAction(e: Episode) {
         super.performAction(e)
@@ -599,7 +595,7 @@ class DeleteCaptions : EpisodeAction() {
         get() = getAppContext().getString(R.string.delete_captions)
 
     override val iconRes: Int = R.drawable.baseline_delete_forever_24
-    override val color: Color = Color(0xFFAA0099)
+    override val color: Color get() = SkUi.color(SkRole.ICON_DELETE)
 
     override fun enabled(): Boolean = !onEpisode?.captionCues.isNullOrEmpty()
 

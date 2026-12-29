@@ -4,117 +4,107 @@ import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.queueToVirtual
+import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.PAFeed
 import ac.mdiq.podcini.storage.model.SearchHistorySize
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
-import ac.mdiq.podcini.storage.specs.Rating
-import ac.mdiq.podcini.storage.utils.durationInHours
 import ac.mdiq.podcini.ui.actions.ButtonTypes
 import ac.mdiq.podcini.ui.actions.SwipeActions
-import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.EpisodeScreen
-import ac.mdiq.podcini.ui.compose.EpisodeSortDialog
-import ac.mdiq.podcini.ui.compose.InforBar
-import ac.mdiq.podcini.ui.compose.PlayRandom
-import ac.mdiq.podcini.ui.compose.SearchBarRow
-import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.episodeForInfo
-import ac.mdiq.podcini.ui.compose.textColor
+import ac.mdiq.podcini.ui.compose.showSwipeActionsDialog
+import ac.mdiq.podcini.ui.compose.startRandom
+import ac.mdiq.podcini.ui.house.EmptyNote
+import ac.mdiq.podcini.ui.house.FoldUnder
+import ac.mdiq.podcini.ui.house.PageHead
+import ac.mdiq.podcini.ui.house.PageHeading
+import ac.mdiq.podcini.ui.house.PodcastCard
+import ac.mdiq.podcini.ui.house.RoundButton
+import ac.mdiq.podcini.ui.house.SearchPill
+import ac.mdiq.podcini.ui.house.ShareState
+import ac.mdiq.podcini.ui.house.cover
+import ac.mdiq.podcini.ui.house.episodesWords
+import ac.mdiq.podcini.ui.house.inOrder
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.house.lengthWords
+import ac.mdiq.podcini.ui.house.orderGroup
+import ac.mdiq.podcini.ui.house.orderTokens
+import ac.mdiq.podcini.ui.house.shareState
+import ac.mdiq.podcini.ui.house.shareStates
+import ac.mdiq.podcini.ui.house.stateGroup
+import ac.mdiq.podcini.ui.sk.FilterDragLayer
+import ac.mdiq.podcini.ui.sk.FilterGroup
+import ac.mdiq.podcini.ui.sk.FilterItem
+import ac.mdiq.podcini.ui.sk.FilterRow
+import ac.mdiq.podcini.ui.sk.FilterShareBar
+import ac.mdiq.podcini.ui.sk.HouseTab
+import ac.mdiq.podcini.ui.sk.HouseTabBar
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.rememberFilterHead
 import ac.mdiq.podcini.ui.utils.SearchAlgo
 import ac.mdiq.podcini.ui.utils.SearchBy
+import ac.mdiq.podcini.ui.utils.searchWords
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
-import ac.mdiq.podcini.utils.Logt
-import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
+import ac.mdiq.podcini.utils.feedAddress
 import ac.mdiq.podcini.utils.formatLargeInteger
-import ac.mdiq.podcini.utils.formatWithGrouping
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.ManageSearch
+import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import io.github.xilinjia.krdb.notifications.ResultsChange
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private var curSearchString by mutableStateOf("")
 fun setSearchTerms(query: String? = null) {
@@ -125,11 +115,14 @@ fun setSearchTerms(query: String? = null) {
     }
 }
 
+/** Remembers the words in the field; an address never, it may be the listener's own. */
 private fun saveToSearchHistory() {
+    val words = curSearchString.trim()
+    if (words.length < 2 || feedAddress(words) != null || appAttribsFlow!!.value.searchHistory.firstOrNull() == words) return
     appIOScope.launch {
         upsert(appAttribsFlow!!.value) {
-            if (curSearchString in it.searchHistory) it.searchHistory.remove(curSearchString)
-            it.searchHistory.add(0, curSearchString)
+            if (words in it.searchHistory) it.searchHistory.remove(words)
+            it.searchHistory.add(0, words)
             if (it.searchHistory.size > SearchHistorySize + 4) it.searchHistory.apply { subList(SearchHistorySize, size).clear() }
         }
     }
@@ -137,84 +130,81 @@ private fun saveToSearchHistory() {
 
 enum class SearchTabs(val titleRes: Int) {
     Episodes(R.string.episodes_label),
-    Feeds(R.string.feeds),
+    Feeds(R.string.kuchusen_podcasts),
     PAFeeds(R.string.pafeeds)
 }
 
+/** What was found for [text]. */
+private class Found(val text: String = "", val episodes: List<Episode> = emptyList(), val counts: Map<ShareState, Int> = emptyMap(), val feeds: List<Feed> = emptyList(), val pafeeds: List<PAFeed> = emptyList())
+
 class SearchVM: ViewModel() {
-    val episodeAlgo = SearchAlgo(setOf())
+    // An episode has no author of its own; its podcast's is looked at only where that is chosen, or a name would bring up everything its bearer ever made.
+    val episodeAlgo = SearchAlgo(setOf(), quiet = setOf(SearchBy.AUTHOR))
     val feedAlgo = SearchAlgo(setOf(SearchBy.CHAPTERS, SearchBy.TRANSCRIPTS, SearchBy.MARKS))
 
-    internal var pafeeds by mutableStateOf<List<PAFeed>>(listOf())
-    internal var feeds by mutableStateOf<List<Feed>>(listOf())
-
     var episodeSortOrder by mutableStateOf(EpisodeSortOrder.DATE_DESC)
-
+    var chosenState by mutableStateOf<String?>(null)
     var selectedTab by mutableStateOf(SearchTabs.Episodes)
 
-    var listIdentity by mutableStateOf("")
+    val listIdentity get() = "Search.${searchWords(curSearchString).joinToString()}"
 
-    data class Triplet(val episodes: Flow<ResultsChange<Episode>>, val feeds: List<Feed>, val pafeeds: List<PAFeed>)
-
-    var episodesBy by mutableStateOf(setOf<SearchBy>())
-    var feedsBy by mutableStateOf(setOf<SearchBy>())
-
-    val episodesFlow: StateFlow<List<Episode>> = combine(episodeAlgo.searchBySet, feedAlgo.searchBySet, snapshotFlow { Pair(curSearchString, episodeSortOrder) }){a,b,c-> Triple(a, b, c) }.flatMapLatest { [a, b, c] ->
-        episodesBy = a
-        feedsBy = b
-        val [queryText, order] = c
-        val results_ = withContext(Dispatchers.IO) {
-            if (queryText.isEmpty()) Triplet(emptyFlow(), listOf(), listOf())
-            else {
-                val queryWords = (if (queryText.contains(",")) queryText.split(",").map { it.trim() } else queryText.split("\\s+".toRegex())).dropWhile { it.isEmpty() }
-                listIdentity = "Search.${queryWords.joinToString()}"
-                try {
-                    val items = episodeAlgo.searchEpisodes(0L, queryWords, sortBY = order)
-                    val feeds = feedAlgo.searchFeeds(queryWords)
-                    val pafeeds = episodeAlgo.searchPAFeeds(queryWords)
-                    Triplet(items, feeds, pafeeds)
-                } catch (e: Exception) {
-                    Loge(TAG, e, "Search failed")
-                    Triplet(emptyFlow(), listOf(), listOf())
-                }
+    /** Searches while it is typed in, a moment after the last letter. */
+    private val found: StateFlow<Found> = combine(episodeAlgo.searchBySet, feedAlgo.searchBySet, snapshotFlow { curSearchString.trim() to episodeSortOrder }) { _, _, asked -> asked }.flatMapLatest { [text, order] ->
+        if (text.isNotEmpty()) delay(300)
+        val words = searchWords(text)
+        if (words.isEmpty()) return@flatMapLatest flowOf(Found(text))
+        try {
+            val feeds = feedAlgo.searchFeeds(words)
+            val pafeeds = episodeAlgo.searchPAFeeds(words)
+            val query = episodeAlgo.episodesQueryString(0L, words)
+            if (query.isBlank()) flowOf(Found(text, feeds = feeds, pafeeds = pafeeds))
+            else realm.query(Episode::class).query(query).inOrder(order).map { Found(text, it, it.groupingBy { e -> e.shareState() }.eachCount(), feeds, pafeeds) }.catch { e ->
+                Loge(TAG, e, "Search failed")
+                emit(Found(text))
             }
+        } catch (e: IllegalArgumentException) {
+            Loge(TAG, e, "Search failed")
+            flowOf(Found(text))
         }
-        withContext(Dispatchers.Main) {
-            feeds = results_.feeds
-            pafeeds = results_.pafeeds
-            Logd(TAG) { "Search found feeds: ${feeds.size}" }
-            results_.episodes.map { it.list }
-        }
-    }.distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList())
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, Found())
 
-    val assFeedsFlow = episodesFlow.map { es -> es.mapNotNull { e -> e.feed }.distinctBy { it.id } }.distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
+    /** The words the lists on the page belong to. */
+    val answered: StateFlow<String> = found.map { it.text }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+    val counts: StateFlow<Map<ShareState, Int>> = found.map { it.counts }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val pafeedsFlow: StateFlow<List<PAFeed>> = found.map { it.pafeeds }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val feedsFlow: StateFlow<List<Feed>> = found.map { it.feeds }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val episodesFlow: StateFlow<List<Episode>> = combine(found, snapshotFlow { chosenState }) { f, state -> if (state == null) f.episodes else f.episodes.filter { "s:" + it.shareState().name == state } }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The podcasts of the episodes found, but for those that were found themselves. */
+    val assFeedsFlow: StateFlow<List<Feed>> = found.map { f -> val own = f.feeds.map { it.id }.toSet(); f.episodes.mapNotNull { it.feed }.distinctBy { it.id }.filter { it.id !in own } }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }
 
-@ExperimentalMaterial3Api
+/** The line “Search in”: where the words are looked for. Nothing chosen: in all the usual places. */
+@Composable
+private fun placesGroup(algo: SearchAlgo, chosen: Set<SearchBy>): FilterGroup {
+    val color = ink(SkRole.ICON_CONTACT)
+    val usual = chosen == algo.usual
+    return FilterGroup("PLACES", stringResource(R.string.kuchusen_search_in), color, Icons.AutoMirrored.Rounded.ManageSearch, SearchBy.entries.filter { it !in algo.excluded }.map { by ->
+        val name = stringResource(by.nameRes)
+        FilterItem("by:" + by.name, name, color, on = !usual && by in chosen, rowLabel = stringResource(R.string.kuchusen_only_in, name)) { algo.toggle(by) }
+    })
+}
+
+/** The chosen places as one token: “In: Title, Chapters”. */
+@Composable
+private fun placesToken(algo: SearchAlgo, group: FilterGroup): List<FilterItem> {
+    val on = group.items.filter { it.on }
+    return if (on.isEmpty()) emptyList() else listOf(FilterItem("places", stringResource(R.string.kuchusen_in, on.joinToString { it.label }), group.color, group.icon, on = true) { algo.setSearchByAll() })
+}
+
 @Composable
 fun SearchScreen() {
-    val lifecycleOwner = LocalLifecycleOwner.current
     val drawerController = LocalDrawerController.current
-    val context by rememberUpdatedState(LocalContext.current)
-    val scope = rememberCoroutineScope()
     val vm: SearchVM = viewModel()
-    var swipeActions by remember { mutableStateOf(SwipeActions(TAG)) }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> {}
-                Lifecycle.Event.ON_RESUME -> {}
-                Lifecycle.Event.ON_STOP -> {}
-                Lifecycle.Event.ON_DESTROY -> {}
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    val swipeActions by remember { mutableStateOf(SwipeActions(TAG)) }
 
     DisposableEffect(episodeForInfo) {
         if (episodeForInfo != null) handleBackSubScreens.add(TAG)
@@ -224,157 +214,123 @@ fun SearchScreen() {
 
     BackHandler(enabled = handleBackSubScreens.contains(TAG)) { episodeForInfo = null }
 
-    var showSortDialog by remember { mutableStateOf(false) }
-    if (showSortDialog) EpisodeSortDialog(initOrder = vm.episodeSortOrder, onDismiss = { showSortDialog = false }) { order -> vm.episodeSortOrder = order ?: EpisodeSortOrder.DATE_DESC }
-    var showSearchBy by remember { mutableStateOf(false) }
-    if (showSearchBy) CommonPopupCard(onDismiss = { showSearchBy = false} ) {
-        Column {
-            Text(stringResource(R.string.search_episode_by))
-            vm.episodeAlgo.SearchByGrid()
-            Text(stringResource(R.string.search_feeds_by))
-            vm.feedAlgo.SearchByGrid()
+    val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
+    val episodes by vm.episodesFlow.collectAsStateWithLifecycle()
+    val counts by vm.counts.collectAsStateWithLifecycle()
+    val feeds by vm.feedsFlow.collectAsStateWithLifecycle()
+    val assFeeds by vm.assFeedsFlow.collectAsStateWithLifecycle()
+    val pafeeds by vm.pafeedsFlow.collectAsStateWithLifecycle()
+    val answered by vm.answered.collectAsStateWithLifecycle()
+    val episodesBy by vm.episodeAlgo.searchBySet.collectAsStateWithLifecycle()
+    val feedsBy by vm.feedAlgo.searchBySet.collectAsStateWithLifecycle()
+
+    // The list follows the typing, so the search key is seldom pressed: what stands in the field on leaving is remembered too.
+    DisposableEffect(Unit) { onDispose { saveToSearchHistory() } }
+
+    swipeActions.ActionOptionsDialog()
+
+    fun online() {
+        val query = curSearchString.trim()
+        val address = feedAddress(query)
+        when {
+            address != null -> navTo(OnlineFeed(url = address))
+            vm.selectedTab == SearchTabs.Episodes -> {
+                searchSearchString(query)
+                navTo(OnlineSearch(OnlineSearchTabs.Media.name))
+            }
+            else -> {
+                setFeedsSearcherAndText(query = query)
+                navTo(OnlineSearch(OnlineSearchTabs.Feeds.name))
+            }
+        }
+    }
+
+    val head = rememberFilterHead("search", listOf("s:NEW", "by:TITLE", "order:DATE"))
+    val headFeeds = rememberFilterHead("search-podcasts", listOf("by:TITLE", "by:AUTHOR"))
+    val onFeeds = vm.selectedTab != SearchTabs.Episodes
+
+    @Composable
+    fun Head() = PageHead {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.kuchusen_close), size = 48.dp) { if (!navBack()) drawerController?.open() }
+            val found = when (vm.selectedTab) { SearchTabs.Episodes -> episodes.size; SearchTabs.Feeds -> feeds.size + assFeeds.size; SearchTabs.PAFeeds -> pafeeds.size }
+            SearchPill(curSearchString, stringResource(R.string.kuchusen_search_mine), Modifier.weight(1f), found = if (answered.isEmpty()) null else found, onText = { curSearchString = it },
+                onSearch = { if (feedAddress(curSearchString) != null) online() else saveToSearchHistory() }, history = appAttribs.searchHistory, onHistory = { setSearchTerms(it) }) { close ->
+                SkMenuItem(stringResource(R.string.search_online), icon = Icons.Rounded.TravelExplore, tint = SkRole.ICON_CONTACT, opens = true, onClick = { close(); online() })
+                if (!onFeeds) {
+                    SkMenuItem(stringResource(R.string.kuchusen_play_random), icon = Icons.Rounded.Shuffle, tint = SkRole.ICON_CALL, enabled = episodes.isNotEmpty(), onClick = { close(); startRandom(episodes) })
+                    SkMenuItem(stringResource(R.string.swipeactions_label), icon = Icons.Rounded.Swipe, tint = SkRole.ICON_CONTACT, opens = true, enabled = episodes.isNotEmpty(), onClick = { close(); showSwipeActionsDialog = true })
+                }
+                SkMenuItem(stringResource(R.string.kuchusen_pages), icon = Icons.Rounded.Menu, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); drawerController?.open() })
+            }
+        }
+        HouseTabBar(SearchTabs.entries.filter { it != SearchTabs.PAFeeds || pafeeds.isNotEmpty() }.map { tab ->
+            when (tab) {
+                SearchTabs.Episodes -> HouseTab(tab.name, stringResource(tab.titleRes), Icons.AutoMirrored.Rounded.FormatListBulleted, SkRole.TAB_ICON_EPISODES, if (answered.isEmpty()) null else episodes.size)
+                SearchTabs.Feeds -> HouseTab(tab.name, stringResource(tab.titleRes), Icons.Rounded.Podcasts, SkRole.TAB_ICON_ABOUT, if (answered.isEmpty()) null else feeds.size + assFeeds.size)
+                SearchTabs.PAFeeds -> HouseTab(tab.name, stringResource(tab.titleRes), Icons.Rounded.Hub, SkRole.ICON_SHARE, pafeeds.size)
+            }
+        }, vm.selectedTab.name, Modifier.padding(top = 6.dp)) { vm.selectedTab = SearchTabs.valueOf(it) }
+        when (vm.selectedTab) {
+            SearchTabs.Episodes -> {
+                val states = shareStates(counts)
+                FilterShareBar(states, vm.chosenState, { vm.chosenState = it }, Modifier.padding(top = 6.dp))
+                val state = stateGroup(states, vm.chosenState) { vm.chosenState = it }
+                val places = placesGroup(vm.episodeAlgo, episodesBy)
+                val order = orderGroup(vm.episodeSortOrder) { vm.episodeSortOrder = it }
+                val tokens = state.items.filter { it.on && !it.fixed } + placesToken(vm.episodeAlgo, places) + orderTokens(order, vm.episodeSortOrder) { vm.episodeSortOrder = it }
+                fun clear() { vm.chosenState = null; vm.episodeAlgo.setSearchByAll(); vm.episodeSortOrder = EpisodeSortOrder.DATE_DESC }
+                val groups = listOf(state, places, order)
+                FilterRow(head, tokens, groups, null, 0, ::clear)
+                FoldUnder(head, groups, ::clear, stringResource(R.string.kuchusen_search_help))
+            }
+            SearchTabs.Feeds -> {
+                val places = placesGroup(vm.feedAlgo, feedsBy)
+                FilterRow(headFeeds, placesToken(vm.feedAlgo, places), listOf(places), null, 0, vm.feedAlgo::setSearchByAll)
+                FoldUnder(headFeeds, listOf(places), vm.feedAlgo::setSearchByAll, stringResource(R.string.kuchusen_search_help))
+            }
+            SearchTabs.PAFeeds -> {}
         }
     }
 
     @Composable
-    fun TopBar() {
-        val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
-        Box {
-            TopAppBar(navigationIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back or drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { if (!navBack()) drawerController?.open()  }) },
-                title = { Row(verticalAlignment = Alignment.CenterVertically) {
-                    SearchBarRow(R.string.search_hint, defaultText = curSearchString, modifier = Modifier.weight(1f) , history = appAttribs.searchHistory) { str ->
-                        if (str.isBlank()) { Logt(TAG, "A query string is needed."); return@SearchBarRow }
-                        curSearchString = str
-                        saveToSearchHistory()
-                    }
-                    if (vm.selectedTab in listOf(SearchTabs.Episodes)) Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "butSort", modifier = Modifier.padding(start = 7.dp).clickable { showSortDialog = true })
-                } },
-                actions = {
-                    var expanded by remember { mutableStateOf(false) }
-                    IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
-                    DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.show_criteria)) }, onClick = { showSearchBy = true; expanded = false })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.search_online)) }, onClick = {
-                            val query = curSearchString
-                            if (vm.selectedTab == SearchTabs.Feeds) {
-                                if (query.matches("http[s]?://.*".toRegex())) { navTo(OnlineFeed(url = query)); return@DropdownMenuItem }
-                                setFeedsSearcherAndText(query = query)
-                                navTo(OnlineSearch(OnlineSearchTabs.Feeds.name))
-                            } else if (vm.selectedTab == SearchTabs.Episodes) {
-                                searchSearchString(query)
-                                navTo(OnlineSearch(OnlineSearchTabs.Media.name))
-                            }
-                            expanded = false
-                        })
-                    }
-                })
-            HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-        }
-    }
-
-    val episodes by vm.episodesFlow.collectAsStateWithLifecycle()
-    val assFeeds by vm.assFeedsFlow.collectAsStateWithLifecycle()
-
-    val infoBarText = remember(episodes.size) { mutableStateOf("${episodes.size} episodes") }
-    swipeActions.ActionOptionsDialog()
+    fun FeedCard(feed: Feed) = PodcastCard(
+        feed.cover(), feed.title ?: stringResource(R.string.kuchusen_no_title), feed.author, listOfNotNull(episodesWords(feed.episodesCount), if (feed.totleDuration > 0) lengthWords(feed.totleDuration) else null).joinToString(" · "),
+        mark = if (feed.lastUpdateFailed) Icons.Rounded.Warning else null, markTint = SkRole.HOME_ERROR, onCover = { if (!feed.isBuilding) navTo(FeedDetails(feedId = feed.id, modeName = FeedScreenMode.Info.name)) },
+    ) { if (!feed.isBuilding) navTo(FeedDetails(feedId = feed.id)) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(topBar = { TopBar() }) { innerPadding ->
-            Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                val searchBY = remember(vm.selectedTab, vm.feedsBy.size, vm.episodesBy.size) { if (vm.selectedTab == SearchTabs.Feeds) vm.feedsBy.joinToString { context.getString(it.nameRes) } else vm.episodesBy.joinToString { context.getString(it.nameRes) } }
-                Text("${stringResource(R.string.by)}: $searchBY", color = Color.Black, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End).background(Color.LightGray))
-                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    SearchTabs.entries.forEach { tab ->
-                        val count = when (tab) {
-                            SearchTabs.Episodes -> episodes.size
-                            SearchTabs.Feeds -> vm.feeds.size + assFeeds.size
-                            SearchTabs.PAFeeds -> vm.pafeeds.size
+        Scaffold(topBar = { Head() }) { innerPadding ->
+            Box(Modifier.padding(innerPadding).fillMaxSize().background(ink(SkRole.GROUND)).padding(horizontal = 9.dp)) {
+                val nothing = when (vm.selectedTab) { SearchTabs.Episodes -> episodes.isEmpty(); SearchTabs.Feeds -> feeds.isEmpty() && assFeeds.isEmpty(); SearchTabs.PAFeeds -> pafeeds.isEmpty() }
+                when {
+                    curSearchString.isBlank() -> EmptyNote(stringResource(R.string.kuchusen_search_begin), Modifier.align(Alignment.Center))
+                    nothing && answered != curSearchString.trim() -> EmptyNote(stringResource(R.string.kuchusen_searching), Modifier.align(Alignment.Center))
+                    nothing -> EmptyNote(stringResource(R.string.kuchusen_nothing_found), Modifier.align(Alignment.Center)) { SkPill(stringResource(R.string.search_online), opens = true, icon = Icons.Rounded.TravelExplore, iconTint = ink(SkRole.ICON_CONTACT), onClick = ::online) }
+                    vm.selectedTab == SearchTabs.Episodes -> EpisodeLazyColumn(episodes, swipeActions = swipeActions, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) appIOScope.launch { queueToVirtual(e, episodes, vm.listIdentity, vm.episodeSortOrder) } })
+                    vm.selectedTab == SearchTabs.Feeds -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 5.dp), contentPadding = PaddingValues(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (feeds.isNotEmpty()) {
+                            item { PageHeading(stringResource(R.string.kuchusen_podcasts_found), Icons.Rounded.Search, SkRole.ICON_VIEW) }
+                            items(items = feeds, key = { "vm_${it.id}" }) { FeedCard(it) }
                         }
-                        if (tab != SearchTabs.PAFeeds || vm.pafeeds.isNotEmpty()) Tab(modifier = Modifier.wrapContentWidth().padding(horizontal = 2.dp, vertical = 4.dp).background(shape = RoundedCornerShape(8.dp), color = if (vm.selectedTab == tab) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else { Color.Transparent }),
-                            text = { Text(text = stringResource(tab.titleRes) + "($count)", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = if (vm.selectedTab == tab) MaterialTheme.colorScheme.primary else { MaterialTheme.colorScheme.onSurface }) },
-                            selected = vm.selectedTab == tab, onClick = { vm.selectedTab = tab })
-                    }
-                }
-                @Composable
-                fun FeedsColumn() {
-                    val context = LocalContext.current
-                    @Composable
-                    fun FeedRow(feed: Feed) {
-                        Row(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                            AsyncImage(model = ImageRequest.Builder(context).data(feed.images.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.width(80.dp).height(80.dp).clickable {
-                                Logd(TAG) { "icon clicked!" }
-                                if (!feed.isBuilding) navTo(FeedDetails(feedId = feed.id, modeName = FeedScreenMode.Info.name))
-                            })
-                            Column(Modifier.weight(1f).padding(start = 10.dp).clickable { if (!feed.isBuilding) navTo(FeedDetails(feedId = feed.id)) }) {
-                                Row {
-                                    if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.width(20.dp).height(20.dp))
-                                    Text(feed.title ?: "No title", color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                                }
-                                Text(feed.author ?: "No author", color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                                Row(Modifier.padding(top = 5.dp)) {
-                                    val measureString = remember { formatWithGrouping(feed.episodesCount.toLong()) + " : " + durationInHours(feed.totleDuration / 1000) }
-                                    Text(measureString, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    var feedSortInfo by remember { mutableStateOf(feed.sortInfo) }
-                                    Text(feedSortInfo, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            } //                                TODO: need to use state
-                            if (feed.lastUpdateFailed) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_error), tint = Color.Red, contentDescription = "error")
-                        }
-                    }
-                    LazyColumn(modifier = Modifier.padding(horizontal = 10.dp), contentPadding = PaddingValues(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (vm.feeds.isNotEmpty()) {
-                            item { Text(text = stringResource(R.string.feeds_from_search), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
-                            items(items = vm.feeds, key = { "vm_${it.id}" }) { feed -> FeedRow(feed) }
-                        }
-                        item { HorizontalDivider(modifier = Modifier.fillMaxWidth()) }
                         if (assFeeds.isNotEmpty()) {
-                            item { Text(stringResource(R.string.associated_feeds_from_episodes), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
-                            items(items = assFeeds, key = { "ass_${it.id}" }) { feed -> FeedRow(feed) }
+                            item { PageHeading(stringResource(R.string.kuchusen_podcasts_of_found), Icons.Rounded.Podcasts, SkRole.TAB_ICON_ABOUT) }
+                            items(items = assFeeds, key = { "ass_${it.id}" }) { FeedCard(it) }
                         }
                     }
-                }
-                @Composable
-                fun PAFeedsColumn() {
-                    val context = LocalContext.current
-                    val lazyListState = rememberLazyListState()
-                    LazyColumn(state = lazyListState, modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(vm.pafeeds, key = { _, feed -> feed.id }) { _, feed ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AsyncImage(model = ImageRequest.Builder(context).data(feed.imageUrl).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.width(60.dp).height(60.dp).clickable { if (feed.feedUrl.isNotBlank()) navTo(OnlineFeed(url = feed.feedUrl)) })
-                                Column(Modifier.weight(1f).padding(start = 10.dp).clickable { if (feed.feedUrl.isNotBlank()) navTo(OnlineFeed(url = feed.feedUrl)) }) {
-                                    Text(feed.name, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                                    Text(feed.author, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                                    Text(feed.category.joinToString(","), color = textColor, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("Episodes: ${feed.episodesNb} Average duration: ${feed.aveDuration} minutes", color = textColor, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(formatLargeInteger(feed.subscribers) + " subscribers", color = textColor, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
+                    else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 5.dp), contentPadding = PaddingValues(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(pafeeds, key = { it.id }) { feed ->
+                            val facts = listOf(feed.category.joinToString(), stringResource(R.string.kuchusen_feed_measure, feed.episodesNb.toString(), feed.aveDuration.toString()), stringResource(R.string.kuchusen_subscribers, formatLargeInteger(feed.subscribers)))
+                            PodcastCard(feed.imageUrl, feed.name, feed.author, facts.filter { it.isNotBlank() }.joinToString(" · ")) { if (feed.feedUrl.isNotBlank()) navTo(OnlineFeed(url = feed.feedUrl)) }
                         }
                     }
-                }
-
-                when (vm.selectedTab) {
-                    SearchTabs.Episodes -> {
-                        InforBar(swipeActions) {
-                            Text(infoBarText.value, style = MaterialTheme.typography.bodyMedium)
-                            Spacer(modifier = Modifier.weight(0.1f))
-                            PlayRandom(episodes)
-                        }
-                        EpisodeLazyColumn(episodes, swipeActions = swipeActions, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) appIOScope.launch { queueToVirtual(e, episodes, vm.listIdentity, EpisodeSortOrder.DATE_DESC) } })
-                    }
-                    SearchTabs.Feeds -> FeedsColumn()
-                    SearchTabs.PAFeeds -> PAFeedsColumn()
                 }
             }
         }
         if (episodeForInfo != null) EpisodeScreen(episodeForInfo!!, listFlow = vm.episodesFlow, allowOpenFeed = true)
+        FilterDragLayer(head)
+        FilterDragLayer(headFeeds)
     }
 }
-
-//    private fun showInputMethod(view: View) {
-//        val imm = requireActivity().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-//        imm.showSoftInput(view, 0)
-//    }
 
 private const val TAG = "SearchScreen"

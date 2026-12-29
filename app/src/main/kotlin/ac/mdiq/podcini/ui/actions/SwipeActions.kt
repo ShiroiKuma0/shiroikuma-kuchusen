@@ -1,5 +1,13 @@
 package ac.mdiq.podcini.ui.actions
 
+import ac.mdiq.podcini.ui.house.PageHeading
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkSize
+import ac.mdiq.podcini.ui.sk.SkUi
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.ui.unit.sp
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.storage.database.appAttribsFlow
@@ -12,15 +20,13 @@ import ac.mdiq.podcini.utils.Logd
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +90,7 @@ class SwipeActions(private val tag: String, private val isSubscribed: Boolean = 
                                 }
                                 showPickerDialog = false
                             }) {
-                            Icon(imageVector = ImageVector.vectorResource(key.iconRes), tint = textColor, contentDescription = null, modifier = Modifier.width(35.dp).height(35.dp))
+                            Icon(imageVector = ImageVector.vectorResource(key.iconRes), tint = key.color, contentDescription = null, modifier = Modifier.width(35.dp).height(35.dp))
                             Text(key.title, color = textColor, textAlign = TextAlign.Center)
                         }
                     }
@@ -103,27 +109,14 @@ class SwipeActions(private val tag: String, private val isSubscribed: Boolean = 
                         Screens.Queues.name -> context.getString(R.string.queue_label)
                         else -> { tag }
                     } }
-                Text(stringResource(R.string.swipeactions_label) + " - " + forScreen)
-                Text(stringResource(R.string.swipe_left))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 10.dp)) {
-                    Spacer(Modifier.weight(0.1f))
-                    Icon(imageVector = ImageVector.vectorResource(leftAction.value.iconRes), tint = textColor, contentDescription = null, modifier = Modifier.width(35.dp).height(35.dp).clickable {
-                        direction = -1; showPickerDialog = true
-                    })
-                    Spacer(Modifier.weight(0.1f))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_left_alt_24), tint = textColor, contentDescription = "right_arrow", modifier = Modifier.width(50.dp).height(35.dp))
-                    Spacer(Modifier.weight(0.5f))
+                PageHeading(stringResource(R.string.swipeactions_label) + " – " + forScreen, Icons.Rounded.Swipe, SkRole.ICON_CONTACT)
+                @Composable
+                fun Side(label: Int, action: EpisodeAction, way: Int) = Column {
+                    Text(stringResource(label), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, modifier = Modifier.padding(start = 16.dp, bottom = 3.dp))
+                    SkPill(action.title, opens = true, icon = ImageVector.vectorResource(action.iconRes), iconTint = action.color) { direction = way; showPickerDialog = true }
                 }
-                Text(stringResource(R.string.swipe_right))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 10.dp)) {
-                    Spacer(Modifier.weight(0.5f))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_right_alt_24), tint = textColor, contentDescription = "right_arrow", modifier = Modifier.width(50.dp).height(35.dp))
-                    Spacer(Modifier.weight(0.1f))
-                    Icon(imageVector = ImageVector.vectorResource(rightAction.value.iconRes), tint = textColor, contentDescription = null, modifier = Modifier.width(35.dp).height(35.dp).clickable {
-                        direction = 1; showPickerDialog = true
-                    })
-                    Spacer(Modifier.weight(0.1f))
-                }
+                Side(R.string.swipe_left, leftAction.value, -1)
+                Side(R.string.swipe_right, rightAction.value, 1)
                 Button(onClick = {
                     initActions("${rightAction.value.id},${leftAction.value.id}")
                     appIOScope.launch { upsert(appAttribsFlow!!.value) { it.swipeActionsMap[tag] = "${rightAction.value.id},${leftAction.value.id}" } }

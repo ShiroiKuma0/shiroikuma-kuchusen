@@ -1,5 +1,29 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
+import ac.mdiq.podcini.ui.house.SearchPill
+import ac.mdiq.podcini.ui.sk.SkDialog
+import ac.mdiq.podcini.ui.sk.SkDialogPanel
+import ac.mdiq.podcini.ui.sk.SkMenu
+import ac.mdiq.podcini.ui.sk.SkMenuActs
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkSize
+import ac.mdiq.podcini.ui.sk.SkSwitch
+import ac.mdiq.podcini.ui.sk.SkUi
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.automirrored.rounded.Comment
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.ToggleOn
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.ui.graphics.SolidColor
+import ac.mdiq.podcini.ui.sk.SkGreen
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.appMainScope
 import ac.mdiq.podcini.R
@@ -38,28 +62,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
+import ac.mdiq.podcini.ui.sk.m3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import ac.mdiq.podcini.ui.sk.m3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -77,7 +95,6 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,73 +132,44 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun CommonDialogWide(onDismiss: () -> Unit, content: @Composable (() -> Unit)) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor), modifier = Modifier.fillMaxWidth(0.9f)) {
-            content()
-        }
-    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) { HousePanel(Modifier.fillMaxWidth(0.9f), content) }
 }
 
 @Composable
 fun CommonDialog(onDismiss: () -> Unit, content: @Composable (() -> Unit)) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-            content()
-        }
-    }
+    Dialog(onDismissRequest = onDismiss) { HousePanel(Modifier, content) }
 }
+
+/** The ground and the frame of every dialog that brings its own contents, in the dialog's roles. */
+@Composable
+private fun HousePanel(modifier: Modifier, content: @Composable () -> Unit) = Surface(
+    shape = RoundedCornerShape(SkUi.dp(SkSize.DIALOG_RADIUS)), color = SkUi.color(SkRole.DIALOG_GROUND), contentColor = SkUi.color(SkRole.TEXT_BODY),
+    border = BorderStroke(SkUi.dp(SkSize.DIALOG_FRAME), SkUi.color(SkRole.DIALOG_FRAME)), modifier = modifier,
+) { Box(Modifier.padding(4.dp)) { content() } }
 
 @Composable
 fun CommonPopupCard(onDismiss: () -> Unit, alignment: Alignment = Alignment.TopCenter, content: @Composable (() -> Unit)) {
     Popup(onDismissRequest = { onDismiss() }, alignment = alignment, properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true, clippingEnabled = true, usePlatformDefaultWidth = false)) {
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface), modifier = Modifier.wrapContentSize(align = Alignment.Center).padding(16.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-            content()
-        }
+        HousePanel(Modifier.wrapContentSize(align = Alignment.Center).padding(16.dp), content)
     }
 }
 
 @Composable
-fun filterChipBorder(selected: Boolean): BorderStroke {
-    val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
-    return FilterChipDefaults.filterChipBorder(
-        enabled = true,
-        selected = selected,
-        borderColor = buttonColor,
-        selectedBorderColor = buttonAltColor,
-        borderWidth = 1.dp,
-        selectedBorderWidth = 2.dp
-    )
-}
+fun filterChipBorder(selected: Boolean): BorderStroke = BorderStroke(if (selected) 3.dp else 1.25.dp, SkUi.color(if (selected) SkRole.FILTER_ON else SkRole.FILTER_OFF))
 
+/** The choice of one from a list: a pill with what is chosen, and a menu that marks it. */
 @Composable
 fun Spinner(items: List<String>, selectedItem: String, modifier: Modifier = Modifier, onItemSelected: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.large), onExpandedChange = { expanded = it }) {
-        val currentSelectedItem = rememberTextFieldState(initialText = selectedItem)
-        BasicTextField(readOnly = true, state = currentSelectedItem, lineLimits = TextFieldLineLimits.SingleLine, // Recommended for dropdown anchors
-            textStyle = LocalTextStyle.current.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = MaterialTheme.typography.bodyLarge.fontSize,
-                fontWeight = FontWeight.Bold
-            ),
-            modifier = modifier.trackAsTextField().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
-            decorator = { innerTextField -> // Changed from 'decorationBox' to 'decorator'
-                Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-                    innerTextField()
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            }
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for (i in items.indices) {
-                DropdownMenuItem(text = { Text(items[i]) },
-                    onClick = {
-                        currentSelectedItem.edit { replace(0, length, items[i]) }
-                        onItemSelected(i)
-                        expanded = false
-                    }
-                )
-            }
+    var chosen by remember(selectedItem) { mutableStateOf(selectedItem) }
+    Box(modifier) {
+        SkPill("$chosen  ⌄") { expanded = true }
+        SkMenu(expanded, { expanded = false }) {
+            for (i in items.indices) SkMenuItem(items[i], icon = if (items[i] == chosen) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked, onClick = {
+                chosen = items[i]
+                onItemSelected(i)
+                expanded = false
+            })
         }
     }
 }
@@ -193,21 +181,21 @@ fun CommentEditingDialog(textState: TextFieldState, autoSave: Boolean = true, on
         LaunchedEffect(textState) {
             snapshotFlow { textState.text.toString() }.drop(1).debounce(300.milliseconds).collect { textChanged = true }
         }
-        Surface(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, borderColor)) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.add_comment), color = textColor, style = CustomTextStyles.titleCustom)
-                Spacer(modifier = Modifier.height(16.dp))
-                BasicTextField(state = textState, textStyle = TextStyle(fontSize = 16.sp, color = textColor), modifier = Modifier.fillMaxWidth().trackAsTextField().height(300.dp).padding(10.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel_label)) }
-                    TextButton(onClick = {
-                        appIOScope.launch { onSave() }
-                        textChanged = false
-                        onDismiss()
-                    }) { Text("Save") }
+        SkDialogPanel(
+            Modifier.fillMaxWidth().padding(16.dp), title = stringResource(R.string.add_comment), icon = Icons.AutoMirrored.Rounded.Comment, iconTint = SkUi.color(SkRole.ICON_MESSAGE),
+            buttons = {
+                SkPill(stringResource(R.string.cancel_label), onClick = onDismiss)
+                SkPill(stringResource(R.string.kuchusen_save), main = true) {
+                    appIOScope.launch { onSave() }
+                    textChanged = false
+                    onDismiss()
                 }
-            }
+            },
+        ) {
+            BasicTextField(
+                state = textState, textStyle = TextStyle(fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, color = SkUi.color(SkRole.FIELD_TEXT)), cursorBrush = SolidColor(SkUi.color(SkRole.FIELD_CURSOR)),
+                modifier = Modifier.fillMaxWidth().trackAsTextField().height(300.dp).border(SkUi.dp(SkSize.PILL_REGULAR), SkUi.color(SkRole.FIELD_FRAME), RoundedCornerShape(12.dp)).padding(12.dp),
+            )
         }
         LaunchedEffect(Unit) {
             while (autoSave) {
@@ -239,37 +227,39 @@ fun NonlazyGrid(columns: Int, itemCount: Int, modifier: Modifier = Modifier, con
     }
 }
 
+/** A row of upstream's settings that opens a page: a pill with its coloured icon, what it is for beneath. */
 @Composable
-fun IconTitleSummaryActionRow(vecRes: Int, titleRes: Int, summaryRes: Int, callback: ()-> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp)) {
-        Icon(imageVector = ImageVector.vectorResource(vecRes), contentDescription = "", tint = textColor, modifier = Modifier.padding(end = 15.dp).size(40.dp))
-        Column(modifier = Modifier.weight(1f).clickable { callback() }) {
-            Text(stringResource(titleRes), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
-            Text(stringResource(summaryRes), color = textColor, style = MaterialTheme.typography.labelSmall)
-        }
+fun IconTitleSummaryActionRow(vecRes: Int, titleRes: Int, summaryRes: Int, tint: SkRole = SkRole.ICON_VIEW, callback: ()-> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
+        SkPill(stringResource(titleRes), opens = true, icon = ImageVector.vectorResource(vecRes), iconTint = SkUi.color(tint), onClick = callback)
+        Text(stringResource(summaryRes), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, modifier = Modifier.padding(start = 16.dp, top = 2.dp))
     }
 }
 
 @Composable
 fun TitleSummaryActionColumn(titleRes: Int, summaryRes: Int, callback: ()-> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp).clickable { callback() }) {
-        if (titleRes != 0) Text(stringResource(titleRes), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
-        if (summaryRes != 0) Text(stringResource(summaryRes), color = textColor, style = MaterialTheme.typography.labelSmall)
+    Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 5.dp, bottom = 3.dp)) {
+        if (titleRes != 0) {
+            val name = stringResource(titleRes)
+            // What the row does decides its icon: a deletion is red, everything else opens something.
+            val act = SkMenuActs[titleRes]
+            SkPill(name, opens = act?.opens ?: true, icon = act?.icon ?: Icons.Rounded.Tune, iconTint = SkUi.color(act?.tint ?: SkRole.ICON_VIEW), destructive = act?.destructive == true, onClick = callback)
+        }
+        if (summaryRes != 0) Text(stringResource(summaryRes), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, modifier = Modifier.padding(start = 16.dp, top = 2.dp))
     }
 }
 
 @Composable
 fun TitleSummarySwitchRow(titleRes: Int, summaryRes: Int, initVal: Boolean, cb: (Boolean)->Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp)) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(titleRes), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
-            Text(stringResource(summaryRes), color = textColor, style = MaterialTheme.typography.labelSmall)
+    var isChecked by remember { mutableStateOf(initVal) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { isChecked = !isChecked; cb(isChecked) }.padding(horizontal = 14.dp, vertical = 4.dp).height(IntrinsicSize.Min)) {
+        Box(Modifier.width(2.dp).fillMaxHeight().background(SkUi.color(SkRole.ROW_RULE)))
+        Icon(Icons.Rounded.ToggleOn, null, tint = SkUi.color(SkRole.ICON_VIEW), modifier = Modifier.padding(horizontal = 10.dp).size(22.dp))
+        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(stringResource(titleRes), color = SkUi.color(SkRole.LIST_PRIMARY), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(summaryRes), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp)
         }
-        var isChecked by remember { mutableStateOf(initVal) }
-        Switch(checked = isChecked, onCheckedChange = {
-            isChecked = it
-            cb.invoke(it)
-        })
+        SkSwitch(isChecked, null)
     }
 }
 
@@ -292,17 +282,17 @@ fun CommonToast(onDismiss: () -> Unit) {
     }
     if (isForeground && commonConfirms.isEmpty()) {
         Popup(alignment = Alignment.Center, onDismissRequest = { onDismiss() }, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
-            val shape = RoundedCornerShape(8.dp)
-            Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface, shape)
-                .border(borderWidthDp.coerceAtLeast(1.dp), borderColor, shape)
+            val shape = RoundedCornerShape(18.dp)
+            Column(modifier = Modifier.padding(horizontal = 24.dp).background(SkUi.color(SkRole.TOAST_GROUND), shape)
+                .border(SkUi.dp(SkSize.TOAST_FRAME).coerceAtLeast(1.dp), SkUi.color(SkRole.TOAST_FRAME), shape)
                 .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 var onHold by remember { mutableStateOf(false) }
                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "close", modifier = Modifier.padding(start = 8.dp).clickable {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.kuchusen_close), tint = SkUi.color(SkRole.ICON_BUTTON), modifier = Modifier.padding(start = 8.dp).clickable {
                         toastMessagesFlow.update { emptyList() }
                     })
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.Filled.Lock, tint = if (onHold) Color.Red else Color.Green, contentDescription = "lock", modifier = Modifier.padding(end = 8.dp).clickable { onHold = !onHold })
+                    Icon(if (onHold) Icons.Rounded.Lock else Icons.Rounded.LockOpen, tint = SkUi.color(if (onHold) SkRole.ICON_BLOCK else SkRole.ICON_BUTTON), contentDescription = stringResource(R.string.kuchusen_hold_message), modifier = Modifier.padding(end = 8.dp).clickable { onHold = !onHold })
                 }
                 for (toast in toasts.take(3)) {
                     LaunchedEffect(toast, isForeground, onHold) {
@@ -312,8 +302,7 @@ fun CommonToast(onDismiss: () -> Unit) {
                             toastMessagesFlow.update { it - toast }
                         }
                     }
-                    val color = if (toast.m.contains("Error:")) Color.Red else textColor
-                    Text(text = toast.m, color = color, style = MaterialTheme.typography.bodyMedium)
+                    Text(text = toast.m, color = SkUi.color(if (toast.m.contains("Error:")) SkRole.WARNING else SkRole.TOAST_TEXT), fontSize = (SkUi.size(SkSize.NOTE_SIZE) + 1).sp)
                 }
             }
         }
@@ -340,32 +329,18 @@ fun confirm(title: String, message: String, confirmRes: Int, onConfirm: ()->Unit
     appMainScope.launch { commonConfirms.add(CommonConfirmAttrib(title = title, message = message, confirmRes = confirmRes, onConfirm = onConfirm, cancelRes = cancelRes, onCancel = onCancel, neutralRes = neutralRes, onNeutral = onNeutral, OptionRow = OptionRow)) }
 }
 
+/** The strings of a confirmation that destroy something: their dialog's main pill is red. */
+private val destroys = setOf(R.string.delete_label, R.string.remove_feed, R.string.reset)
+
 @Composable
 fun CommonConfirmDialog(c: CommonConfirmAttrib) {
-    CommonDialog(onDismiss = { commonConfirms.remove(c) }) {
-        Column {
-            Text(c.title, style = MaterialTheme.typography.titleMedium)
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) { Text(c.message) }
-            c.OptionRow(c)
-            Row {
-                Spacer(Modifier.weight(0.2f))
-                if (c.cancelRes > 0) TextButton(onClick = {
-                    commonConfirms.remove(c)
-                    c.onCancel()
-                }) { Text(stringResource(c.cancelRes)) }
-                Spacer(Modifier.weight(0.2f))
-                if (c.neutralRes > 0) TextButton(onClick = {
-                    commonConfirms.remove(c)
-                    c.onNeutral?.invoke()
-                }) { Text(stringResource(c.neutralRes)) }
-                Spacer(Modifier.weight(0.2f))
-                TextButton(onClick = {
-                    commonConfirms.remove(c)
-                    c.onConfirm()
-                }) { Text(stringResource(c.confirmRes)) }
-                Spacer(Modifier.weight(0.2f))
-            }
-        }
+    SkDialog(onDismiss = { commonConfirms.remove(c) }, title = c.title, buttons = {
+        if (c.cancelRes > 0) SkPill(stringResource(c.cancelRes)) { commonConfirms.remove(c); c.onCancel() }
+        if (c.neutralRes > 0) SkPill(stringResource(c.neutralRes)) { commonConfirms.remove(c); c.onNeutral?.invoke() }
+        SkPill(stringResource(c.confirmRes), main = true, destructive = c.confirmRes in destroys) { commonConfirms.remove(c); c.onConfirm() }
+    }) {
+        Text(c.message, color = SkUi.color(SkRole.DIALOG_TEXT), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp)
+        c.OptionRow(c)
     }
 }
 
@@ -404,39 +379,15 @@ fun ConfirmDialog(titleRes: Int, message: String, showDialog: MutableState<Boole
     }
 }
 
+/** A search field for upstream's dialogs, in the house look: it searches when it is told to. */
 @Composable
-fun SearchBarRow(hintTextRes: Int, defaultText: String, modifier: Modifier = Modifier, history: List<String> = listOf(), performSearch: (String) -> Unit) {
-    var showHistory by remember { mutableStateOf(false) }
-//    val queryText = rememberTextFieldState(initialText = defaultText)
-    val queryText = remember(defaultText) { TextFieldState(defaultText) }
-    DropdownMenu(expanded = showHistory, onDismissRequest = { showHistory = false }) {
-        for (i in history.indices) {
-            DropdownMenuItem(text = { Text(history[i]) },
-                onClick = {
-                    queryText.edit { replace(0, length, history[i])}
-                    performSearch(queryText.text.toString())
-                    showHistory = false
-                }
-            )
-        }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        val focusManager = LocalFocusManager.current
-        TextField(state = queryText, lineLimits = TextFieldLineLimits.SingleLine, textStyle = TextStyle(fontSize = 14.sp), label = { Text(stringResource(hintTextRes), style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.trackAsTextField().weight(1f),
-            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
-            onKeyboardAction = { performSearch(queryText.text.toString()); focusManager.clearFocus() },
-            leadingIcon = if (history.isNotEmpty()) { { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_history), tint = buttonColor, contentDescription = "history",
-                modifier = Modifier.padding(start = 5.dp).width(40.dp).height(40.dp).clickable { showHistory = true }) } } else null,
-            trailingIcon = { Icon(imageVector = Icons.Filled.Search, tint = buttonColor, contentDescription = "search",
-                modifier = Modifier.padding(start = 5.dp).width(40.dp).height(40.dp).clickable {
-                    performSearch(queryText.text.toString()); focusManager.clearFocus()
-                }) }
-        )
-    }
+fun SearchBarRow(hintTextRes: Int, defaultText: String, modifier: Modifier = Modifier, performSearch: (String) -> Unit) {
+    var text by remember(defaultText) { mutableStateOf(defaultText) }
+    SearchPill(text, stringResource(hintTextRes), modifier, onSearch = { performSearch(text) }, onText = { text = it })
 }
 
 @Composable
-fun NumberEditor(initVal: Int, label: String = "seconds", nz: Boolean = true, instant: Boolean = false, modifier: Modifier, cb: (Int)->Unit) {
+fun NumberEditor(initVal: Int, label: String = getAppContext().getString(R.string.kuchusen_seconds), nz: Boolean = true, instant: Boolean = false, modifier: Modifier, cb: (Int)->Unit) {
     val inputVal = remember(initVal) { TextFieldState(initVal.toString()) }
     var showSet by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -471,7 +422,7 @@ fun NumberEditor(initVal: Int, label: String = "seconds", nz: Boolean = true, in
 
 @Composable
 fun SelectLowerAllUpper(selectedList: MutableList<MutableState<Boolean>>, lowerCB: (()->Unit)?, allCB: ()->Unit, upperCB: (()->Unit)?) {
-    val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
+    val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, SkGreen, 0.5f)
     var lowerSelected by remember { mutableStateOf(false) }
     var higherSelected by remember { mutableStateOf(false) }
     Spacer(Modifier.width(10.dp))
@@ -546,7 +497,7 @@ fun TagSettingDialog(tagType: TagType, existingTags: Set<String>, multiples: Boo
                 }
             }
             ExposedDropdownMenuBox(expanded = showSuggestions, onExpandedChange = { }) {
-                TextField(state = text, placeholder = { Text("Type something...") }, keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
+                TextField(state = text, placeholder = { Text(stringResource(R.string.kuchusen_type_tag)) }, keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
                     textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = MaterialTheme.typography.bodyLarge.fontSize, fontWeight = FontWeight.Bold),
                     modifier = Modifier.fillMaxWidth().trackAsTextField().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true), // Material3 requirement
                     onKeyboardAction =  {

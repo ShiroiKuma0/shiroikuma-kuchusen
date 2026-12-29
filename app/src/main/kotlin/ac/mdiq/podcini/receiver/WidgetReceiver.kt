@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.receiver
 
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkUi
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.activity.EpisodeInfoActivity
 import ac.mdiq.podcini.activity.MainActivity
@@ -32,7 +34,6 @@ import android.content.Intent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -92,9 +93,11 @@ class WidgetReceiver : GlanceAppWidgetReceiver() {
 class PodciniWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
-    val brColorProvider = ColorProvider(day = Color(0xFF000000), night = Color(0xFF000000))
-    val textColorProvider = ColorProvider(day = Color(0xFFE0D7C1), night = Color(0xFFE0D7C1))
-    val buttonColorProvider = ColorProvider(day = Color(0xDDFFD700), night = Color(0xDDFFD700))
+    // Read each time the widget is drawn, so that it follows the colours of the UI page.
+    private fun inked(role: SkRole) = SkUi.color(role).let { ColorProvider(day = it, night = it) }
+    val brColorProvider get() = inked(SkRole.GROUND)
+    val textColorProvider get() = inked(SkRole.LIST_PRIMARY)
+    val buttonColorProvider get() = inked(SkRole.ICON_BUTTON)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         initialize()

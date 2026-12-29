@@ -36,6 +36,8 @@ private const val TAG = "EpisodeInfoActivity"
 class EpisodeInfoActivity : ComponentActivity() {
     private val currentEpisodeId = MutableStateFlow<Long?>(null)
 
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(ac.mdiq.podcini.ui.sk.SkLanguage.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawableResource(android.R.color.transparent)

@@ -1,5 +1,9 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.storage.utils.div
+import ac.mdiq.podcini.ui.house.EpisodeActs
+import ac.mdiq.podcini.ui.house.EpisodePage
+import ac.mdiq.podcini.ui.house.strokes
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -20,10 +24,6 @@ import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Timer
 import ac.mdiq.podcini.storage.model.toTranscriptMeta
 import ac.mdiq.podcini.storage.specs.EpisodeState
-import ac.mdiq.podcini.storage.specs.Rating
-import ac.mdiq.podcini.storage.utils.div
-import ac.mdiq.podcini.storage.utils.durationStringFull
-import ac.mdiq.podcini.storage.utils.durationStringShort
 import ac.mdiq.podcini.storage.utils.internalDir
 import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toUF
@@ -33,7 +33,6 @@ import ac.mdiq.podcini.ui.actions.Combo
 import ac.mdiq.podcini.ui.screens.FeedDetails
 import ac.mdiq.podcini.ui.screens.SheetPos
 import ac.mdiq.podcini.ui.screens.handleBackSubScreens
-import ac.mdiq.podcini.ui.screens.navBack
 import ac.mdiq.podcini.ui.screens.navTo
 import ac.mdiq.podcini.ui.screens.sheetState
 import ac.mdiq.podcini.ui.utils.ShownotesCleaner
@@ -41,11 +40,9 @@ import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.NetworkUtils.fetchHtmlSource
-import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
 import ac.mdiq.podcini.utils.NetworkUtils.isImageDownloadAllowed
 import ac.mdiq.podcini.utils.NetworkUtils.isMediaLink
 import ac.mdiq.podcini.utils.NetworkUtils.limitDepth
-import ac.mdiq.podcini.utils.formatDateTimeFlex
 import ac.mdiq.podcini.utils.formatShortFileSize
 import ac.mdiq.podcini.utils.openInSystemDefault
 import ac.mdiq.podcini.utils.shareText
@@ -63,37 +60,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.collection.LruCache
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenu
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -112,21 +100,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.text.HtmlCompat
@@ -135,9 +114,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
 import io.github.xilinjia.krdb.ext.toRealmList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -151,8 +127,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.dankito.readability4j.extended.Readability4JExtended
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.sign
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "EpisodeScreen"
@@ -163,8 +137,9 @@ private val readerNoteCache = LruCache<Long, String>(10)
 
 var episodeForInfo by mutableStateOf<Episode?>(null)
 
+/** [onClose] leaves the page. It lies over a list unless told otherwise; a page of its own has to go back instead. */
 @Composable
-fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = MutableStateFlow(emptyList()), isExternal: Boolean = false, allowOpenFeed: Boolean = false, showClose: Boolean = true) {
+fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = MutableStateFlow(emptyList()), isExternal: Boolean = false, allowOpenFeed: Boolean = false, showClose: Boolean = true, onClose: () -> Unit = { episodeForInfo = null }) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val context by rememberUpdatedState(LocalContext.current)
     val scope = rememberCoroutineScope()
@@ -282,189 +257,94 @@ fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = Mutabl
         }
     }
 
-    @Composable
-    fun TopBar() {
-        var expanded by remember { mutableStateOf(false) }
-        val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
-        Box(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
-            AsyncImage(model = (episode.images.firstOrNull() ?: episodeFeed?.images?.firstOrNull())?.href, imageLoader = imageLoader, contentDescription = "bgImage", contentScale = ContentScale.FillBounds, error = painterResource(R.drawable.teaser), modifier = Modifier.matchParentSize().blur(radiusX = 5.dp, radiusY = 5.dp))
-            Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)))
-            Column {
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (showClose) Icon(Icons.Filled.Close, contentDescription = "close", modifier = Modifier.padding(7.dp).clickable { episodeForInfo = null })
-                    Spacer(Modifier.weight(1f))
-                    if (episode.captionCues.isNotEmpty()) {
-                        IconButton(onClick = { showTransDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), contentDescription = "transcript") }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    if (episode.transcriptMetas.isEmpty() && client?.attributes?.hasTranscripts == true) {
-                        IconButton(onClick = {
-                            showTransMetaDialog = true
-                            appIOScope.launch {
-                                val captions = client.withProvider { it.getCaptionSpecs(episode.downloadUrl) }
-                                if (!captions.isNullOrEmpty()) {
-                                    val tm = captions.map { it.toTranscriptMeta() }.toRealmList()
-                                    upsert(episode) { it.transcriptMetas = tm }
-                                    withContext(Dispatchers.Main) { showTransMetaDialog = true }
-                                } else {
-                                    withContext(Dispatchers.Main) { showTransMetaDialog = false }
-                                    Logt(TAG, "Can not find captions for this episode")
-                                }
-                            }
-                        }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_closed_caption_add_24), contentDescription = "fetch transcript") }
-                        Spacer(Modifier.weight(1f))
-                    }
-//                    if (allowOpenFeed && episodeFeed != null) {
-//                        IconButton(onClick = {
-//                            navTo(FeedDetails(feedId = episodeFeed.id))
-//                            episodeForInfo = null
-//                            psState = SheetValue.PartiallyExpanded
-//                        }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_feed), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "Open podcast", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer)) }
-//                        Spacer(Modifier.weight(1f))
-//                    }
-                    IconButton(onClick = { comboAction.performAction(episode) }) { Icon(imageVector = ImageVector.vectorResource(comboAction.iconRes), tint = buttonColor, contentDescription = "Combo") }
-                    Spacer(Modifier.weight(1f))
-                    if (!isExtFeed(episode.feed) && !episode.link.isNullOrBlank() && !isMediaLink(episode.link!!)) {
-                        IconButton(onClick = { showHomeScreen = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_article_shortcut_24), contentDescription = "home") }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    IconButton(onClick = { episode.linkOrFeedlink?.let { openInSystemDefault(it) } }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_web), contentDescription = "web") }
-                    Spacer(Modifier.weight(1f))
-                    Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                        IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
-                        DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.share_label)) }, onClick = {
-                                showShareDialog = true
-                                expanded = false
-                            })
-                            if (!episode.fileUrl.isNullOrBlank()) DropdownMenuItem(text = { Text(stringResource(R.string.export_media)) }, onClick = {
-                                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                                }
-                                mediaExportPathLauncher.launch(intent)
-                                expanded = false
-                            })
-                            if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
-                                appIOScope.launch {
-                                    val size = loadChapters(episode = episode, true)
-                                    Logt(TAG, "$size chapters are fetched")
-                                }
-                                expanded = false
-                            })
-                        }
-                    }
+    var sizeText by remember { mutableStateOf("") }
+    LaunchedEffect(episode.id) {
+        when {
+            episode.size > 0 -> sizeText = formatShortFileSize(episode.size)
+            isImageDownloadAllowed && canCheckMediaSize(episode) && !episode.isSizeSetUnknown() ->
+                withContext(Dispatchers.IO) {
+                    val sizeValue = if (episodeFeed?.prefStreamOverDownload == false) episode.fetchMediaSize() else 0L
+                    sizeText = if (sizeValue <= 0) "" else formatShortFileSize(sizeValue)
                 }
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
-                    SelectionContainer { Text(episode.title?:"", color = textColor, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.fillMaxWidth()) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (episode.downloadUrl.isNullOrBlank()) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_error), tint = Color.Red, contentDescription = "error")
-                        val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
-                        val pubTimeText = remember(episode.id) { formatDateTimeFlex(episode.pubDate) }
-                        val txtvDuration = remember(episode.id) { if (episode.duration > 0) durationStringFull(episode.duration) else "" }
-                        var txtvSize by remember { mutableStateOf("") }
-                        LaunchedEffect(episode.id) {
-                            Logd(TAG) { "LaunchedEffect(episode.id)" }
-                            when {
-                                episode.size > 0 -> txtvSize = formatShortFileSize(episode.size)
-                                isImageDownloadAllowed && canCheckMediaSize(episode) && !episode.isSizeSetUnknown() ->
-                                    withContext(Dispatchers.IO) {
-                                        val sizeValue = if (episodeFeed?.prefStreamOverDownload == false) episode.fetchMediaSize() else 0L
-                                        txtvSize = if (sizeValue <= 0) "" else formatShortFileSize(sizeValue)
-                                    }
-                                else -> txtvSize = ""
-                            }
-                            Logd(TAG) { "LaunchedEffect(episode.id) ended" }
-                        }
-                        Text("$pubTimeText · $txtvDuration · $txtvSize", color = textColor, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.weight(1f))
-                        Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_timer_24), tint = if (timers.isEmpty()) buttonColor else buttonAltColor, contentDescription = "timer", modifier = Modifier.width(28.dp).height(32.dp).combinedClickable(
-                            onClick = {
-                                if (timers.isEmpty()) showAddTimerDialog = true
-                                else showTimersDialog = true
-                            },
-                            onLongClick = { showAddTimerDialog = true  }))
-                        Spacer(Modifier.weight(0.5f))
-                        if (actionButton != null) {
-                            val states by downloadStatesFlow.collectAsStateWithLifecycle()
-                            val dlStats = states[episode.downloadUrl]
-                            if (dlStats != null) {
-                                actionButton!!.processing.intValue = if (dlStats is DownloadStatus.Running) dlStats.progress else -1
-                                if (dlStats == DownloadStatus.Completed) actionButton!!.type = ButtonTypes.PLAY
-                            }
-                            Icon(imageVector = ImageVector.vectorResource(actionButton!!.drawable), tint = buttonColor, contentDescription = null, modifier = Modifier.width(28.dp).height(32.dp).combinedClickable(onClick = { actionButton?.onClick() }, onLongClick = { showAltActionsDialog = true }))
-                        }
-                    }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    val txtvPodcast = remember(episodeFeed?.id, episode.origFeedTitle) {  if (episodeFeed != null) (if (episodeFeed.isSynthetic() && episode.origFeedTitle != null) episode.origFeedTitle!! else episodeFeed.title ?: "") else "" }
-                    SelectionContainer { Text(txtvPodcast, color = if (allowOpenFeed) buttonColor else textColor, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable {
-                        if (allowOpenFeed) {
-                            navTo(FeedDetails(feedId = episodeFeed?.id ?: -1L))
-                            episodeForInfo = null
-                            sheetState.value = SheetPos.Partial
-                        }
-                    }) }
-                }
-            }
+            else -> sizeText = ""
+        }
+    }
+    var showChooseRatingDialog by remember { mutableStateOf(false) }
+    if (showChooseRatingDialog) ChooseRatingDialog(listOf(episode)) { showChooseRatingDialog = false }
+    val podcastName = remember(episodeFeed?.id, episode.origFeedTitle) {  if (episodeFeed != null) (if (episodeFeed.isSynthetic() && episode.origFeedTitle != null) episode.origFeedTitle!! else episodeFeed.title ?: "") else "" }
+    val states by downloadStatesFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(states[episode.downloadUrl]) {
+        val dlStats = states[episode.downloadUrl]
+        if (dlStats != null) {
+            actionButton?.processing?.intValue = if (dlStats is DownloadStatus.Running) dlStats.progress else -1
+            if (dlStats == DownloadStatus.Completed) actionButton?.type = ButtonTypes.PLAY
         }
     }
 
-    DismissOnPullDown(onDismiss = { episodeForInfo = null }) {
-        if (showHomeScreen) EpisodeWebView(episode)
+    DismissOnPullDown(onDismiss = onClose) {
+        if (showHomeScreen) EpisodeWebView(episode) { showHomeScreen = false }
         else {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth().padding(3.dp), border = BorderStroke(3.dp, borderColor)) {
-                    val swipeVelocityThreshold = 1500f
-                    val swipeDistanceThreshold = with(LocalDensity.current) { 100.dp.toPx() }
-                    val velocityTracker = remember { VelocityTracker() }
-                    val offsetX = remember { Animatable(0f) }
-                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surface).pointerInput(Unit) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { velocityTracker.resetTracking() },
-                            onHorizontalDrag = { change, dragAmount ->
-                                if (abs(dragAmount) > 4) {
-                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                    scope.launch { offsetX.snapTo(offsetX.value + dragAmount) }
-                                }
-                            },
-                            onDragEnd = {
-                                scope.launch {
-                                    val velocity = velocityTracker.calculateVelocity().x
-                                    val distance = offsetX.value
-                                    val shouldSwipe = abs(distance) > swipeDistanceThreshold && abs(velocity) > swipeVelocityThreshold
-                                    if (shouldSwipe) {
-                                        val newIndex = indexInList - distance.sign.toInt()
-                                        if (newIndex in theList.indices) episodeOrig = theList[newIndex]
-                                        sheetState.value = SheetPos.Partial
-                                        offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
-                                    }
-                                }
-                            },
-                        )
-                    }) {
-                        TopBar()
-                        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 50.dp)) {
-                            EpisodeDetails(episode)
-                            AsyncImage(model = ImageRequest.Builder(context).data((episode.images.firstOrNull() ?: episodeFeed?.images?.firstOrNull())?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().padding(10.dp))
-                            Text(episode.link ?: "Link not included", color = buttonColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal =5.dp, vertical = 15.dp).combinedClickable(onClick = { if (!episode.link.isNullOrBlank()) openInSystemDefault(episode.link!!) }, onLongClick = { if (!episode.link.isNullOrBlank()) context.shareText(episode.link!!, R.string.share_url_label) }))
-                            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-                                Text("Time spent: " + durationStringShort(episode.timeSpent, true))
-                                Spacer(Modifier.weight(1f))
-                                Text("Played duration: " + durationStringShort(episode.playedDuration.toLong(), true))
-                            }
+            fun step(by: Int) {
+                val newIndex = indexInList + by
+                if (newIndex in theList.indices) episodeOrig = theList[newIndex]
+                sheetState.value = SheetPos.Partial
+            }
+            EpisodePage(
+                episode, podcastName, actionButton, player, cueIndex, timers = timers.size, size = sizeText, external = isExternal,
+                acts = EpisodeActs(
+                    onClose = if (showClose) onClose else null,
+                    onPodcast = if (allowOpenFeed && episodeFeed != null) ({
+                        navTo(FeedDetails(feedId = episodeFeed.id))
+                        episodeForInfo = null
+                        sheetState.value = SheetPos.Partial
+                    }) else null,
+                    onTimer = { if (timers.isEmpty()) showAddTimerDialog = true else showTimersDialog = true },
+                    onTimerHold = { showAddTimerDialog = true },
+                    onShare = { showShareDialog = true },
+                    onWeb = { episode.linkOrFeedlink?.let { openInSystemDefault(it) } },
+                    onAltActions = { showAltActionsDialog = true },
+                    onTranscript = { showTransDialog = it },
+                ),
+                modifier = Modifier.statusBarsPadding().strokes(100.dp, onLeft = { step(1) }, onRight = { step(-1) }),
+            ) { close ->
+                @Composable
+                fun act(res: Int, onClick: () -> Unit) = DropdownMenuItem(act = res, text = { Text(stringResource(res)) }, onClick = { onClick(); close() })
+                act(R.string.set_rating_label) { showChooseRatingDialog = true }
+                act(R.string.combo_action) { comboAction.performAction(episode) }
+                if (!isExtFeed(episode.feed) && !episode.link.isNullOrBlank() && !isMediaLink(episode.link!!)) act(R.string.kuchusen_article) { showHomeScreen = true }
+                if (!episode.link.isNullOrBlank()) act(R.string.share_url_label) { context.shareText(episode.link!!, R.string.share_url_label) }
+                if (episode.transcriptMetas.isEmpty() && client?.attributes?.hasTranscripts == true) act(R.string.kuchusen_fetch_transcript) {
+                    showTransMetaDialog = true
+                    appIOScope.launch {
+                        val captions = client.withProvider { it.getCaptionSpecs(episode.downloadUrl) }
+                        if (!captions.isNullOrEmpty()) {
+                            val tm = captions.map { it.toTranscriptMeta() }.toRealmList()
+                            upsert(episode) { it.transcriptMetas = tm }
+                            withContext(Dispatchers.Main) { showTransMetaDialog = true }
+                        } else {
+                            withContext(Dispatchers.Main) { showTransMetaDialog = false }
+                            Logt(TAG, context.getString(R.string.kuchusen_no_transcripts))
                         }
                     }
                 }
-                if (showTransDialog) TranscriptOverlay(episode, player, cueIndex) { showTransDialog = false }
+                if (!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank())) act(R.string.refetch_chapters) {
+                    appIOScope.launch {
+                        val size = loadChapters(episode = episode, true)
+                        Logt(TAG, context.getString(R.string.kuchusen_chapters_fetched, size))
+                    }
+                }
+                if (!episode.fileUrl.isNullOrBlank()) act(R.string.export_media) {
+                    mediaExportPathLauncher.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                    })
+                }
             }
         }
     }
 }
 
 @Composable
-fun EpisodeWebView(episode: Episode) {
+fun EpisodeWebView(episode: Episode, onBack: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val context by rememberUpdatedState(LocalContext.current)
 
@@ -577,7 +457,7 @@ fun EpisodeWebView(episode: Episode) {
         var expanded by remember { mutableStateOf(false) }
         val context = LocalContext.current
         Row(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Back or drawer", modifier = Modifier.padding(7.dp).rotate(180f).clickable { navBack() })
+            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Back or drawer", modifier = Modifier.padding(7.dp).rotate(180f).clickable(onClick = onBack))
             Spacer(Modifier.weight(1f))
             if (readMode && tts != null) {
                 val iconRes = if (ttsPlaying) R.drawable.ic_pause else R.drawable.ic_play_24dp
@@ -609,7 +489,7 @@ fun EpisodeWebView(episode: Episode) {
             Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                 IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                 DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                    if (readMode && !readerhtml.isNullOrBlank()) DropdownMenuItem(text = { Text(stringResource(R.string.share_notes_label)) }, onClick = {
+                    if (readMode && !readerhtml.isNullOrBlank()) DropdownMenuItem(act = R.string.share_notes_label, text = { Text(stringResource(R.string.share_notes_label)) }, onClick = {
                         val shareText = readerhtml!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
                         context.shareText(shareText, R.string.share_notes_label)
                         expanded = false

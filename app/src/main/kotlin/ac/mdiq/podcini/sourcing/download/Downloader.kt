@@ -21,6 +21,7 @@ import ac.mdiq.podcini.utils.NetworkUtils.wasDownloadBlocked
 import ac.mdiq.podcini.utils.PODCINI_USER_AGENT
 import android.os.SystemClock
 import androidx.annotation.StringRes
+import ac.mdiq.podcini.utils.loginHeader
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
@@ -98,6 +99,7 @@ class Downloader(val request: DownloadRequest) {
             documentKtor.prepareGet(uri.toString()) {
                 userAgent(PODCINI_USER_AGENT)
                 attributes.put(CredentialsKey, request)
+                loginHeader(request.username, request.password)?.let { header(HttpHeaders.Authorization, it) }
                 header(HttpHeaders.CacheControl, "no-store")
                 if (uri.scheme == "http") header("Upgrade-Insecure-Requests", "1")
                 Logd(TAG) { "starting download: ${request.feedfileType} ${uri.scheme}" }
@@ -226,6 +228,7 @@ class Downloader(val request: DownloadRequest) {
                 if (request.sources[i].isNullOrBlank()) continue
                 val probe: Probe = mediaKtor.prepareGet(requireNotNull(request.sources[i]) { "source is null" }) {
                     userAgent(userAgent)
+                    request.mediaLogin(request.sources[i])?.let { header(HttpHeaders.Authorization, it) }
                     header(HttpHeaders.AcceptEncoding, "identity")
                     header(HttpHeaders.Range, "bytes=0-4095")
                 }.execute { response ->
@@ -310,7 +313,7 @@ class Downloader(val request: DownloadRequest) {
             }
         }
         val variantUrl = URI(url).resolve(requireNotNull(best) { "no variants" }.second).toString()
-        val variantText = mediaKtor.get(variantUrl) { header(HttpHeaders.UserAgent, request.useragent) }.bodyAsText()
+        val variantText = mediaKtor.get(variantUrl) { header(HttpHeaders.UserAgent, request.useragent); request.mediaLogin(variantUrl)?.let { header(HttpHeaders.Authorization, it) } }.bodyAsText()
         return variantText to variantUrl
     }
 
@@ -327,7 +330,7 @@ class Downloader(val request: DownloadRequest) {
         suspend fun fetch(ref: String, name: String) {
             val abs = URI(playlistUrl).resolve(ref).toString()
             (dir / name).sink().buffer().use { sink->
-                val response = mediaKtor.get(abs) { header(HttpHeaders.UserAgent, request.useragent) }
+                val response = mediaKtor.get(abs) { header(HttpHeaders.UserAgent, request.useragent); request.mediaLogin(abs)?.let { header(HttpHeaders.Authorization, it) } }
                 check(response.status.value in 200..299) { "HTTP error downloading segment: ${response.status}" }
                 val channel = response.bodyAsChannel()
                 val buffer = ByteArray(BUFFER_SIZE)
@@ -429,6 +432,7 @@ class Downloader(val request: DownloadRequest) {
                     if (cancelled) throw CancellationException()
                     mediaKtor.prepareGet(url) {
                         userAgent(request.useragent)
+                        request.mediaLogin(url)?.let { header(HttpHeaders.Authorization, it) }
                         header(HttpHeaders.AcceptEncoding, "identity")
                         header(HttpHeaders.Range, "bytes=$start-${start + chunkSize - 1}")
                         timeout {

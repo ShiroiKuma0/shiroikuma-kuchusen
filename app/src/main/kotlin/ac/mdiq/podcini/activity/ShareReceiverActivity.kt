@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.activity
 
+import ac.mdiq.podcini.ui.sk.SkRed
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.config.AppConfig.initialize
@@ -31,8 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +51,8 @@ import kotlinx.coroutines.launch
 
 class ShareReceiverActivity : ComponentActivity() {
     private var sharedText: String? = null
+
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(ac.mdiq.podcini.ui.sk.SkLanguage.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +81,7 @@ class ShareReceiverActivity : ComponentActivity() {
         setContent { PodciniTheme {
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
                 when {
-                    failed -> AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.small), onDismissRequest = { }, title = { Text(stringResource(R.string.failed_processing_shared), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.Red) }, confirmButton = { Button(onClick = { finish() }) { Text(stringResource(R.string.OK)) } })
+                    failed -> AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.small), onDismissRequest = { }, title = { Text(stringResource(R.string.failed_processing_shared), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = SkRed) }, confirmButton = { Button(onClick = { finish() }) { Text(stringResource(R.string.OK)) } })
                     addAsNew -> ConfirmAddToFeed(onDismiss = { finish() }) { toFeed ->
                         if (episode != null) addToFeed(episode!!, toFeed, log)
                         else Loge(TAG, "Failed adding episode: null")

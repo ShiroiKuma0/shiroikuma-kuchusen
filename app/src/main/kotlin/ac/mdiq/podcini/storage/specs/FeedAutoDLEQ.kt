@@ -36,7 +36,8 @@ class FeedAutoDLEQFilter(
         if (hasMaxDurationFilter()) sl.add(" duration <= ${maxDurationFilter * 1000L} ")
 
         for (term in excludeTerms) sl.add(" !(title contains[c] '${term.trim { it <= ' ' }.lowercase()}') ")
-        for (term in includeTerms) sl.add(" title contains[c] '${term.trim { it <= ' ' }.lowercase()}' ")
+        // One of the words is enough, as the settings say.
+        if (includeTerms.isNotEmpty()) sl.add(includeTerms.joinToString(" OR ", "(", ")") { term -> "title contains[c] '${term.trim { it <= ' ' }.lowercase()}'" })
 
         if (sl.isEmpty()) return ""
 

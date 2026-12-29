@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.utils
 
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import ac.mdiq.podcini.BuildConfig
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
@@ -209,9 +211,9 @@ object NetworkUtils {
         }
     }
 
-    fun getFinalRedirectedUrl(url: String): String {
+    fun getFinalRedirectedUrl(url: String, authorization: String? = null): String {
         return try {
-            val response = runBlocking { documentKtor.get(url) { userAgent(PODCINI_USER_AGENT) } }
+            val response = runBlocking { documentKtor.get(url) { userAgent(PODCINI_USER_AGENT); authorization?.let { header(HttpHeaders.Authorization, it) } } }
             if (response.status.isSuccess()) response.call.request.url.toString() else url
         } catch (e: Exception) { url }
     }

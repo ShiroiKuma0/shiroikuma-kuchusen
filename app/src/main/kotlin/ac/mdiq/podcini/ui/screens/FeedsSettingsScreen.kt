@@ -15,101 +15,131 @@ import ac.mdiq.podcini.storage.database.feedById
 import ac.mdiq.podcini.storage.database.prefStreamOverDownload
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
-import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.AutoDLEQ
+import ac.mdiq.podcini.storage.model.CurrentState.Companion.SPEED_USE_GLOBAL
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.Feed.AutoDeleteAction
 import ac.mdiq.podcini.storage.model.Feed.Companion.DEFAULT_INTERVALS
-import ac.mdiq.podcini.storage.model.Feed.Companion.FeedAutoDeleteOptions
 import ac.mdiq.podcini.storage.model.Feed.Companion.INTERVAL_UNITS
 import ac.mdiq.podcini.storage.model.Feed.Companion.MAX_NATURAL_SYNTHETIC_ID
 import ac.mdiq.podcini.storage.model.Feed.Companion.MAX_SYNTHETIC_ID
 import ac.mdiq.podcini.storage.model.allVolumes
 import ac.mdiq.podcini.storage.specs.AutoDLEQPolicy
+import ac.mdiq.podcini.storage.specs.EpisodeFilter
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.FeedAutoDLEQFilter
 import ac.mdiq.podcini.storage.specs.FeedType
 import ac.mdiq.podcini.storage.specs.VideoMode
 import ac.mdiq.podcini.storage.specs.VolumeAdaptionSetting
-import ac.mdiq.podcini.storage.utils.durationStringAdapt
 import ac.mdiq.podcini.ui.actions.ButtonTypes
 import ac.mdiq.podcini.ui.actions.playActions
 import ac.mdiq.podcini.ui.actions.streamActions
-import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
-import ac.mdiq.podcini.ui.compose.CommonPopupCard
-import ac.mdiq.podcini.ui.compose.CustomTextStyles
-import ac.mdiq.podcini.ui.compose.EpisodeSortDialog
-import ac.mdiq.podcini.ui.compose.EpisodesFilterDialog
-import ac.mdiq.podcini.ui.compose.NumberEditor
 import ac.mdiq.podcini.ui.compose.PlaybackSpeedDialog
 import ac.mdiq.podcini.ui.compose.SetAVQuality
 import ac.mdiq.podcini.ui.compose.TagSettingDialog
 import ac.mdiq.podcini.ui.compose.TagType
 import ac.mdiq.podcini.ui.compose.VideoModeDialog
-import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
-import ac.mdiq.podcini.ui.compose.filterChipBorder
-import ac.mdiq.podcini.ui.compose.textColor
-import ac.mdiq.podcini.ui.compose.trackAsTextField
-import ac.mdiq.podcini.utils.Logd
-import androidx.compose.foundation.BorderStroke
+import ac.mdiq.podcini.ui.house.AskedNumber
+import ac.mdiq.podcini.ui.house.ChoiceDialog
+import ac.mdiq.podcini.ui.house.Cover
+import ac.mdiq.podcini.ui.house.NO_QUEUE
+import ac.mdiq.podcini.ui.house.NumbersDialog
+import ac.mdiq.podcini.ui.house.PageHead
+import ac.mdiq.podcini.ui.house.PageHeading
+import ac.mdiq.podcini.ui.house.RoundButton
+import ac.mdiq.podcini.ui.house.SettingChoice
+import ac.mdiq.podcini.ui.house.SettingNote
+import ac.mdiq.podcini.ui.house.SettingRow
+import ac.mdiq.podcini.ui.house.SettingSwitch
+import ac.mdiq.podcini.ui.house.SettingText
+import ac.mdiq.podcini.ui.house.SettingValue
+import ac.mdiq.podcini.ui.house.TextsDialog
+import ac.mdiq.podcini.ui.house.cover
+import ac.mdiq.podcini.ui.house.episodeFilters
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.house.labelSize
+import ac.mdiq.podcini.ui.house.lengthWords
+import ac.mdiq.podcini.ui.house.noteSize
+import ac.mdiq.podcini.ui.house.orderWords
+import ac.mdiq.podcini.ui.house.word
+import ac.mdiq.podcini.ui.house.words
+import ac.mdiq.podcini.ui.sk.FilterChip
+import ac.mdiq.podcini.ui.sk.FilterDragLayer
+import ac.mdiq.podcini.ui.sk.FilterFoldUnder
+import ac.mdiq.podcini.ui.sk.FilterRow
+import ac.mdiq.podcini.ui.sk.SkDialog
+import ac.mdiq.podcini.ui.sk.SkDivider
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkSize
+import ac.mdiq.podcini.ui.sk.SkTextField
+import ac.mdiq.podcini.ui.sk.SkUi
+import ac.mdiq.podcini.ui.sk.rememberFilterHead
+import ac.mdiq.podcini.utils.format
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Numbers
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RssFeed
+import androidx.compose.material.icons.rounded.Rule
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SmartToy
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Spellcheck
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Title
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -117,1292 +147,479 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.xilinjia.krdb.ext.query
-import io.github.xilinjia.krdb.ext.toRealmList
-import io.github.xilinjia.krdb.notifications.SingleQueryChange
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 private const val TAG = "FeedSettingsScreen"
 
 var feedsToSet: List<Feed> = listOf()
 
+/** The settings of one podcast, or of several at once: then the first one's are shown, and what is changed is changed for all. */
 @Composable
 fun FeedsSettingsScreen() {
-    val lifecycleOwner = LocalLifecycleOwner.current
     val drawerController = LocalDrawerController.current
+    val context = LocalContext.current
     val appPrefs by appPrefsFlow!!.collectAsStateWithLifecycle()
 
-    var feedFlow by remember { mutableStateOf<Flow<SingleQueryChange<Feed>>>(emptyFlow()) }
-    var feedToSet by remember { mutableStateOf(if (feedsToSet.isNotEmpty()) feedsToSet[0] else Feed()) }
-    val extClient: SourceGatewayClient? = remember(feedToSet.type) { if (feedToSet.type.isNullOrBlank()) null else typeClientMap[feedToSet.type!!] }
+    // The page stands on what is stored, so that nothing it shows can differ from it.
+    val asked = remember { feedsToSet }
+    val ids = remember { asked.map { it.id } }
+    val stored by remember { realm.query(Feed::class).query("id IN $0", ids).asFlow().map { c -> c.list.sortedBy { ids.indexOf(it.id) } } }.collectAsStateWithLifecycle(initialValue = asked)
+    val feeds = stored.ifEmpty { asked }
+    val feed = feeds.firstOrNull() ?: return
+    val several = asked.size > 1
+    val client: SourceGatewayClient? = remember(feed.type) { if (feed.type.isNullOrBlank()) null else typeClientMap[feed.type!!] }
 
-    var audioType by remember { mutableStateOf(feedToSet.audioTypeSetting.tag) }
+    /** Changes every podcast of the page that [fits]. */
+    fun write(fits: (Feed) -> Boolean = { true }, after: (suspend () -> Unit)? = null, change: (Feed) -> Unit) = appIOScope.launch {
+        realm.write { for (id in ids) query(Feed::class, "id == $0", id).first().find()?.let { if (fits(it)) change(it) } }
+        after?.invoke()
+    }
+    /** The podcast a setting is shown of: the first one it holds for. */
+    fun shownOf(fits: (Feed) -> Boolean) = feeds.firstOrNull(fits) ?: feed
 
-    var audioQuality by remember { mutableStateOf(feedToSet.audioQualitySetting.tag) }
-    var videoQuality by remember { mutableStateOf(feedToSet.videoQualitySetting.tag) }
-
-    var autoDeleteSummaryResId by remember { mutableIntStateOf(R.string.global_default) }
-    var curPrefQueue by remember { mutableStateOf(feedToSet.queueText) }
-    var autoDeletePolicy by remember { mutableStateOf(AutoDeleteAction.GLOBAL.name) }
-    var videoModeSummaryResId by remember { mutableIntStateOf(R.string.global_default) }
-
-    fun refresh() {
-        audioType = feedToSet.audioTypeSetting.tag
-        audioQuality = feedToSet.audioQualitySetting.tag
-        videoQuality = feedToSet.videoQualitySetting.tag
-        videoModeSummaryResId = when (feedToSet.videoModePolicy) {
-            VideoMode.DEFAULT -> R.string.global_default
-            VideoMode.WINDOW -> R.string.video_mode_window
-            VideoMode.FULL_SCREEN -> R.string.video_mode_fullscreen
-            VideoMode.AUDIO_ONLY -> R.string.video_mode_audio_only
-        }
-        when (feedToSet.autoDeleteAction) {
-            AutoDeleteAction.GLOBAL -> {
-                autoDeleteSummaryResId = R.string.global_default
-                autoDeletePolicy = AutoDeleteAction.GLOBAL.tag
-            }
-            AutoDeleteAction.ALWAYS -> {
-                autoDeleteSummaryResId = R.string.always
-                autoDeletePolicy = AutoDeleteAction.ALWAYS.tag
-            }
-            AutoDeleteAction.NEVER -> {
-                autoDeleteSummaryResId = R.string.never
-                autoDeletePolicy = AutoDeleteAction.NEVER.tag
-            }
+    /** What plays is one of these podcasts: it starts anew, with what was changed. */
+    suspend fun playAnew(then: () -> Unit = {}) {
+        val player = theatres[0].mPlayerFlow.value
+        val media = player?.curMediaFlow?.value ?: return
+        if (media.feedId in ids) withContext(Dispatchers.Main) {
+            forcePlaybackReset = true
+            if (player.isPlaying) PlaybackStarter(media).shouldStreamThisTime(null).start()
+            then()
         }
     }
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            Logd(TAG) { "LifecycleEventObserver event: $event" }
-            when (event) {
-                Lifecycle.Event.ON_CREATE -> if (feedsToSet.size == 1) feedFlow = realm.query<Feed>("id == $0", feedsToSet[0].id).first().asFlow()
-                Lifecycle.Event.ON_START -> {}
-                Lifecycle.Event.ON_STOP -> {}
-                Lifecycle.Event.ON_DESTROY -> {}
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    val close = { dialog = null }
+    val none = stringResource(R.string.kuchusen_none)
+    val head = rememberFilterHead("podcastSettings", listOf("downloaded", "order:DATE"))
 
-    LaunchedEffect(feedToSet) {
-        Logd(TAG) { "LaunchedEffect feed" }
-        refresh()
-    }
-
-    val feedChange by feedFlow.collectAsStateWithLifecycle(initialValue = null)
-    feedChange?.obj?.let { feedToSet = it }
-
-    
     @Composable
-    fun MyTopAppBar() {
-        Box {
-            TopAppBar(title = { Text(text = stringResource(R.string.feed_settings_label), fontSize = 20.sp, fontWeight = FontWeight.Bold) }, navigationIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back or drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { if (!navBack()) drawerController?.open() }) } )
-            HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-        }
+    fun Section(name: String, icon: ImageVector, tint: SkRole, first: Boolean = false) {
+        if (!first) SkDivider(Modifier.padding(top = 10.dp))
+        PageHeading(name, icon, tint)
     }
 
     @Composable
-    fun TitleSummarySwitch(titleRes: Int, summaryRes: Int, iconRes: Int, initVal: Boolean, cb: ((Boolean)->Unit)) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                if (iconRes > 0) Icon(ImageVector.vectorResource(id = iconRes), "", tint = textColor)
-                Spacer(modifier = Modifier.width(20.dp))
-                Text(text = stringResource(titleRes), style = CustomTextStyles.titleCustom, color = textColor)
-                Spacer(modifier = Modifier.weight(1f))
-                var checked by remember { mutableStateOf(initVal) }
-                Switch(checked = checked, modifier = Modifier.height(24.dp), onCheckedChange = {
-                    checked = it
-                    cb.invoke(it)
-                })
+    fun ThePodcast() {
+        if (!several) {
+            val label = stringResource(R.string.title); val own = stringResource(R.string.kuchusen_title_own)
+            SettingValue(label, stringResource(R.string.kuchusen_change), feed.title ?: stringResource(R.string.kuchusen_no_title), Icons.Rounded.Title, SkRole.ICON_CONTACT) {
+                dialog = { TextsDialog(label, Icons.Rounded.Title, listOf(feed.eigenTitle ?: ""), listOf(feed.title ?: ""), close, note = own) { [t] -> write { it.customTitle = t.trim().takeIf { n -> n.isNotEmpty() && n != it.eigenTitle } } } }
             }
-            Text(text = stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium, color = textColor)
+        }
+        val inVolume = stringResource(R.string.pref_parent_volume)
+        SettingValue(inVolume, if (feed.volumeId == -1L) none else allVolumes.find { it.id == feed.volumeId }?.name ?: none, stringResource(R.string.kuchusen_volume_note), Icons.Rounded.LibraryBooks, SkRole.ICON_CONTACT) {
+            dialog = { ChoiceDialog(inVolume, Icons.Rounded.LibraryBooks, listOf(-1L to none) + allVolumes.filter { !it.isLocal }.sortedBy { it.name }.map { it.id to it.name }, feed.volumeId, close) { v -> write { it.volumeId = v } } }
+        }
+        SettingValue(stringResource(R.string.tags_label), feed.tags.sorted().joinToString(", ").ifEmpty { none }, stringResource(R.string.feed_tags_summary), Icons.AutoMirrored.Rounded.Label, SkRole.ICON_CONTACT) {
+            dialog = { TagSettingDialog(TagType.Feed, feed.tags, onDismiss = close) { tags -> write { it.tags.clear(); it.tags.addAll(tags) } } }
+        }
+        val inQueue = stringResource(R.string.pref_feed_associated_queue); val noQueue = stringResource(R.string.kuchusen_no_queue_note)
+        SettingValue(inQueue, if (feed.queueId < 0) none else feed.queue?.words() ?: stringResource(R.string.kuchusen_queue_default), stringResource(R.string.kuchusen_queue_note), Icons.AutoMirrored.Rounded.PlaylistPlay, SkRole.EPISODE_QUEUE_ICON) {
+            dialog = {
+                ChoiceDialog(inQueue, Icons.AutoMirrored.Rounded.PlaylistPlay, listOf(NO_QUEUE to none) + queuesLive.map { it.id to it.words() }, if (feed.queueId < 0) NO_QUEUE else feed.queueId, close, noQueue) { id ->
+                    val q = queuesLive.find { it.id == id }
+                    write {
+                        it.queue = q
+                        if (q == null) {
+                            it.autoDownload = false
+                            it.autoEnqueue = false
+                        }
+                    }
+                }
+            }
+        }
+        // The kind of a feed says how it is read: asked freely of one made here, of another one only by holding its row.
+        val kind = stringResource(R.string.pref_feed_type); val unset = stringResource(R.string.kuchusen_unset)
+        val askKind = { dialog = { ChoiceDialog(kind, Icons.Rounded.Category, (FeedType.entries + listOf(null)).map { (it?.name ?: "") to (it?.name ?: unset) }, FeedType.fromName(feed.type)?.name ?: "", close) { t -> write { it.type = t.ifEmpty { null } } } } }
+        val kindNote = stringResource(R.string.pref_feed_type_sum)
+        if (feed.isSynthetic()) SettingValue(kind, FeedType.fromName(feed.type)?.name ?: unset, kindNote, Icons.Rounded.Category, SkRole.ICON_VIEW) { askKind() }
+        else SettingRow(kind, kindNote, Icons.Rounded.Category, SkRole.ICON_VIEW, Modifier.combinedClickable(onLongClick = { askKind() }, onClick = {}), end = { SettingText(FeedType.fromName(feed.type)?.name ?: unset) })
+    }
+
+    @Composable
+    fun Playing() {
+        if (feed.langSet.size > 1 || several) {
+            val label = stringResource(R.string.preferred_languages); val how = stringResource(R.string.kuchusen_case_sensitive)
+            val found = stringResource(R.string.kuchusen_candidates) + ": " + feeds.flatMap { it.langSet }.distinct().joinToString(", ").ifEmpty { "—" }
+            SettingValue(label, feed.preferredLnaguages.joinToString(", ").ifEmpty { stringResource(R.string.global) }, found + "\n" + stringResource(R.string.preferred_languages_sum), Icons.Rounded.Language, SkRole.ICON_CONTACT) {
+                dialog = {
+                    TextsDialog(label, Icons.Rounded.Language, listOf(how), listOf(feed.preferredLnaguages.joinToString(", ")), close, note = found) { [text] ->
+                        val langs = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                        write(after = {
+                            val player = theatres[0].mPlayerFlow.value
+                            val playing = player?.curMediaFlow?.value
+                            if (playing != null && playing.feedId in ids) withContext(Dispatchers.Main) {
+                                player.pause(false)
+                                player.clearFromCache(playing.id.toString())
+                                player.startPlaying(playing)
+                            }
+                        }) { it.preferredLnaguages.clear(); it.preferredLnaguages.addAll(langs) }
+                    }
+                }
+            }
+        }
+        val sound = stringResource(R.string.pref_feed_audio_type); val sounds = Feed.AudioType.entries.map { it to it.words() }
+        SettingValue(sound, feed.audioTypeSetting.words(), stringResource(R.string.pref_feed_audio_type_sum), Icons.Rounded.MusicNote, SkRole.ICON_SHARE) {
+            dialog = { ChoiceDialog(sound, Icons.Rounded.MusicNote, sounds, feed.audioTypeSetting, close) { t -> write { it.audioType = t.code } } }
+        }
+
+        if ((feed.id >= MAX_NATURAL_SYNTHETIC_ID && feed.hasVideoMedia) || several) {
+            val film = shownOf { it.hasVideoMedia }
+            val parted = remember(film.id) { clientByFeed(film)?.attributes?.hasSeparateAVs == true }
+            SettingValue(stringResource(R.string.video_mode), film.videoModePolicy.words(), if (several) stringResource(R.string.kuchusen_video_only_note) else null, Icons.Rounded.Videocam, SkRole.ICON_SHARE) {
+                dialog = {
+                    VideoModeDialog(film.videoModePolicy, isDemuxed = parted, muxed = film.useMuxedVideo, onDismiss = close) { mode, muxed ->
+                        write({ it.hasVideoMedia }, after = { playAnew { theatres[0].mPlayerFlow.value?.playingVideoFlow?.value = mode != VideoMode.AUDIO_ONLY } }) {
+                            it.videoModePolicy = mode
+                            it.useMuxedVideo = mode != VideoMode.AUDIO_ONLY && muxed
+                        }
+                    }
+                }
+            }
+        }
+
+        val manyQ = remember { several && clientsHaveMultiQ() }
+        val attributes = client?.attributes
+        if (attributes?.hasMultiQualities == true || feed.isSynthetic() || manyQ) {
+            if (attributes?.hasVideo != true || (!feed.useMuxedVideo && (attributes.hasSeparateAVs || feed.isSynthetic())) || manyQ) {
+                val fits = { f: Feed -> clientByFeed(f)?.attributes?.hasSeparateAVs == true }
+                val one = shownOf(fits)
+                val label = stringResource(R.string.pref_feed_audio_quality)
+                SettingValue(label, one.audioQualitySetting.words(), stringResource(R.string.kuchusen_audio_quality_note), Icons.Rounded.GraphicEq, SkRole.ICON_SHARE) {
+                    dialog = { SetAVQuality(one.audioQualitySetting.tag, title = label, onDismiss = close) { q -> write(fits, after = { playAnew() }) { it.hasVideoMedia = true; it.audioQuality = q.code } } }
+                }
+            }
+            if (attributes?.hasVideo == true && (feed.useMuxedVideo || feed.videoModePolicy != VideoMode.AUDIO_ONLY || !attributes.hasSeparateAVs || feed.isSynthetic()) || manyQ) {
+                val fits = { f: Feed -> clientByFeed(f)?.attributes?.hasMultiQualities == true && f.videoModePolicy != VideoMode.AUDIO_ONLY }
+                val one = shownOf(fits)
+                val label = stringResource(R.string.pref_feed_video_quality)
+                SettingValue(label, one.videoQualitySetting.words(), stringResource(R.string.kuchusen_video_quality_note), Icons.Rounded.HighQuality, SkRole.ICON_SHARE) {
+                    dialog = { SetAVQuality(one.videoQualitySetting.tag, title = label, onDismiss = close) { q -> write(fits, after = { playAnew() }) { it.videoQuality = q.code } } }
+                }
+            }
+        }
+
+        if (client?.supportDownload != false || !feed.prefStreamOverDownload || several)
+            SettingSwitch(stringResource(R.string.pref_stream_over_download_title), stringResource(R.string.pref_stream_over_download_sum), Icons.Rounded.Podcasts, SkRole.ICON_CALL, feed.prefStreamOverDownload) { on ->
+                if (on) prefStreamOverDownload = true
+                write({ !on || clientByFeed(it)?.supportDownload != false }) {
+                    it.prefStreamOverDownload = on
+                    if (on) it.autoDownload = false
+                }
+            }
+
+        val auto = stringResource(R.string.auto); val button = stringResource(R.string.preferred_action)
+        val actions = (if (client?.supportDownload != false) playActions else listOf()) + streamActions + listOf(ButtonTypes.TTS_NOW, ButtonTypes.TTS, ButtonTypes.WEBSITE)
+        val actionWords = listOf("" to auto) + actions.map { it.name to stringResource(it.labelRes) }
+        SettingValue(button, actionWords.find { it.first == (feed.prefActionType ?: "") }?.second ?: feed.prefActionType!!, stringResource(R.string.kuchusen_action_note), Icons.Rounded.TouchApp, SkRole.ICON_CALL) {
+            dialog = {
+                ChoiceDialog(button, Icons.Rounded.TouchApp, actionWords, feed.prefActionType ?: "", close) { name ->
+                    // A button that streams or plays a file settles the switch above, too.
+                    val streams = when { streamActions.any { it.name == name } -> true; playActions.any { it.name == name } -> false; else -> null }
+                    if (streams == true) prefStreamOverDownload = true
+                    write {
+                        it.prefActionType = name.ifEmpty { null }
+                        if (streams != null) it.prefStreamOverDownload = streams
+                        if (streams == true) it.autoDownload = false
+                    }
+                }
+            }
+        }
+
+        SettingValue(stringResource(R.string.playback_speed), if (feed.playSpeed == SPEED_USE_GLOBAL) stringResource(R.string.global) else feed.playSpeed.format(2) + "×", stringResource(R.string.kuchusen_speed_note), Icons.Rounded.Speed, SkRole.ICON_CALL) {
+            dialog = { PlaybackSpeedDialog(feeds, initSpeed = feed.playSpeed, maxSpeed = 3f, onDismiss = close) { s -> write { it.playSpeed = s } } }
+        }
+        SettingChoice(stringResource(R.string.pref_skip_silence_title), stringResource(R.string.pref_skip_silence_sum), Icons.AutoMirrored.Rounded.VolumeOff, SkRole.ICON_BLOCK,
+            listOf(stringResource(R.string.global), stringResource(R.string.off), stringResource(R.string.on)), when (feed.skipSilence) { null -> 0; false -> 1; true -> 2 }) { i -> write { it.skipSilence = if (i == 0) null else i == 2 } }
+
+        val skip = stringResource(R.string.pref_feed_skip); val from = stringResource(R.string.skip_first_hint); val to = stringResource(R.string.skip_last_hint)
+        SettingValue(skip, if (feed.introSkip <= 0 && feed.endingSkip <= 0) stringResource(R.string.off) else lengthWords(feed.introSkip * 1000L) + " · " + lengthWords(feed.endingSkip * 1000L), stringResource(R.string.pref_feed_skip_sum), Icons.Rounded.SkipNext, SkRole.ICON_BLOCK) {
+            dialog = { NumbersDialog(skip, Icons.Rounded.SkipNext, listOf(AskedNumber(from, feed.introSkip), AskedNumber(to, feed.endingSkip)), close) { [a, b] -> write { it.introSkip = a; it.endingSkip = b } } }
+        }
+        val loud = stringResource(R.string.volume_adaptation); val louds = VolumeAdaptionSetting.entries.map { it to stringResource(it.resId) }
+        SettingValue(loud, stringResource(feed.volumeAdaptionSetting.resId), stringResource(R.string.kuchusen_loudness_note), Icons.AutoMirrored.Rounded.VolumeUp, SkRole.ICON_SHARE) {
+            dialog = { ChoiceDialog(loud, Icons.AutoMirrored.Rounded.VolumeUp, louds, feed.volumeAdaptionSetting, close) { v -> write { it.volumeAdaptionSetting = v } } }
+        }
+        val captions = stringResource(R.string.caption_start); val minute = stringResource(R.string.minute); val second = stringResource(R.string.second)
+        val start = feed.transcriptStartPos.coerceAtLeast(0) / 1000
+        SettingValue(captions, "%d:%02d".format(start / 60, start % 60), stringResource(R.string.transcript_start_sum), Icons.Rounded.Subtitles, SkRole.ICON_MESSAGE) {
+            dialog = { NumbersDialog(captions, Icons.Rounded.Subtitles, listOf(AskedNumber(minute, start / 60), AskedNumber(second, start % 60)), close) { [m, s] -> write { it.transcriptStartPos = (m * 60 + s) * 1000 } } }
         }
     }
 
-    Scaffold(topBar = { MyTopAppBar() }) { innerPadding ->
-        val focusManager = LocalFocusManager.current
-        Column(modifier = Modifier.padding(innerPadding).padding(start = 5.dp, end = 5.dp).verticalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surface), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // edit title
-            if (feedsToSet.size == 1) {
-                Column {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = stringResource(R.string.title), style = CustomTextStyles.titleCustom)
-                        Spacer(Modifier.weight(1f))
-                        var showDialog by remember { mutableStateOf(false) }
-                        if (showDialog) CommonPopupCard(onDismiss = { showDialog = false }) { AmendSyntheticFeed(feedToSet, onDismiss = { showDialog = false }) {} }
-                        IconButton(onClick = { showDialog = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit title") }
-                    }
-                    Text(text = feedToSet.title?: "No title", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 15.dp))
+    @Composable
+    fun ItsEpisodes() {
+        if (feed.id > MAX_SYNTHETIC_ID || several) {
+            val fits = { f: Feed -> f.id > MAX_SYNTHETIC_ID }
+            val one = shownOf(fits)
+            val label = stringResource(R.string.limit_episodes_to); val zero = stringResource(R.string.kuchusen_zero_unlimited)
+            SettingValue(label, if (one.limitEpisodesCount <= 0) stringResource(R.string.kuchusen_unlimited) else one.limitEpisodesCount.toString(), stringResource(R.string.limit_episodes_to_sum), Icons.Rounded.Numbers, SkRole.ICON_CALL) {
+                dialog = { NumbersDialog(label, Icons.Rounded.Numbers, listOf(AskedNumber(label, one.limitEpisodesCount.coerceAtLeast(0))), close, note = zero) { [n] -> write(fits) { it.limitEpisodesCount = n } } }
+            }
+            if (one.limitEpisodesCount > 0) {
+                val trim = stringResource(R.string.trim_episodes_by); val trimNote = stringResource(R.string.kuchusen_trim_note)
+                val orders = listOf(EpisodeSortOrder.DATE_DESC, one.episodeSortOrder, one.sortForTrim).distinct().map { it to orderWords(it) }
+                SettingValue(trim, orderWords(one.sortForTrim), trimNote, Icons.Rounded.ContentCut, SkRole.ICON_DELETE) {
+                    dialog = { ChoiceDialog(trim, Icons.Rounded.ContentCut, orders, one.sortForTrim, close) { o -> write { it.sortForTrim = o } } }
                 }
-            } else Text(text = stringResource(R.string.multiple_podcasts), style = MaterialTheme.typography.titleMedium,  maxLines=1)
-            //                    parent volume
-            Column {
-                val none = "None"
-                var curVolumeName by remember { mutableStateOf(if (feedToSet.volumeId == -1L) none else allVolumes.find { it.id == feedToSet.volumeId }?.name ?: none ) }
+            }
+        }
+        SettingSwitch(stringResource(R.string.use_episode_image), stringResource(R.string.use_episode_image_summary), Icons.Rounded.Image, SkRole.ICON_VIEW, feed.useEpisodeImage) { on ->
+            write {
+                it.useEpisodeImage = on
+                if (!on) it.useWideLayout = false
+            }
+        }
+        if (feed.useEpisodeImage) SettingSwitch(stringResource(R.string.use_wide_layout), stringResource(R.string.use_wide_layout_summary), Icons.Rounded.ViewAgenda, SkRole.ICON_VIEW, feed.useWideLayout) { on -> write { it.useWideLayout = on } }
+
+        // The same filters as on the podcast's own page, unfolded here in place.
+        val filters = episodeFilters(feed.episodeFilter, feed.episodeSortOrder, emptyList(), null, {}, { f -> write { it.episodeFilter = f } }, { o -> write { it.episodeSortOrder = o } })
+        val groups = filters.groups.filter { it.key != "STATE" }
+        val clear = { write { it.episodeFilter = EpisodeFilter(""); it.episodeSortOrder = EpisodeSortOrder.DATE_DESC }; Unit }
+        SettingRow(stringResource(R.string.kuchusen_filter_order), null, Icons.Rounded.FilterAlt, SkRole.ICON_SHARE, below = {
+            FilterRow(head, filters.tokens, groups, null, 0, clear)
+            if (head.open) FilterFoldUnder(head, groups, clear)
+            SettingNote(stringResource(if (several) R.string.kuchusen_filter_order_note_several else R.string.kuchusen_filter_order_note))
+        })
+    }
+
+    @Composable
+    fun Algorithm(index: Int) {
+        val rule = feed.autoDLEQs.getOrNull(index) ?: AutoDLEQ()
+        fun change(how: (Feed, AutoDLEQ) -> Unit) = write {
+            while (it.autoDLEQs.size <= index) it.autoDLEQs.add(AutoDLEQ())
+            how(it, it.autoDLEQs[index])
+        }
+        val policy = rule.autoDLPolicy
+        val label = stringResource(R.string.algorithm) + " ${index + 1}"
+        val policies = AutoDLEQPolicy.entries.map { it to stringResource(it.resId) }
+        SettingValue(label, stringResource(policy.resId), stringResource(R.string.kuchusen_policy_note), Icons.Rounded.Rule, SkRole.ICON_MESSAGE) {
+            dialog = {
+                ChoiceDialog(label, Icons.Rounded.Rule, policies, policy, close) { p ->
+                    change { f, a ->
+                        a.autoDLPolicyCode = p.code
+                        if (p == AutoDLEQPolicy.FILTER_SORT) {
+                            a.episodeFilterADL = f.episodeFilter
+                            a.episodesSortOrderADL = f.episodeSortOrder
+                        }
+                    }
+                }
+            }
+        }
+        if (policy == AutoDLEQPolicy.ONLY_NEW) SettingSwitch(stringResource(R.string.replace), stringResource(R.string.kuchusen_replace_note), Icons.Rounded.Autorenew, SkRole.ICON_CALL, rule.autoDLPolicyReplace) { on -> change { _, a -> a.autoDLPolicyReplace = on } }
+        if (policy == AutoDLEQPolicy.FILTER_SORT) {
+            val tokens = episodeFilters(rule.episodeFilterADL, rule.episodesSortOrderADL, emptyList(), null, {}, {}, {}, ordered = false).tokens.map { it.label }
+            SettingRow(stringResource(R.string.kuchusen_filter_order), stringResource(R.string.kuchusen_taken_note) + "\n" + stringResource(R.string.current_filter_sort_sum), Icons.Rounded.FilterAlt, SkRole.ICON_SHARE, below = { SettingText((tokens + orderWords(rule.episodesSortOrderADL)).joinToString(" · ")) })
+        } else for (exclude in listOf(false, true)) {
+            val words = rule.autoDownloadFilter!!
+            val name = stringResource(if (exclude) R.string.kuchusen_leave_out else R.string.kuchusen_only_with)
+            SettingValue(name, words.words(exclude).ifEmpty { none }, stringResource(if (exclude) R.string.exclude_terms else R.string.include_terms), if (exclude) Icons.Rounded.Block else Icons.Rounded.Spellcheck, if (exclude) SkRole.ICON_BLOCK else SkRole.ICON_CALL) {
+                dialog = { WordsDialog(name, words, exclude, close) { f -> change { _, a -> a.autoDownloadFilter = f } } }
+            }
+        }
+    }
+
+    @Composable
+    fun Automation() {
+        if ((feed.inNormalVolume && feed.id > MAX_SYNTHETIC_ID) || feed.liveSearchString.isNotBlank() || several) {
+            val fits = { f: Feed -> f.id > MAX_SYNTHETIC_ID || f.liveSearchString.isNotBlank() }
+            val one = shownOf(fits)
+            SettingSwitch(stringResource(R.string.keep_updated), stringResource(R.string.keep_updated_summary), Icons.Rounded.Sync, SkRole.ICON_CALL, one.keepUpdated) { on -> write(fits) { it.keepUpdated = on } }
+            SettingSwitch(stringResource(R.string.accept_tiny_episodes), stringResource(R.string.accept_tiny_episodes_sum), Icons.Rounded.Timer, SkRole.EPISODE_LENGTH_ICON, one.acceptTinyEpisodes) { on -> write(fits) { it.acceptTinyEpisodes = on } }
+        }
+
+        val mode = when { feed.autoEnqueue -> 0; feed.autoDownload -> 2; else -> 1 }
+        val why = if (mode == 1 && (feed.inNormalVolume || several)) listOfNotNull(
+            stringResource(R.string.auto_enqueue_sum), if (feed.queueId < 0) stringResource(R.string.auto_enqueue_sum1) else null,
+            stringResource(R.string.auto_download_sum), if (!appPrefs.enableAutoDl || feed.prefStreamOverDownload) stringResource(R.string.auto_download_disabled_sum) else null,
+        ).joinToString("\n") else null
+        SettingChoice(stringResource(R.string.kuchusen_on_refresh), why, Icons.Rounded.SmartToy, SkRole.ICON_CALL, listOf(stringResource(R.string.enqueue), stringResource(R.string.off), stringResource(R.string.download)), mode, enabled = { i ->
+            when (i) {
+                0 -> (feed.inNormalVolume && feed.queueId >= 0) || several
+                2 -> ((feed.inNormalVolume && client?.supportDownload != false) || several) && appPrefs.enableAutoDl && !feed.prefStreamOverDownload
+                else -> true
+            }
+        }) { i ->
+            if (i != mode) write {
+                it.autoEnqueue = i == 0
+                it.autoDownload = i == 2 && clientByFeed(it)?.supportDownload != false
+                if (it.autoDLEQs.isEmpty()) it.autoDLEQs.add(AutoDLEQ()) else it.autoDLEQs[0] = AutoDLEQ()
+            }
+        }
+
+        if (mode != 1) {
+            val cache = stringResource(R.string.pref_episode_cache_title); val zero = stringResource(R.string.kuchusen_zero_unlimited)
+            SettingValue(cache, if (feed.autoDLMaxEpisodes <= 0) stringResource(R.string.kuchusen_unlimited) else feed.autoDLMaxEpisodes.toString(), stringResource(R.string.kuchusen_cache_note), Icons.Rounded.Inventory2, SkRole.STATE_OTHER) {
+                dialog = { NumbersDialog(cache, Icons.Rounded.Inventory2, listOf(AskedNumber(cache, feed.autoDLMaxEpisodes.coerceAtLeast(0))), close, note = zero) { [n] -> write { it.autoDLMaxEpisodes = n } } }
+            }
+            if (mode == 2) SettingSwitch(stringResource(R.string.kuchusen_count_played), stringResource(R.string.kuchusen_count_played_note), Icons.Rounded.Check, SkRole.STATE_PLAYED, feed.countingPlayed) { on -> write { it.countingPlayed = on } }
+            SettingSwitch(stringResource(R.string.pref_auto_download_include_soon_title), stringResource(R.string.pref_auto_download_include_soon_summary), Icons.Rounded.Schedule, SkRole.STATE_NEW, feed.autoDLSoon) { on -> write { it.autoDLSoon = on } }
+            Algorithm(0)
+            SettingSwitch(stringResource(R.string.pref_enable_second_algorithm), stringResource(R.string.pref_enable_second_algorithm_sum), Icons.Rounded.Shuffle, SkRole.ICON_MESSAGE, feed.enabledSecondDLEQ) { on ->
+                write {
+                    if (on) {
+                        // The second one stands behind the first, which has to be there.
+                        if (it.autoDLEQs.isEmpty()) it.autoDLEQs.add(AutoDLEQ())
+                        if (it.autoDLEQs.size < 2) it.autoDLEQs.add(AutoDLEQ()) else it.autoDLEQs[1] = AutoDLEQ()
+                    } else if (it.autoDLEQs.size == 2) it.autoDLEQs.removeAt(1)
+                    it.enabledSecondDLEQ = on
+                }
+            }
+            if (feed.enabledSecondDLEQ) Algorithm(1)
+        }
+
+        if (client?.supportDownload != false || several) {
+            val fits = { f: Feed -> clientByFeed(f)?.supportDownload != false }
+            SettingChoice(stringResource(R.string.auto_delete_episode), stringResource(R.string.kuchusen_auto_delete_note), Icons.Rounded.Delete, SkRole.ICON_DELETE,
+                listOf(stringResource(R.string.global), stringResource(R.string.always), stringResource(R.string.never)), when (shownOf(fits).autoDeleteAction) { AutoDeleteAction.GLOBAL -> 0; AutoDeleteAction.ALWAYS -> 1; AutoDeleteAction.NEVER -> 2 }) { i ->
+                write(fits) { it.autoDeleteAction = when (i) { 1 -> AutoDeleteAction.ALWAYS; 2 -> AutoDeleteAction.NEVER; else -> AutoDeleteAction.GLOBAL } }
+            }
+        }
+        val again = stringResource(R.string.pref_feed_intervals); val units = INTERVAL_UNITS.map { stringResource(it) }
+        val intervals = feed.repeatIntervals.toList().ifEmpty { DEFAULT_INTERVALS }
+        SettingValue(again, intervals.joinToString(" · "), stringResource(R.string.pref_feed_intervals_sum) + "\n" + units.joinToString(" · "), Icons.Rounded.Repeat, SkRole.ICON_CALL) {
+            dialog = { NumbersDialog(again, Icons.Rounded.Repeat, intervals.mapIndexed { i, n -> AskedNumber(units.getOrElse(i) { "" }, n) }, close) { n -> write { it.repeatIntervals.clear(); it.repeatIntervals.addAll(n) } } }
+        }
+    }
+
+    @Composable
+    fun WhereFrom() {
+        if ((feed.id > 0 && !feed.isLocal) || several) {
+            val fits = { f: Feed -> !f.isLocal }
+            val label = stringResource(R.string.authentication_label); val name = stringResource(R.string.username_label); val word = stringResource(R.string.password_label)
+            val one = shownOf(fits)
+            SettingValue(label, one.username?.ifBlank { null } ?: none, stringResource(R.string.authentication_descr), Icons.Rounded.Key, SkRole.ICON_BLOCK) {
+                dialog = {
+                    TextsDialog(label, Icons.Rounded.Key, listOf(name, word), listOf(one.username ?: "", one.password ?: ""), close, secret = 1, refuse = { [n, w] -> if (n.isBlank() && w.isNotEmpty()) context.getString(R.string.kuchusen_name_needed) else null }) { [n, w] ->
+                        write(fits, after = { Updater(realm.query(Feed::class).query("id IN $0", ids).find()).start() }) { it.username = n.ifBlank { null }; it.password = w.ifEmpty { null } }
+                    }
+                }
+            }
+        }
+        if (feed.id > MAX_SYNTHETIC_ID && !several) {
+            val label = stringResource(R.string.kuchusen_address); val warning = stringResource(R.string.edit_url_confirmation_msg)
+            SettingValue(label, stringResource(R.string.kuchusen_change), feed.downloadUrl ?: "", Icons.Rounded.Link, SkRole.ICON_SHARE) {
+                dialog = {
+                    TextsDialog(label, Icons.Rounded.Link, listOf("https://…"), listOf(feed.downloadUrl ?: ""), close, note = warning, refuse = { [u] -> if (u.isBlank()) context.getString(R.string.kuchusen_address_needed) else null }) { [u] ->
+                        if (u.trim() != feed.downloadUrl) write(after = { feedById(feed.id, force = true)?.let { Updater(listOf(it)).start() } }) { it.downloadUrl = u.trim() }
+                    }
+                }
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(topBar = {
+            PageHead {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+                    RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.kuchusen_go_back)) { if (!navBack()) drawerController?.open() }
+                    Spacer(Modifier.width(10.dp))
+                    if (!several) Cover(feed.cover(), Modifier.size(48.dp))
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(if (several) stringResource(R.string.multiple_podcasts) + " (${asked.size})" else feed.title ?: stringResource(R.string.kuchusen_no_title), color = ink(SkRole.TEXT_HEADING), fontSize = SkUi.size(SkSize.HEADING_SIZE).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.feed_settings_label), color = ink(SkRole.TEXT_NOTE), fontSize = noteSize())
+                    }
+                }
+                SkDivider()
+            }
+        }) { innerPadding ->
+            Column(Modifier.padding(innerPadding).fillMaxSize().background(ink(SkRole.GROUND)).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+                if (several) {
+                    SettingNote(feeds.joinToString(" · ") { it.title ?: "" }, Modifier.padding(top = 8.dp))
+                    SettingNote(stringResource(R.string.kuchusen_several_note))
+                }
+                Section(stringResource(R.string.current_podcast), Icons.Rounded.Podcasts, SkRole.ICON_CONTACT, first = true)
+                ThePodcast()
+                Section(stringResource(R.string.playback_pref), Icons.Rounded.PlayCircle, SkRole.ICON_CALL)
+                Playing()
+                Section(stringResource(R.string.episodes_label), Icons.AutoMirrored.Rounded.FormatListBulleted, SkRole.ICON_VIEW)
+                ItsEpisodes()
+                Section(stringResource(R.string.automation), Icons.Rounded.SmartToy, SkRole.ICON_MESSAGE)
+                Automation()
+                if (!feed.isLocal || several) {
+                    Section(stringResource(R.string.kuchusen_source), Icons.Rounded.RssFeed, SkRole.ICON_SHARE)
+                    WhereFrom()
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+        dialog?.invoke()
+        FilterDragLayer(head)
+    }
+}
+
+/** What stands in [this] on one of its two sides, in words. */
+@Composable
+private fun FeedAutoDLEQFilter.words(exclude: Boolean): String {
+    val terms = (if (exclude) excludeTerms else includeTerms).map { "“$it”" }
+    if (!exclude) return terms.joinToString(", ")
+    return (terms + listOfNotNull(
+        if (hasMinDurationFilter()) stringResource(R.string.kuchusen_shorter_than) + " " + lengthWords(minDurationFilter * 1000L) else null,
+        if (hasMaxDurationFilter()) stringResource(R.string.kuchusen_longer_than) + " " + lengthWords(maxDurationFilter * 1000L) else null,
+    )).joinToString(", ")
+}
+
+/** Asks for the words an episode is taken for or left out by, and for the lengths that are left out. The other side stays as it is. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WordsDialog(title: String, filter: FeedAutoDLEQFilter, exclude: Boolean, onDismiss: () -> Unit, onOk: (FeedAutoDLEQFilter) -> Unit) {
+    val terms = remember { (if (exclude) filter.excludeTerms else filter.includeTerms).toMutableStateList() }
+    var typed by remember { mutableStateOf("") }
+    var least by remember { mutableStateOf(if (filter.hasMinDurationFilter()) (filter.minDurationFilter / 60).toString() else "") }
+    var most by remember { mutableStateOf(if (filter.hasMaxDurationFilter()) (filter.maxDurationFilter / 60).toString() else "") }
+    var played by remember { mutableStateOf(filter.markExcludedPlayed) }
+    fun add() {
+        // Quotation marks would end the word early where it is stored and asked.
+        val word = typed.replace("\"", "").replace("'", "").trim()
+        if (word.isNotEmpty() && word !in terms) terms.add(word)
+        typed = ""
+    }
+    fun seconds(text: String) = text.trim().toIntOrNull()?.takeIf { it in 1..30_000 }?.times(60) ?: -1
+    val tint = ink(if (exclude) SkRole.ICON_BLOCK else SkRole.ICON_CALL)
+    SkDialog(onDismiss, title, if (exclude) Icons.Rounded.Block else Icons.Rounded.Spellcheck, tint, buttons = {
+        SkPill(stringResource(R.string.cancel_label), onClick = onDismiss)
+        SkPill(stringResource(R.string.kuchusen_save), main = true) {
+            add()
+            val raw = terms.joinToString(" ") { "\"$it\"" }
+            onOk(if (exclude) FeedAutoDLEQFilter(filter.includeFilterRaw, raw, seconds(least), seconds(most), played) else FeedAutoDLEQFilter(raw, filter.excludeFilterRaw, filter.minDurationFilter, filter.maxDurationFilter, filter.markExcludedPlayed))
+            onDismiss()
+        }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingNote(stringResource(if (exclude) R.string.exclude_terms else R.string.include_terms))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkTextField(typed, { typed = it }, Modifier.weight(1f), singleLine = true, hint = stringResource(R.string.kuchusen_a_word))
+                Spacer(Modifier.width(8.dp))
+                RoundButton(Icons.Rounded.Add, stringResource(R.string.kuchusen_add_word), enabled = typed.isNotBlank()) { add() }
+            }
+            if (terms.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (t in terms.toList()) FilterChip(t, tint, on = true, onClick = { terms.remove(t) }, closable = true, wraps = true)
+            }
+            if (exclude) {
                 @Composable
-                fun SetVolume(selectedOption: String, onDismiss: () -> Unit) {
-                    CommonPopupCard(onDismiss = { onDismiss() }) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val custom = "Custom"
-                            var selected by remember {mutableStateOf(if (selectedOption == none) none else custom)}
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = none == selected,
-                                    onCheckedChange = {
-                                        selected = none
-                                        appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.volumeId = -1L } } }
-                                        curVolumeName = selected
-                                        onDismiss()
-                                    })
-                                Text(none)
-                                Spacer(Modifier.width(50.dp))
-                                Checkbox(checked = custom == selected, onCheckedChange = { selected = custom })
-                                Text(custom)
-                            }
-                            if (selected == custom) {
-                                Logd(TAG) { "volumes: ${allVolumes.size}" }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    val sortedVols = remember { allVolumes.sortedBy { it.name } }
-                                    for (i in sortedVols.indices) {
-                                        if (sortedVols[i].isLocal) continue
-                                        FilterChip(label = { Text(sortedVols[i].name) }, selected = false, border = BorderStroke(1.dp, borderColor),
-                                            onClick = {
-                                                val v = sortedVols[i]
-                                                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.volumeId = v.id } } }
-                                                curVolumeName = v.name
-                                                onDismiss()
-                                            })
-                                    }
-                                }
-                            }
-                        }
-                    }
+                fun Length(label: String, text: String, put: (String) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label + " (" + stringResource(R.string.time_minutes) + ")", color = ink(SkRole.DIALOG_TEXT), fontSize = labelSize(), modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(10.dp))
+                    SkTextField(text, put, Modifier.width(90.dp), singleLine = true, hint = "—", numeric = true)
                 }
-                var showDialog by remember { mutableStateOf(false) }
-                //                    var selectedOption by remember { mutableStateOf(feed.queueText ?: "None") }
-                if (showDialog) SetVolume(selectedOption = curVolumeName, onDismiss = { showDialog = false })
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.rounded_books_movies_and_music_24), "", tint = textColor, modifier = Modifier.size(24.dp))
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.pref_parent_volume), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog = true })
-                }
-                Text(text = curVolumeName + " : " + stringResource(R.string.pref_parent_volume_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-            //                    tags
-            var showTagsSettingDialog by remember { mutableStateOf(false) }
-            if (showTagsSettingDialog) TagSettingDialog(TagType.Feed, feedToSet.tags, onDismiss = { showTagsSettingDialog = false }) { tags ->
-                appIOScope.launch {
-                    realm.write { for (f in feedsToSet) { findLatest(f)?.let {
-                        it.tags.clear()
-                        it.tags.addAll(tags)
-                    } } }
-                }
-            }
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_tag), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.tags_label), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showTagsSettingDialog = true })
-                }
-                Text(text = stringResource(R.string.feed_tags_summary), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-
-            //                    associated queue
-            Column {
-                curPrefQueue = feedToSet.queueText
-                @Composable
-                fun SetAssociatedQueue(selectedOption: String, onDismiss: () -> Unit) {
-                    CommonPopupCard(onDismiss = { onDismiss() }) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val custom = "Custom"
-                            val none = "None"
-                            var selected by remember {mutableStateOf(if (selectedOption == none) none else custom)}
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = none == selected,
-                                    onCheckedChange = {
-                                        selected = none
-                                        appIOScope.launch {
-                                            realm.write { for (f in feedsToSet) { findLatest(f)?.let {
-                                                it.queue = null
-                                                it.autoDownload = false
-                                                it.autoEnqueue = false
-                                            } } }
-                                        }
-                                        curPrefQueue = selected
-                                        onDismiss()
-                                    })
-                                Text(none)
-                                Spacer(Modifier.width(50.dp))
-                                Checkbox(checked = custom == selected, onCheckedChange = { selected = custom })
-                                Text(custom)
-                            }
-                            if (selected == custom) {
-                                Logd(TAG) { "queues: ${queuesLive.size}" }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    for (i in queuesLive.indices) {
-                                        FilterChip(label = { Text(queuesLive[i].name) }, selected = false, border = BorderStroke(1.dp, borderColor),
-                                            onClick = {
-                                                val q = queuesLive[i]
-                                                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.queue = q } } }
-                                                curPrefQueue = q.name
-                                                onDismiss()
-                                            })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                var showDialog by remember { mutableStateOf(false) }
-                var selectedOption by remember { mutableStateOf(feedToSet.queueText) }
-                if (showDialog) SetAssociatedQueue(selectedOption = selectedOption, onDismiss = { showDialog = false })
-                Row(Modifier.fillMaxWidth()) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_playlist_play), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.pref_feed_associated_queue), style = CustomTextStyles.titleCustom, color = buttonColor,
-                        modifier = Modifier.clickable {
-                            selectedOption = feedToSet.queueText
-                            showDialog = true
-                        })
-                }
-                Text(text = curPrefQueue + " : " + stringResource(R.string.pref_feed_associated_queue_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-
-            // feed type
-            Column {
-                var feedType by remember { mutableStateOf(FeedType.fromName(feedToSet.type)) }
-                Logd(TAG) { "feedType: ${feedToSet.type}"}
-                var showDialog by remember { mutableStateOf(false) }
-                if (showDialog) CommonPopupCard(onDismiss = { showDialog = false }) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        for (type in FeedType.entries + listOf(null)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = type == feedType, onCheckedChange = { feedType = type })
-                                Text(text = type?.name ?: "null", style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.padding(start = 10.dp))
-                            }
-                        }
-                        Row {
-                            Button({ showDialog = false }) { Text(stringResource(R.string.cancel_label)) }
-                            Spacer(Modifier.weight(1f))
-                            Button({
-                                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.type = feedType?.name } } }
-                                showDialog = false
-                            }) { Text(stringResource(R.string.confirm_label)) }
-                        }
-                    }
-                }
-                if (feedToSet.isSynthetic()) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Icon(ImageVector.vectorResource(id = R.drawable.outline_square_dot_24), "", tint = textColor)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        Text(text = stringResource(R.string.pref_feed_type), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog = true })
-                    }
-                }
-                Text(text = (feedType?.name?:"null") + " : " + stringResource(R.string.pref_feed_type_sum), style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { showDialog = true }))
-            }
-
-            // preferred language
-            if (feedToSet.langSet.size > 1 || feedsToSet.size > 1) {
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.preferred_languages), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
-                        val name = remember { feedToSet.preferredLnaguages.joinToString(", ") }
-                        val newName = rememberTextFieldState(initialText = name)
-                        var showIcon by remember(newName.text) { mutableStateOf(newName.text != name) }
-                        TextField(state = newName, lineLimits = TextFieldLineLimits.SingleLine, label = { Text("Case sensitive. Separate with ,", style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.trackAsTextField(),
-                            trailingIcon = {
-                                if (showIcon) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.size(30.dp).clickable(onClick = {
-                                    appIOScope.launch {
-                                        realm.write {
-                                            for (f in feedsToSet) {
-                                                findLatest(f)?.let { att ->
-                                                    att.preferredLnaguages.clear()
-                                                    att.preferredLnaguages.addAll(newName.text.split(',').map { it.trim() }.filter { it.isNotEmpty() })
-                                                }
-                                            }
-                                        }
-                                        val player0 = theatres[0].mPlayerFlow.value
-                                        val episode0 = player0?.curMediaFlow?.value
-                                        if (episode0?.feedId in feedsToSet.map { it.id }) withContext(Dispatchers.Main) {
-                                            player0?.pause(false)
-                                            player0?.clearFromCache(episode0!!.id.toString())
-                                            player0?.startPlaying(episode0)
-                                        }
-                                    }
-                                    focusManager.clearFocus()
-                                    showIcon = false
-                                }))
-                        })
-                    }
-                    val langs = remember { feedToSet.langSet.joinToString(", ") }
-                    Text("Candidates: $langs", color = textColor, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.preferred_languages_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
-                }
-            }
-
-            // audio type
-            Column {
-                var showDialog by remember { mutableStateOf(false) }
-                @Composable
-                fun SetAudioType(selectedOption: String, onDismiss: () -> Unit) {
-                    CommonPopupCard(onDismiss = { onDismiss() }) {
-                        var selected by remember {mutableStateOf(selectedOption)}
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Feed.AudioType.entries.forEach { option ->
-                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(checked = option.tag == selected,
-                                        onCheckedChange = { isChecked ->
-                                            selected = option.tag
-                                            if (isChecked) Logd(TAG) { "$option is checked" }
-                                            val type = Feed.AudioType.fromTag(selected)
-                                            audioType = type.tag
-                                            appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.audioType = type.code } } }
-                                            onDismiss()
-                                        }
-                                    )
-                                    Text(option.tag)
-                                }
-                            }
-                        }
-                    }
-                }
-                if (showDialog) SetAudioType(selectedOption = audioType, onDismiss = { showDialog = false })
-                Row(Modifier.fillMaxWidth()) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.baseline_audiotrack_24), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.pref_feed_audio_type), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog = true })
-                    Spacer(modifier = Modifier.width(30.dp))
-                    Text(audioType, style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-                Text(text = stringResource(R.string.pref_feed_audio_type_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-                //                    video mode
-            if ((feedToSet.id >= MAX_NATURAL_SYNTHETIC_ID && feedToSet.hasVideoMedia) || feedsToSet.size > 1) {
-                Column {
-                    Row(Modifier.fillMaxWidth()) {
-                        var showDialog by remember { mutableStateOf(false) }
-                        val isDemuxed = remember { clientByFeed(feedToSet)?.attributes?.hasSeparateAVs == true }
-                        if (showDialog) VideoModeDialog(initMode = feedToSet.videoModePolicy, isDemuxed = isDemuxed, muxed = feedToSet.useMuxedVideo, onDismiss = { showDialog = false }) { mode, muxed ->
-                            videoModeSummaryResId = when (mode) {
-                                VideoMode.DEFAULT -> R.string.global_default
-                                VideoMode.WINDOW -> R.string.video_mode_window
-                                VideoMode.FULL_SCREEN -> R.string.video_mode_fullscreen
-                                VideoMode.AUDIO_ONLY -> R.string.video_mode_audio_only
-                            }
-                            appIOScope.launch {
-                                realm.write {
-                                    for (f in feedsToSet) {
-                                        if (f.hasVideoMedia) findLatest(f)?.let {
-                                            it.videoModePolicy = mode
-                                            it.useMuxedVideo = mode != VideoMode.AUDIO_ONLY && muxed
-                                        }
-                                    }
-                                }
-                                val media = theatres[0].mPlayerFlow.value?.curMediaFlow?.value
-                                val isPlaying = theatres[0].mPlayerFlow.value?.isPlaying
-                                if (media?.feedId in feedsToSet.map { it.id }) withContext(Dispatchers.Main) {
-                                    forcePlaybackReset = true
-                                    if (isPlaying == true) PlaybackStarter(media!!).shouldStreamThisTime(null).start()
-                                    theatres[0].mPlayerFlow.value?.playingVideoFlow?.value = mode != VideoMode.AUDIO_ONLY
-                                }
-                            }
-                        }
-                        Icon(Icons.Filled.Delete, "", tint = textColor)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        Text(text = stringResource(R.string.video_mode), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog = true })
-                        Spacer(modifier = Modifier.width(30.dp))
-                        Text(text = stringResource(videoModeSummaryResId), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                    }
-                }
-            }
-            // qualities
-            val haveMultiQ = remember(feedsToSet.size) { (feedsToSet.size > 1 && clientsHaveMultiQ()) }
-            if (extClient?.attributes?.hasMultiQualities == true || feedToSet.isSynthetic() || haveMultiQ) {
-                //                    audio quality
-                if (extClient?.attributes?.hasVideo != true || (!feedToSet.useMuxedVideo && (extClient.attributes?.hasSeparateAVs == true || feedToSet.isSynthetic())) || haveMultiQ) Column {
-                    var showDialog by remember { mutableStateOf(false) }
-                    if (showDialog) SetAVQuality(selectedOption = audioQuality, onDismiss = { showDialog = false }) { type ->
-                        audioQuality = type.tag
-                        appIOScope.launch {
-                            realm.write {
-                                for (f in feedsToSet) {
-                                    val client = clientByFeed(f)
-                                    if (client?.attributes?.hasSeparateAVs == true) findLatest(f)?.let {
-                                        if (!it.hasVideoMedia) it.hasVideoMedia = true
-                                        it.audioQuality = type.code
-                                    }
-                                }
-                            }
-                            val media = theatres[0].mPlayerFlow.value?.curMediaFlow?.value
-                            val isPlaying = theatres[0].mPlayerFlow.value?.isPlaying
-                            if (media?.feedId in feedsToSet.map { it.id }) withContext(Dispatchers.Main) {
-                                forcePlaybackReset = true
-                                if (isPlaying == true) PlaybackStarter(media!!).shouldStreamThisTime(null).start()
-                            }
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth()) {
-                        Icon(ImageVector.vectorResource(id = R.drawable.baseline_audiotrack_24), "", tint = textColor)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        Text(text = stringResource(R.string.pref_feed_audio_quality), style = CustomTextStyles.titleCustom, color = buttonColor,
-                            modifier = Modifier.clickable {
-//                                audioQuality = feed.audioQualitySetting.tag
-                                showDialog = true
-                            })
-                        Spacer(modifier = Modifier.width(30.dp))
-                        Text(audioQuality, style = MaterialTheme.typography.bodyMedium, color = textColor)
-                    }
-                    Text(text = stringResource(R.string.pref_feed_audio_quality_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-                if (extClient?.attributes?.hasVideo == true && (feedToSet.useMuxedVideo || feedToSet.videoModePolicy != VideoMode.AUDIO_ONLY || extClient.attributes?.hasSeparateAVs == false || feedToSet.isSynthetic()) || haveMultiQ) {
-                    //                    video quality
-                    Column {
-                        var showDialog by remember { mutableStateOf(false) }
-                        if (showDialog) SetAVQuality(selectedOption = videoQuality, onDismiss = { showDialog = false }) { type->
-                            videoQuality = type.tag
-                            appIOScope.launch {
-                                realm.write {
-                                    for (f in feedsToSet) {
-                                        val client = clientByFeed(f)
-                                        if (client?.attributes?.hasMultiQualities == true && f.videoModePolicy != VideoMode.AUDIO_ONLY) findLatest(f)?.videoQuality = type.code
-                                    }
-                                }
-                                val media = theatres[0].mPlayerFlow.value?.curMediaFlow?.value
-                                val isPlaying = theatres[0].mPlayerFlow.value?.isPlaying
-                                if (media?.feedId in feedsToSet.map { it.id }) withContext(Dispatchers.Main) {
-                                    forcePlaybackReset = true
-                                    if (isPlaying == true) PlaybackStarter(media!!).shouldStreamThisTime(null).start()
-                                }
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth()) {
-                            Icon(ImageVector.vectorResource(id = R.drawable.ic_videocam), "", tint = textColor)
-                            Spacer(modifier = Modifier.width(20.dp))
-                            Text(text = stringResource(R.string.pref_feed_video_quality), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog = true })
-                            Spacer(modifier = Modifier.width(30.dp))
-                            Text(videoQuality, style = MaterialTheme.typography.bodyMedium, color = textColor)
-                        }
-                        Text(text = stringResource(R.string.pref_feed_video_quality_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                    }
-                }
-            }
-
-            var autoDLEQIndex by remember { mutableIntStateOf(when {
-                feedToSet.autoEnqueue -> 0
-                feedToSet.autoDownload -> 2
-                else -> 1
-            }) }
-            //                    prefer streaming
-            var preferStreaming by remember { mutableStateOf(feedToSet.prefStreamOverDownload) }
-            if (extClient?.supportDownload != false || !preferStreaming || feedsToSet.size > 1) {
-                TitleSummarySwitch(R.string.pref_stream_over_download_title, R.string.pref_stream_over_download_sum, R.drawable.ic_stream, preferStreaming) {
-                    preferStreaming = it
-                    if (preferStreaming) {
-                        prefStreamOverDownload = true
-                        if (autoDLEQIndex == 2) autoDLEQIndex = 0
-                    }
-                    appIOScope.launch {
-                        realm.write { for (f in feedsToSet) {
-                            val client = clientByFeed(f)
-                            if (client?.supportDownload != false || !preferStreaming) findLatest(f)?.let { f ->
-                                f.prefStreamOverDownload = preferStreaming
-                                if (preferStreaming) f.autoDownload = false
-                            }
-                        } }
-                    }
-                }
-            }
-
-            //                    preferred action
-            val actions = remember { listOf("Auto") + (if (extClient?.supportDownload != false) playActions.map { it.name }  else listOf()) + streamActions.map { it.name } + listOf(ButtonTypes.TTS_NOW.name, ButtonTypes.TTS.name, ButtonTypes.WEBSITE.name) }
-            val curAction = remember(feedToSet.prefActionType) { feedToSet.prefActionType ?: "Auto" }
-            var showChooseAction by remember { mutableStateOf(false) }
-            if (showChooseAction) Popup(onDismissRequest = { showChooseAction = false }, alignment = Alignment.TopStart, offset = IntOffset(100, 100), properties = PopupProperties(focusable = true)) {
-                Card(modifier = Modifier.width(300.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-                        for (action in actions) {
-                            FilterChip(label = { Text(action) }, selected = curAction == action, border = filterChipBorder(curAction == action),
-                                onClick = {
-                                    if (action == "Auto") appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.let { it.prefActionType = null } } } }
-                                    else {
-                                        if (action in streamActions.map { it.name }) preferStreaming = true else if (action in playActions.map { it.name }) preferStreaming = false
-                                        if (preferStreaming) {
-                                            prefStreamOverDownload = true
-                                            if (autoDLEQIndex == 2) autoDLEQIndex = 0
-                                        }
-                                        appIOScope.launch {
-                                            realm.write {
-                                                for (f in feedsToSet) {
-                                                    findLatest(f)?.let {
-                                                        it.prefActionType = action
-                                                        it.prefStreamOverDownload = preferStreaming
-                                                        if (preferStreaming) it.autoDownload = false
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    showChooseAction = false
-                                })
-                        }
-                    }
-                }
-            }
-            Column {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.play_stream_svgrepo_com), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.preferred_action), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showChooseAction = true })
-                }
-                Text(text = stringResource(R.string.preferred_action_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-
-            //                    playback speed
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    val showDialog = remember { mutableStateOf(false) }
-                    if (showDialog.value) PlaybackSpeedDialog(feedsToSet, initSpeed = feedToSet.playSpeed, maxSpeed = 3f,
-                        onDismiss = { showDialog.value = false }) { newSpeed -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.playSpeed = newSpeed } } } }
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_playback_speed), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.playback_speed), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                }
-                Text(text = stringResource(R.string.pref_feed_playback_speed_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-
-            //              skip silence
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_volume_adaption), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.pref_skip_silence_title), style = CustomTextStyles.titleCustom, color = textColor)
-                }
-                var selectedIndex by remember { mutableIntStateOf(0) }
-                val options = listOf(stringResource(R.string.global), stringResource(R.string.off), stringResource(R.string.on))
-                SingleChoiceSegmentedButtonRow {
-                    options.forEachIndexed { index, label ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                            onClick = {
-                                selectedIndex = index
-                                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.let { f ->
-                                    if (selectedIndex == 0) f.skipSilence = null
-                                    else f.skipSilence = selectedIndex == 3
-                                } } } }
-                            },
-                            selected = index == selectedIndex
-                        ) { Text(label) }
-                    }
-                }
-                Text(text = stringResource(R.string.pref_skip_silence_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-            //                    auto skip
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    val showDialog = remember { mutableStateOf(false) }
-                    @Composable
-                    fun AutoSkipDialog(onDismiss: () -> Unit) {
-                        CommonPopupCard(onDismiss = onDismiss) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                var intro by remember { mutableIntStateOf((feedToSet.introSkip)) }
-                                NumberEditor(intro, label = stringResource(R.string.skip_first_hint), nz = false, instant = true, modifier = Modifier) { intro = it }
-                                var ending by remember { mutableIntStateOf((feedToSet.endingSkip)) }
-                                NumberEditor(ending, label = stringResource(R.string.skip_last_hint), nz = false, instant = true, modifier = Modifier) { ending = it }
-                                Button(onClick = {
-                                    appIOScope.launch {
-                                        realm.write { for (f in feedsToSet) { findLatest(f)?.let {
-                                            it.introSkip = intro
-                                            it.endingSkip = ending
-                                        } } }
-                                    }
-                                    onDismiss()
-                                }) { Text(stringResource(R.string.confirm_label)) }
-                            }
-                        }
-                    }
-                    if (showDialog.value) AutoSkipDialog(onDismiss = { showDialog.value = false })
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_skip_24dp), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.pref_feed_skip), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                }
-                Text(text = stringResource(R.string.pref_feed_skip_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-            //                    volume adaption
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    val showDialog = remember { mutableStateOf(false) }
-                    @Composable
-                    fun VolumeAdaptionDialog(onDismiss: () -> Unit) {
-                        CommonPopupCard(onDismiss = { onDismiss() }) {
-                            val [selectedOption, onOptionSelected] = remember { mutableStateOf(feedToSet.volumeAdaptionSetting ) }
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                VolumeAdaptionSetting.entries.forEach { item ->
-                                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(checked = (item == selectedOption),
-                                            onCheckedChange = {
-                                                Logd(TAG) { "row clicked: $item $selectedOption" }
-                                                if (item != selectedOption) {
-                                                    onOptionSelected(item)
-                                                    appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.volumeAdaptionSetting = item } } }
-                                                    onDismiss()
-                                                }
-                                            }
-                                        )
-                                        Text(text = stringResource(item.resId), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (showDialog.value) VolumeAdaptionDialog(onDismiss = { showDialog.value = false })
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_volume_adaption), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.volume_adaptation), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                }
-                Text(text = stringResource(R.string.volume_adaptation_summary), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-            // transcript start pos
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.caption_start), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.5f))
-                    var showIcon by remember { mutableStateOf(false) }
-                    val startStrings = remember { durationStringAdapt(feedToSet.transcriptStartPos).split(":") }
-                    var minutes by remember { mutableIntStateOf(if (startStrings.size > 1) startStrings[1].toIntOrNull() ?: 0 else 0) }
-                    var seconds by remember { mutableIntStateOf(if (startStrings.isNotEmpty()) startStrings[0].toIntOrNull() ?: 0 else 0) }
-                    NumberEditor(minutes, stringResource(R.string.minute), nz = true, instant = true, modifier = Modifier.weight(0.4f)) {
-                        minutes = it
-                        showIcon = true
-                    }
-                    NumberEditor(seconds, stringResource(R.string.second), nz = true, instant = true, modifier = Modifier.weight(0.4f)) {
-                        seconds = it
-                        showIcon = true
-                    }
-                    if (showIcon) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.padding(start = 10.dp).size(30.dp).clickable {
-                        appIOScope.launch {
-                            val startms = (minutes * 60 + seconds) * 1000
-                            realm.write { for (f in feedsToSet) findLatest(f)?.let { it.transcriptStartPos = startms } }
-                        }
-                        showIcon = false
-                    })
-                }
-                Text(stringResource(R.string.transcript_start_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
-            }
-
-            HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-            //                    max episodes
-            if (feedToSet.id > MAX_SYNTHETIC_ID || feedsToSet.size > 1) {
-                var episodesLimit by remember { mutableIntStateOf(feedToSet.limitEpisodesCount) }
-                Column {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Refresh, "", tint = textColor)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        Text(text = stringResource(R.string.limit_episodes_to), style = CustomTextStyles.titleCustom, color = textColor)
-                        Spacer(modifier = Modifier.weight(1f))
-                        NumberEditor(feedToSet.limitEpisodesCount, label = "0 = unlimited", nz = false, modifier = Modifier.width(150.dp)) {
-                            episodesLimit = it
-                            appIOScope.launch { realm.write { for (f in feedsToSet) if (f.id > MAX_SYNTHETIC_ID) findLatest(f)?.limitEpisodesCount = it } }
-                        }
-                    }
-                    Text(text = stringResource(R.string.limit_episodes_to_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-                if (episodesLimit > 0) {
-                    var trimOrder by remember { mutableStateOf(feedToSet.sortForTrim) }
-                    val ad = remember(trimOrder) { (trimOrder.code % 2).let { if (it == 0) "Desc" else "Asc" } }
-                    Text(text = "${stringResource(R.string.trim_episodes_by)}: ${stringResource(trimOrder.res)} $ad", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = (trimOrder != EpisodeSortOrder.DATE_DESC), onCheckedChange = { checked->
-                            trimOrder = if (checked) feedToSet.episodeSortOrder else EpisodeSortOrder.DATE_DESC
-                            appIOScope.launch { realm.write { for (f in feedsToSet) findLatest(f)?.let { it.sortForTrim = trimOrder } } }
-                        })
-                        Text(text = stringResource(R.string.Use_current_order), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
-            }
-
-            var useEpisodeImage by remember { mutableStateOf(feedToSet.useEpisodeImage) }
-            var useWideLayout by remember { mutableStateOf(feedToSet.useWideLayout) }
-            TitleSummarySwitch(R.string.use_episode_image, R.string.use_episode_image_summary, R.drawable.outline_broken_image_24, useEpisodeImage) {
-                useEpisodeImage = it
-                appIOScope.launch {
-                    realm.write {
-                        for (f in feedsToSet) {
-                            val f_ = findLatest(f)
-                            f_?.useEpisodeImage = it
-                            if (!it) {
-                                useWideLayout = false
-                                f_?.useWideLayout = false
-                            }
-                        }
-                    }
-                }
-            }
-            if (useEpisodeImage) {
-                TitleSummarySwitch(R.string.use_wide_layout, R.string.use_wide_layout_summary, R.drawable.rounded_responsive_layout_24, useWideLayout) {
-                    useWideLayout = it
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.useWideLayout = it } } }
-                }
-            }
-
-            // sorting
-            var showSortDialog by remember { mutableStateOf(false) }
-            if (showSortDialog) {
-                EpisodeSortDialog(initOrder = feedToSet.episodeSortOrder, onDismiss = { showSortDialog = false }) { order ->
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.let { f -> f.episodeSortOrder = order ?: EpisodeSortOrder.DATE_DESC } } } }
-                }
-            }
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.arrows_sort), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.sort), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showSortDialog = true })
-                }
-                Text(text = stringResource(R.string.sort_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-            // filtering
-            var showFilterDialog by remember {  mutableStateOf(false) }
-            if (showFilterDialog) {
-                EpisodesFilterDialog(filter_ = feedToSet.episodeFilter, onDismiss = { showFilterDialog = false }) { filter ->
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.let { f -> f.episodeFilter = filter } } } }
-                }
-            }
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    Icon(ImageVector.vectorResource(id = R.drawable.ic_filter), "", tint = textColor)
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Text(text = stringResource(R.string.filter), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showFilterDialog = true })
-                }
-                Text(text = stringResource(R.string.filter_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-
-            HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-            // automation
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(ImageVector.vectorResource(id = R.drawable.outline_automation_24), "", tint = textColor)
-                Spacer(modifier = Modifier.width(20.dp))
-                Text(text = stringResource(R.string.automation), style = CustomTextStyles.titleCustom, color = textColor)
-            }
-
-            //                    refresh
-            if ((feedToSet.inNormalVolume && feedToSet.id > MAX_SYNTHETIC_ID) || feedToSet.liveSearchString.isNotBlank() || feedsToSet.size > 1) {
-                var autoUpdate by remember { mutableStateOf(feedToSet.keepUpdated) }
-                TitleSummarySwitch(R.string.keep_updated, R.string.keep_updated_summary, R.drawable.ic_refresh, autoUpdate) {
-                    autoUpdate = it
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { if (f.id > MAX_SYNTHETIC_ID || f.liveSearchString.isNotBlank()) findLatest(f)?.keepUpdated = autoUpdate } } }
-                }
-                var acceptTiny by remember { mutableStateOf(feedToSet.acceptTinyEpisodes) }
-                TitleSummarySwitch(R.string.accept_tiny_episodes, R.string.accept_tiny_episodes_sum, R.drawable.ic_refresh, acceptTiny) {
-                    acceptTiny = it
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { if (f.id > MAX_SYNTHETIC_ID || f.liveSearchString.isNotBlank()) findLatest(f)?.acceptTinyEpisodes = acceptTiny } } }
-                }
-            }
-
-            SingleChoiceSegmentedButtonRow {
-                val dleqOptions = listOf(stringResource(R.string.enqueue), stringResource(R.string.off), stringResource(R.string.download))
-                dleqOptions.forEachIndexed { index, label ->
-                    val isOptionEnabled = when (index) {
-                        0 -> (feedToSet.inNormalVolume && curPrefQueue != "None") || feedsToSet.size > 1
-                        2 -> ((feedToSet.inNormalVolume && extClient?.supportDownload != false) || feedsToSet.size > 1) && appPrefs.enableAutoDl && !preferStreaming
-                        else -> true
-                    }
-                    SegmentedButton(shape = SegmentedButtonDefaults.itemShape(index = index, count = dleqOptions.size), enabled = isOptionEnabled,  selected = index == autoDLEQIndex,
-                        onClick = {
-                            autoDLEQIndex = index
-                            appIOScope.launch {
-                                realm.write {
-                                    for (f in feedsToSet) { findLatest(f)?.let { f ->
-                                        f.autoEnqueue = autoDLEQIndex == 0
-                                        f.autoDownload = false
-                                        if (autoDLEQIndex == 2 && clientByFeed(f)?.supportDownload != false) f.autoDownload = true
-                                        if (f.autoDLEQs.isEmpty()) f.autoDLEQs.add(AutoDLEQ())
-                                        else f.autoDLEQs[0] = AutoDLEQ()
-                                    } }
-                                }
-                            }
-                        }
-                    ) { Text(label, maxLines = 1) }
-                }
-            }
-
-            if (autoDLEQIndex == 1 && (feedToSet.inNormalVolume || feedsToSet.size > 1)) {
-                Text(text = stringResource(R.string.auto_enqueue_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                if (curPrefQueue == "None") Text(text = stringResource(R.string.auto_enqueue_sum1), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                Text(text = stringResource(R.string.auto_download_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                if (!appPrefs.enableAutoDl) Text(text = stringResource(R.string.auto_download_disabled_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-            }
-
-            if (autoDLEQIndex in listOf(0, 2)) {
-                var newValue by remember { mutableIntStateOf((feedToSet.autoDLMaxEpisodes)) }
-                @Composable
-                fun SetAutoDLEQCacheDialog(onDismiss: () -> Unit) {
-                    var tmpVal by remember { mutableIntStateOf((feedToSet.autoDLMaxEpisodes)) }
-                    CommonPopupCard(onDismiss = onDismiss) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NumberEditor(tmpVal, label = stringResource(R.string.max_episodes_cache), nz = false, instant = true, modifier = Modifier) { tmpVal = it }
-                            //                    counting played
-                            var countingPlayed by remember { mutableStateOf(feedToSet.countingPlayed) }
-                            if (autoDLEQIndex == 2) Column {
-                                HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
-                                Row(Modifier.fillMaxWidth()) {
-                                    Checkbox(checked = countingPlayed, modifier = Modifier.height(24.dp), onCheckedChange = { countingPlayed = it })
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(text = stringResource(R.string.pref_auto_download_counting_played_title), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                                }
-                                Text(text = stringResource(R.string.pref_auto_download_counting_played_summary), style = MaterialTheme.typography.labelSmall, color = textColor)
-                                HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
-                            }
-                            Button(onClick = {
-                                if (tmpVal > 0) {
-                                    appIOScope.launch {
-                                        realm.write { for (f in feedsToSet) { findLatest(f)?.let {
-                                            it.autoDLMaxEpisodes = tmpVal
-                                            if (autoDLEQIndex == 2) it.countingPlayed = countingPlayed
-                                        } } }
-                                    }
-                                    newValue = tmpVal
-                                    onDismiss()
-                                }
-                            }) { Text(stringResource(R.string.confirm_label)) }
-                        }
-                    }
-                }
-                //                    episode cache
-                Column(modifier = Modifier.padding(start = 20.dp)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        val showDialog = remember { mutableStateOf(false) }
-                        if (showDialog.value) SetAutoDLEQCacheDialog(onDismiss = { showDialog.value = false })
-                        Text(text = stringResource(R.string.pref_episode_cache_title), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                        Spacer(modifier = Modifier.width(30.dp))
-                        Text(newValue.toString(), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                    }
-                    Text(text = stringResource(R.string.pref_episode_cache_summary), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-
-                //                    include Soon
-                Column(modifier = Modifier.padding(start = 20.dp)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(text = stringResource(R.string.pref_auto_download_include_soon_title), style = CustomTextStyles.titleCustom, color = textColor)
-                        Spacer(modifier = Modifier.weight(1f))
-                        var checked by remember { mutableStateOf(feedToSet.autoDLSoon) }
-                        Switch(checked = checked, modifier = Modifier.height(24.dp),
-                            onCheckedChange = {
-                                checked = it
-                                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLSoon = checked } } }
-                            }
-                        )
-                    }
-                    Text(text = stringResource(R.string.pref_auto_download_include_soon_summary), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-
-                @Composable
-                fun ConfigAutoDLEQ(index: Int) {
-                    Text(text = stringResource(R.string.algorithm) + " ${index+1}: ", style = CustomTextStyles.titleCustom, color = textColor, modifier = Modifier.padding(start = 20.dp))
-                    if (feedsToSet.isNotEmpty() && feedToSet.autoDLEQs.isEmpty()) feedToSet = feedById(feedsToSet[0].id, force = true) ?: (Feed().apply { autoDLEQs.add(AutoDLEQ()) } )
-                    val autoDLEQ = remember(feedToSet.autoDLEQs.size, index) { if (feedToSet.autoDLEQs.isEmpty()) AutoDLEQ() else feedToSet.autoDLEQs[index] }
-                    val [selectedPolicy, onPolicySelected] = remember(autoDLEQ) { mutableStateOf(autoDLEQ.autoDLPolicy) }
-                    var episodesSortOrder by remember(autoDLEQ) { mutableStateOf(autoDLEQ.episodesSortOrderADL) }
-                    var episodeFilter by remember(autoDLEQ) { mutableStateOf(autoDLEQ.episodeFilterADL) }
-                    @Composable
-                    fun AutoDLEQPolicyDialog(onDismiss: () -> Unit) {
-                        AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { onDismiss() },
-                            title = { Text(stringResource(R.string.feed_automation_policy), style = CustomTextStyles.titleCustom) },
-                            text = {
-                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    AutoDLEQPolicy.entries.forEach { policy ->
-                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(checked = (policy == selectedPolicy), onCheckedChange = { onPolicySelected(policy) })
-                                            Text(text = stringResource(policy.resId), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
-                                        }
-                                        if (selectedPolicy == AutoDLEQPolicy.ONLY_NEW && policy == selectedPolicy)
-                                            Row(Modifier.fillMaxWidth().padding(start = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                var replaceChecked by remember { mutableStateOf(selectedPolicy.replace) }
-                                                Checkbox(checked = replaceChecked, onCheckedChange = {
-                                                    replaceChecked = it
-                                                    selectedPolicy.replace = it
-                                                    policy.replace = it
-                                                })
-                                                Text(text = stringResource(R.string.replace), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
-                                            }
-                                    }
-//                                    if (selectedPolicy == AutoDLEQPolicy.FILTER_SORT) Text(stringResource(R.string.current_filter_sort_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
-                                }
-                            },
-                            confirmButton = {
-                                TextButton(onClick = {
-                                    Logd(TAG) { "autoDLPolicy: ${selectedPolicy.name} ${selectedPolicy.replace}" }
-                                    appIOScope.launch {
-                                        realm.write { for (f in feedsToSet) { findLatest(f)?.let {
-                                            Logd(TAG) { "feed episodeFilter: ${it.episodeFilter} episodeSortOrder: ${it.episodeSortOrder}" }
-                                            it.autoDLEQs[index].autoDLPolicy = selectedPolicy
-                                            if (selectedPolicy == AutoDLEQPolicy.FILTER_SORT) {
-                                                it.autoDLEQs[index].episodeFilterADL = it.episodeFilter
-                                                it.autoDLEQs[index].episodesSortOrderADL = it.episodeSortOrder
-                                                episodesSortOrder = it.episodeSortOrder
-                                                episodeFilter = it.episodeFilter
-                                            }
-                                        } } }
-                                    }
-                                    onDismiss()
-                                }) { Text(stringResource(R.string.confirm_label)) }
-                            },
-                            dismissButton = { TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel_label)) } }
-                        )
-                    }
-                    //                    automation policy
-                    Column(modifier = Modifier.padding(start = 20.dp, bottom = 5.dp)) {
-                        Row(Modifier.fillMaxWidth()) {
-                            val showDialog = remember { mutableStateOf(false) }
-                            if (showDialog.value) AutoDLEQPolicyDialog(onDismiss = { showDialog.value = false })
-                            Text(text = stringResource(R.string.feed_automation_policy) + ":", style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                            Text(stringResource(selectedPolicy.resId), modifier = Modifier.padding(start = 20.dp))
-                        }
-                    }
-                    if (selectedPolicy != AutoDLEQPolicy.FILTER_SORT) {
-                        @Composable
-                        fun AutoDownloadFilterDialog(filter: FeedAutoDLEQFilter, inexcl: ADLIncExc, onDismiss: () -> Unit, onConfirmed: (FeedAutoDLEQFilter) -> Unit) {
-                            fun toFilterString(words: List<String>): String {
-                                val result = StringBuilder()
-                                for (word in words) result.append("\"").append(word).append("\" ")
-                                return result.toString()
-                            }
-                            Dialog(properties = DialogProperties(usePlatformDefaultWidth = false), onDismissRequest = onDismiss) {
-                                Surface(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-                                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(stringResource(R.string.episode_filters_label), fontSize = MaterialTheme.typography.headlineSmall.fontSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
-                                        val termList = remember { if (inexcl == ADLIncExc.EXCLUDE) filter.excludeTerms.toMutableStateList() else filter.includeTerms.toMutableStateList() }
-                                        var filterMinDuration by remember { mutableStateOf(filter.hasMinDurationFilter()) }
-                                        var filterMaxDuration by remember { mutableStateOf(filter.hasMaxDurationFilter()) }
-                                        var markPlayedChecked by remember { mutableStateOf(filter.markExcludedPlayed) }
-                                        fun isFilterEnabled(): Boolean = termList.isNotEmpty() || filterMinDuration || filterMaxDuration || markPlayedChecked
-                                        var filtermodifier by remember { mutableStateOf(isFilterEnabled()) }
-                                        val textRes = remember { if (inexcl == ADLIncExc.EXCLUDE) R.string.exclude_terms else R.string.include_terms }
-                                        Row {
-                                            Checkbox(checked = filtermodifier, onCheckedChange = { isChecked ->
-                                                filtermodifier = isChecked
-                                                if (!filtermodifier) {
-                                                    termList.clear()
-                                                    filterMinDuration = false
-                                                    filterMaxDuration = false
-                                                    markPlayedChecked = false
-                                                }
-                                            })
-                                            Text(text = stringResource(textRes), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                        }
-                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            termList.forEach {
-                                                FilterChip(onClick = {  }, label = { Text(it) }, selected = false,
-                                                    trailingIcon = { Icon(imageVector = Icons.Filled.Close, contentDescription = "Close icon", modifier = Modifier.size(FilterChipDefaults.IconSize).clickable { termList.remove(it) }) })
-                                            }
-                                        }
-                                        val text = rememberTextFieldState(initialText = "")
-                                        fun setText() {
-                                            if (text.text.isNotBlank()) {
-                                                val newWord = text.text.toString().replace("\"", "").trim { it <= ' ' }
-                                                if (newWord.isNotBlank() && newWord !in termList) {
-                                                    termList.add(newWord)
-                                                    text.edit { replace(0, length, "")}
-                                                }
-                                                filtermodifier = isFilterEnabled()
-                                            }
-                                        }
-                                        TextField(state = text, placeholder = { Text(stringResource(R.string.add_term_hint)) }, keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
-                                            onKeyboardAction = { setText() },
-                                            trailingIcon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "Add term", modifier = Modifier.size(30.dp).clickable {
-                                                setText(); focusManager.clearFocus()
-                                            }) },
-                                            textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = MaterialTheme.typography.bodyMedium.fontSize, fontWeight = FontWeight.Bold), modifier = Modifier.fillMaxWidth().trackAsTextField()
-                                        )
-                                        HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
-                                        var filterMinDurationMinutes by remember { mutableIntStateOf((filter.minDurationFilter / 60)) }
-                                        var filterMaxDurationMinutes by remember { mutableIntStateOf((filter.maxDurationFilter / 60)) }
-                                        if (inexcl == ADLIncExc.EXCLUDE) {
-                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                                Checkbox(checked = filterMinDuration, onCheckedChange = { isChecked ->
-                                                    filterMinDuration = isChecked
-                                                    filtermodifier = isFilterEnabled()
-                                                })
-                                                Text(text = stringResource(R.string.exclude_shorter_than), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                                if (filterMinDuration) {
-                                                    NumberEditor(filterMinDurationMinutes, stringResource(R.string.time_minutes), nz = true, instant = true, modifier = Modifier.width(50.dp).height(30.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)) {
-                                                        filterMinDurationMinutes = it
-                                                    }
-                                                }
-                                            }
-                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                                Checkbox(checked = filterMaxDuration, onCheckedChange = { isChecked ->
-                                                    filtermodifier = isFilterEnabled()
-                                                    filterMaxDuration = isChecked
-                                                })
-                                                Text(text = stringResource(R.string.exclude_longer_than), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                                if (filterMaxDuration) {
-                                                    NumberEditor(filterMaxDurationMinutes, stringResource(R.string.time_minutes), nz = true, instant = true, modifier = Modifier.width(50.dp).height(30.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)) {
-                                                        filterMaxDurationMinutes = it
-                                                    }
-                                                }
-                                            }
-                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                                Checkbox(checked = markPlayedChecked, onCheckedChange = { isChecked ->
-                                                    filtermodifier = isFilterEnabled()
-                                                    markPlayedChecked = isChecked
-                                                })
-                                                Text(text = stringResource(R.string.mark_excluded_episodes_played), style = MaterialTheme.typography.bodyMedium)
-                                            }
-                                        }
-                                        Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp)) {
-                                            Button(onClick = {
-                                                if (inexcl == ADLIncExc.EXCLUDE) {
-                                                    if (filtermodifier) {
-                                                        val minDuration = if (filterMinDuration) filterMinDurationMinutes * 60 else -1
-                                                        val maxDuration = if (filterMaxDuration) filterMaxDurationMinutes * 60 else -1
-                                                        val excludeFilter = toFilterString(termList)
-                                                        onConfirmed(FeedAutoDLEQFilter(filter.includeFilterRaw, excludeFilter, minDuration, maxDuration, markPlayedChecked))
-                                                    } else onConfirmed(FeedAutoDLEQFilter())
-                                                } else {
-                                                    if (filtermodifier) {
-                                                        val includeFilter = toFilterString(termList)
-                                                        onConfirmed(FeedAutoDLEQFilter(includeFilter, filter.excludeFilterRaw, filter.minDurationFilter, filter.maxDurationFilter, filter.markExcludedPlayed))
-                                                    } else onConfirmed(FeedAutoDLEQFilter())
-                                                }
-                                                onDismiss()
-                                            }) { Text(stringResource(R.string.confirm_label)) }
-                                            Spacer(Modifier.weight(1f))
-                                            Button(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel_label)) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        //                    inclusive filter
-                        Column(modifier = Modifier.padding(start = 20.dp)) {
-                            Row(Modifier.fillMaxWidth()) {
-                                val showDialog = remember { mutableStateOf(false) }
-                                if (showDialog.value) AutoDownloadFilterDialog(autoDLEQ.autoDownloadFilter!!, ADLIncExc.INCLUDE, onDismiss = { showDialog.value = false }) { filter -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLEQs[index]?.autoDownloadFilter = filter } } } }
-                                Text(text = stringResource(R.string.episode_inclusive_filters_label), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                            }
-                            Text(text = stringResource(R.string.episode_filters_description), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                        }
-                        //                    exclusive filter
-                        Column(modifier = Modifier.padding(start = 20.dp)) {
-                            Row(Modifier.fillMaxWidth()) {
-                                val showDialog = remember { mutableStateOf(false) }
-                                if (showDialog.value) AutoDownloadFilterDialog(autoDLEQ.autoDownloadFilter!!, ADLIncExc.EXCLUDE, onDismiss = { showDialog.value = false }) { filter -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLEQs[index]?.autoDownloadFilter = filter } } } }
-                                Text(text = stringResource(R.string.episode_exclusive_filters_label), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                            }
-                            Text(text = stringResource(R.string.episode_filters_description), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                        }
-                    } else {
-                        Column(modifier = Modifier.padding(start = 20.dp, bottom = 5.dp)) {
-                            Text("Sorted by: " + stringResource(episodesSortOrder.res), modifier = Modifier.padding(start = 10.dp))
-                            Text("Filtered by: ", modifier = Modifier.padding(start = 10.dp))
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(start = 20.dp)) {
-                                episodeFilter.propertySet.forEach { FilterChip(onClick = { }, label = { Text(it) }, selected = false) }
-                            }
-                        }
-                    }
-                }
-
-                if (feedToSet.autoDLEQs.isNotEmpty() || feedsToSet.size > 1) ConfigAutoDLEQ(0)
-
-                HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-                //                    second algorithm
-                var enabledSecond by remember { mutableStateOf(feedToSet.enabledSecondDLEQ) }
-                Column(modifier = Modifier.padding(start = 20.dp)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(text = stringResource(R.string.pref_enable_second_algorithm), style = CustomTextStyles.titleCustom, color = textColor)
-                        Spacer(modifier = Modifier.weight(1f))
-                        Switch(checked = enabledSecond, modifier = Modifier.height(24.dp),
-                            onCheckedChange = { checked->
-                                appIOScope.launch {
-                                    realm.write { for (f in feedsToSet) {
-                                        findLatest(f)?.let { f->
-                                            if (checked) {
-                                                if (f.autoDLEQs.size < 2) f.autoDLEQs.add(AutoDLEQ())
-                                                else f.autoDLEQs[1] = AutoDLEQ()
-                                            } else if (f.autoDLEQs.size == 2) f.autoDLEQs.removeAt(1)
-                                            f.enabledSecondDLEQ = checked
-                                        }
-                                    } }
-                                    enabledSecond = checked
-                                }
-                            }
-                        )
-                    }
-                    Text(text = stringResource(R.string.pref_enable_second_algorithm_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-
-                if (enabledSecond && (feedToSet.autoDLEQs.size > 1 || feedsToSet.size > 1)) ConfigAutoDLEQ(1)
-            }
-
-            //                    auto delete
-            if (extClient?.supportDownload != false || feedsToSet.size > 1) {
-                Column {
-                    Row(Modifier.fillMaxWidth()) {
-                        val showDialog = remember { mutableStateOf(false) }
-                        @Composable
-                        fun AutoDeleteDialog(onDismiss: () -> Unit) {
-                            CommonPopupCard(onDismiss = { onDismiss() }) {
-                                val [selectedOption, onOptionSelected] = remember { mutableStateOf(autoDeletePolicy) }
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FeedAutoDeleteOptions.forEach { text ->
-                                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(checked = (text == selectedOption),
-                                                onCheckedChange = {
-                                                    Logd(TAG) { "row clicked: $text $selectedOption" }
-                                                    if (text != selectedOption) {
-                                                        onOptionSelected(text)
-                                                        val action_ = when (text) {
-                                                            AutoDeleteAction.GLOBAL.tag -> AutoDeleteAction.GLOBAL
-                                                            AutoDeleteAction.ALWAYS.tag -> AutoDeleteAction.ALWAYS
-                                                            AutoDeleteAction.NEVER.tag -> AutoDeleteAction.NEVER
-                                                            else -> AutoDeleteAction.GLOBAL
-                                                        }
-                                                        appIOScope.launch { realm.write { for (f in feedsToSet) {
-                                                            val client = clientByFeed(f)
-                                                            if (client?.supportDownload != false) findLatest(f)?.autoDeleteAction = action_
-                                                        } } }
-                                                        onDismiss()
-                                                    }
-                                                }
-                                            )
-                                            Text(text = text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (showDialog.value) AutoDeleteDialog(onDismiss = { showDialog.value = false })
-                        Icon(Icons.Filled.Delete, "", tint = textColor)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        Text(text = stringResource(R.string.auto_delete_episode), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                    }
-                    Text(text = stringResource(R.string.auto_delete_sum) + ": " + stringResource(autoDeleteSummaryResId), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-            }
-
-            HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-            //                    repeat intervals
-            Row(Modifier.fillMaxWidth()) {
-                val showDialog = remember { mutableStateOf(false) }
-                @Composable
-                fun RepeatIntervalsDialog(onDismiss: () -> Unit) {
-                    CommonPopupCard(onDismiss = onDismiss) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            var intervals = remember { feedToSet.repeatIntervals.toMutableList() }
-                            if (intervals.isEmpty()) intervals = DEFAULT_INTERVALS.toMutableList()
-                            val units = INTERVAL_UNITS.map { stringResource(it) }
-                            for (i in intervals.indices) {
-                                NumberEditor(intervals[i], label = "in " + units[i], nz = false, instant = true, modifier = Modifier) { intervals[i] = it }
-                            }
-                            Button(onClick = {
-                                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.repeatIntervals = intervals.toRealmList() } } }
-                                onDismiss()
-                            }) { Text(stringResource(R.string.confirm_label)) }
-                        }
-                    }
-                }
-                if (showDialog.value) RepeatIntervalsDialog(onDismiss = { showDialog.value = false })
-                Icon(ImageVector.vectorResource(id = R.drawable.outline_repeat_24), "", tint = textColor)
-                Spacer(modifier = Modifier.width(20.dp))
-                Text(text = stringResource(R.string.pref_feed_intervals), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-            }
-            Text(text = stringResource(R.string.pref_feed_intervals_sum), style = MaterialTheme.typography.bodyMedium, color = textColor)
-
-            //                    authentication
-            if ((feedToSet.id > 0 && !feedToSet.isLocal) || feedsToSet.size > 1) {
-                Column {
-                    Row(Modifier.fillMaxWidth()) {
-                        val showDialog = remember { mutableStateOf(false) }
-                        @Composable
-                        fun AuthenticationDialog(onDismiss: () -> Unit) {
-                            CommonPopupCard(onDismiss = onDismiss) {
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    val oldName = feedToSet.username?:""
-                                    val newName = rememberTextFieldState(initialText = oldName)
-                                    TextField(state = newName, label = { Text("Username") }, modifier = Modifier.trackAsTextField())
-                                    val oldPW = feedToSet.password?:""
-                                    val newPW = rememberTextFieldState(initialText = oldPW)
-                                    TextField(state = newPW, label = { Text("Password") }, modifier = Modifier.trackAsTextField())
-                                    Button(onClick = {
-                                        if (newName.text.isNotEmpty() && oldName != newName.text) {
-                                            appIOScope.launch {
-                                                realm.write { for (f in feedsToSet) { if (!f.isLocal) findLatest(f)?.let {
-                                                    it.username = newName.text.toString()
-                                                    it.password = newPW.text.toString()
-                                                } } }
-                                                Updater(feedsToSet).start()
-                                            }
-                                            onDismiss()
-                                        }
-                                    }) { Text(stringResource(R.string.confirm_label)) }
-                                }
-                            }
-                        }
-                        if (showDialog.value) AuthenticationDialog(onDismiss = { showDialog.value = false })
-                        Icon(ImageVector.vectorResource(id = R.drawable.ic_key), "", tint = textColor)
-                        Spacer(modifier = Modifier.width(20.dp))
-                        Text(text = stringResource(R.string.authentication_label), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
-                    }
-                    Text(text = stringResource(R.string.authentication_descr), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                }
-            }
-            // edit feed url
-            if (feedToSet.id > MAX_SYNTHETIC_ID) {
-                Column {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "Podcast URL", style = CustomTextStyles.titleCustom)
-                        Spacer(Modifier.weight(1f))
-                        @Composable
-                        fun EditUrlSettingsDialog(onDismiss: () -> Unit) {
-                            val url = rememberTextFieldState(initialText = feedToSet.downloadUrl ?: "")
-                            AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = onDismiss, title = { Text(stringResource(R.string.edit_url_menu)) },
-                                text = {
-                                    Column {
-                                        Text(stringResource(R.string.edit_url_confirmation_msg))
-                                        TextField(state = url, modifier = Modifier.fillMaxWidth().trackAsTextField())
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        appIOScope.launch {
-                                            feedToSet = upsert(feedToSet) { it.downloadUrl = url.text.toString() }
-                                            Updater(listOf(feedToSet)).start()
-                                        }
-                                        onDismiss()
-                                    }) { Text("OK") }
-                                },
-                                dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_label)) } }
-                            )
-                        }
-
-                        var showDialog by remember { mutableStateOf(false) }
-                        if (showDialog) EditUrlSettingsDialog { showDialog = false }
-                        IconButton(onClick = { showDialog = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit url") }
-                    }
-                    Text(text = feedToSet.downloadUrl ?: "", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 15.dp))
-                }
+                SkDivider()
+                Length(stringResource(R.string.exclude_shorter_than), least) { least = it }
+                Length(stringResource(R.string.exclude_longer_than), most) { most = it }
+                SettingSwitch(stringResource(R.string.kuchusen_mark_left_out), null, Icons.Rounded.Check, SkRole.STATE_PLAYED, played) { played = it }
             }
         }
     }

@@ -1,17 +1,21 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.ui.sk.SkWhite
+import ac.mdiq.podcini.ui.sk.SkBlack
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.upsert
-import ac.mdiq.podcini.storage.model.AppPrefs
-import ac.mdiq.podcini.utils.Logd
+import ac.mdiq.podcini.ui.sk.SkFont
+import ac.mdiq.podcini.ui.sk.SkFonts
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkSize
+import ac.mdiq.podcini.ui.sk.SkTheme
+import ac.mdiq.podcini.ui.sk.SkToastHost
+import ac.mdiq.podcini.ui.sk.SkUi
 import android.app.Activity
-import android.content.res.Configuration
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -26,10 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -53,7 +53,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -63,16 +62,11 @@ import androidx.compose.ui.text.font.FontWeight
 //import androidx.compose.ui.tooling.preview.Preview
 //import androidx.compose.ui.tooling.preview.Wallpapers
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-
-private const val TAG = "AppTheme"
 
 val CustomTypography = Typography(
     displayLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 30.sp),
@@ -81,21 +75,21 @@ val CustomTypography = Typography(
 )
 
 object CustomTextStyles {
-    // Reactive: picks up the fork's chosen font family / scale / weight live. Reading the KuchusenUi
-    // state inside this getter makes every call site that uses it during composition recompose on change.
+    // Reads the roles, so that every call site follows the UI page at once.
     val titleCustom: TextStyle
         get() = TextStyle(
-            fontSize = 18.sp * KuchusenUi.fontScale,
-            fontWeight = if (KuchusenUi.fontWeight > 0) FontWeight(KuchusenUi.fontWeight) else FontWeight.Medium,
-            fontFamily = KuchusenUi.fontFamily)
+            color = SkUi.color(SkRole.TEXT_HEADING),
+            fontSize = 18.sp * (SkUi.size(SkSize.TEXT_SCALE) / 100f),
+            fontWeight = FontWeight(SkUi.size(SkSize.HEADING_WEIGHT)),
+            fontFamily = SkUi.fontRevision.let { SkFonts.family(getAppContext(), SkUi.font(SkFont.HEADING)) })
 }
 
-// App-wide accent border colour & thickness, driven by the 白い熊 空中線 UI page.
+/** The frame of a pill, a field or a card upstream draws itself. */
 val borderColor: Color
-    get() = KuchusenUi.borderColor
+    get() = SkUi.color(SkRole.PILL_FRAME)
 
 val borderWidthDp: Dp
-    get() = KuchusenUi.borderWidth.dp
+    get() = SkUi.dp(SkSize.CARD_FRAME)
 
 val textColor: Color
     @Composable
@@ -113,19 +107,6 @@ val Shapes = Shapes(
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(28.dp)
-)
-
-private val LightColors = lightColorScheme().copy(
-    tertiary = Color(0xFF4E3511),
-    surfaceContainerLow = Color(0xFFB6EEEE),
-    surface = Color(0xFFFDFCF0),
-    onSurface = Color(0xFF2D2E30)
-)
-private val DarkColors = darkColorScheme().copy(
-    tertiary = Color(0xFFE9A43E),
-    surfaceContainerLow = Color(0xFF0D343E),
-    surface = Color(0xFF1C1B1A),
-    onSurface = Color(0xFFE8E3DD),
 )
 
 enum class AppTheme {
@@ -188,115 +169,33 @@ fun FocusClearingLayout(content: @Composable () -> Unit) {
     }
 }
 
-private fun TextUnit.scaled(scale: Float): TextUnit = if (isSpecified) this * scale else this
-
-private fun TextStyle.themed(family: FontFamily, scale: Float, weight: Int): TextStyle {
-    var s = copy(fontFamily = family)
-    if (scale != 1f) s = s.copy(fontSize = s.fontSize.scaled(scale), lineHeight = s.lineHeight.scaled(scale))
-    if (weight > 0) s = s.copy(fontWeight = FontWeight(weight))
-    return s
-}
-
-// Rebuild the whole Material type scale with the fork's font family / size scale / weight applied.
-private fun kuchusenTypography(family: FontFamily, scale: Float, weight: Int): Typography {
-    val b = Typography()
-    return b.copy(
-        displayLarge = b.displayLarge.themed(family, scale, weight),
-        displayMedium = b.displayMedium.themed(family, scale, weight),
-        displaySmall = b.displaySmall.themed(family, scale, weight),
-        headlineLarge = b.headlineLarge.themed(family, scale, weight),
-        headlineMedium = b.headlineMedium.themed(family, scale, weight),
-        headlineSmall = b.headlineSmall.themed(family, scale, weight),
-        titleLarge = b.titleLarge.themed(family, scale, weight),
-        titleMedium = b.titleMedium.themed(family, scale, weight),
-        titleSmall = b.titleSmall.themed(family, scale, weight),
-        bodyLarge = b.bodyLarge.themed(family, scale, weight),
-        bodyMedium = b.bodyMedium.themed(family, scale, weight),
-        bodySmall = b.bodySmall.themed(family, scale, weight),
-        labelLarge = b.labelLarge.themed(family, scale, weight),
-        labelMedium = b.labelMedium.themed(family, scale, weight),
-        labelSmall = b.labelSmall.themed(family, scale, weight),
-    )
-}
-
-// Corner radii scaled from a single roundness value (default 12 reproduces upstream's 4/8/12/16/28).
-private fun kuchusenShapes(r: Int): Shapes {
-    fun rc(v: Float) = RoundedCornerShape(v.coerceAtLeast(0f).dp)
-    return Shapes(
-        extraSmall = rc(r / 3f),
-        small = rc(r * 2 / 3f),
-        medium = rc(r.toFloat()),
-        large = rc(r * 4 / 3f),
-        extraLarge = rc(r * 7 / 3f),
-    )
-}
-
+/**
+ * The theme of every screen: black and yellow from the roles of the 白い熊 空中線 UI page
+ * ([SkTheme]). Upstream's light, dark and dynamic themes are not offered in this fork, so
+ * [forceTheme] and [useDynamic] change nothing; they stay for upstream's callers.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun PodciniTheme(forceTheme: AppTheme? = null, useDynamic: Boolean = false, content: @Composable () -> Unit) {
-    val appPrefs by appPrefsFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(AppPrefs()) }
-    val appTheme_ = forceTheme ?: appTheme
-    val isDark = when (appTheme_) {
-        AppTheme.LIGHT -> false
-        AppTheme.DARK, AppTheme.BLACK -> true
-        AppTheme.SYSTEM -> isSystemInDarkTheme()
-    }
     val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            val insetsController = WindowCompat.getInsetsController(window, view)
-            insetsController.isAppearanceLightStatusBars = !isDark
-            insetsController.isAppearanceLightNavigationBars = !isDark
+    SkTheme {
+        if (!view.isInEditMode) {
+            val status = SkUi.color(SkRole.BAR_STATUS)
+            val navigation = SkUi.color(SkRole.BAR_NAVIGATION)
+            SideEffect {
+                val window = (view.context as Activity).window
+                val insetsController = WindowCompat.getInsetsController(window, view)
+                insetsController.isAppearanceLightStatusBars = status.luminance() > 0.5f
+                insetsController.isAppearanceLightNavigationBars = navigation.luminance() > 0.5f
+            }
         }
+        FocusClearingLayout { content() }
+        SkToastHost()
     }
-    Logd(TAG) { "PodciniTheme appTheme_: ${appTheme_.name} themeBlack: ${appPrefs.themeBlack}"}
-    val colorScheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (useDynamic || appPrefs.useDynamicThemes) -> {
-            val context = LocalContext.current
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        isDark && (appTheme_ == AppTheme.BLACK || appPrefs.themeBlack) -> DarkColors.copy(surface = Color(0xFF000000))
-        isDark -> DarkColors
-        else -> LightColors
-    }
-    // Lay the 白い熊 空中線 house colours over whatever base scheme was chosen. This is the single source
-    // of truth for background / text / accent, so the app reads black-yellow by default and live-updates
-    // the instant any value is changed on the UI page.
-    val themedScheme = colorScheme.copy(
-        surface = KuchusenUi.backgroundColor,
-        background = KuchusenUi.backgroundColor,
-        onSurface = KuchusenUi.textColor,
-        onBackground = KuchusenUi.textColor,
-        onSurfaceVariant = KuchusenUi.secondaryTextColor,
-        primary = KuchusenUi.accentColor,
-        secondary = KuchusenUi.accentColor,
-        tertiary = KuchusenUi.accentColor,
-        // Menus and dialogs draw on the surfaceContainer* roles, which the copy() above does not
-        // touch — without these they keep Material's elevated grey instead of the house background.
-        surfaceContainerLowest = KuchusenUi.backgroundColor,
-        surfaceContainerLow = KuchusenUi.backgroundColor,
-        surfaceContainer = KuchusenUi.backgroundColor,
-        surfaceContainerHigh = KuchusenUi.backgroundColor,
-        surfaceContainerHighest = KuchusenUi.backgroundColor,
-    )
-    MaterialTheme(
-        colorScheme = themedScheme,
-        typography = kuchusenTypography(KuchusenUi.fontFamily, KuchusenUi.fontScale, KuchusenUi.fontWeight),
-        shapes = kuchusenShapes(KuchusenUi.cornerRoundness),
-        content = { FocusClearingLayout { content() } })
 }
 
-fun isLightTheme(): Boolean {
-    val curTheme: AppTheme = appTheme
-    return when (curTheme) {
-        AppTheme.LIGHT -> true
-        AppTheme.DARK, AppTheme.BLACK -> false
-        AppTheme.SYSTEM -> {
-            val uiMode = getAppContext().resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            uiMode != Configuration.UI_MODE_NIGHT_YES
-        }
-    }
-}
+/** The fork is dark by its roles; a light ground set on the UI page makes it a light one. */
+fun isLightTheme(): Boolean = SkUi.color(SkRole.GROUND).luminance() > 0.5f
 
 fun distinctColorOf(colorA: Color, colorB: Color): Color {
     val hslA = FloatArray(3)
@@ -351,7 +250,7 @@ fun complementaryColorOf(color: Color): Color {
 
 fun contrastColorOf(color: Color): Color {
     val luminance = (0.299 * color.red + 0.587 * color.green + 0.114 * color.blue)
-    return if (luminance > 0.5) Color.Black else Color.White
+    return if (luminance > 0.5) SkBlack else SkWhite
 }
 
 @Composable
@@ -385,7 +284,7 @@ fun ColorSchemePreview(scheme: ColorScheme = MaterialTheme.colorScheme) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(swatches) { [name, color] ->
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().background(color, RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).padding(12.dp)) {
-                val textColor = if (color.luminance() > 0.5f) Color.Black else Color.White
+                val textColor = if (color.luminance() > 0.5f) SkBlack else SkWhite
                 Text(name, color = textColor)
                 Text("#${color.toArgb().toUInt().toString(16).uppercase().padStart(8, '0')}", color = textColor)
             }

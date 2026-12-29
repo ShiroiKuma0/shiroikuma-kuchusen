@@ -1,5 +1,7 @@
 package ac.mdiq.podcini
 
+import ac.mdiq.podcini.ui.sk.SkLanguage
+import ac.mdiq.podcini.ui.sk.SkUi
 import ac.mdiq.podcini.activity.MainActivity
 import ac.mdiq.podcini.config.AppConfig
 import ac.mdiq.podcini.sourcing.sourceClients
@@ -17,9 +19,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 
 class PodciniApp : Application() {
+    // The app's own language (白い熊 空中線 UI → App language) holds for everything drawn or said outside an activity too.
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(SkLanguage.wrap(base))
+
     override fun onCreate() {
         super.onCreate()
         podciniApp = this
+        SkUi.init(this)
+        SkLanguage.reassert(this)
         startTiming()
         Log.d("PodciniApp", "PodciniApp onCreate")
 

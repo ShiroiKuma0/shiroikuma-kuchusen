@@ -74,14 +74,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -306,7 +306,7 @@ fun ImportExportScreen() {
                         }
                     }
                     showComboImportDialog = false
-                }) { Text(text = "OK") }
+                }) { Text(text = stringResource(R.string.OK)) }
             },
             dismissButton = { TextButton(onClick = { showComboImportDialog = false }) { Text(stringResource(R.string.cancel_label)) } }
         )
@@ -345,7 +345,7 @@ fun ImportExportScreen() {
                         withContext(Dispatchers.Main) { processingText = "" }
                     }
                     showComboExportDialog = false
-                }) { Text(text = "OK") }
+                }) { Text(text = stringResource(R.string.OK)) }
             },
             dismissButton = { TextButton(onClick = { showComboExportDialog = false }) { Text(stringResource(R.string.cancel_label)) } }
         )

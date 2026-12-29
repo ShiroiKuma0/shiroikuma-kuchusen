@@ -1,5 +1,20 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.ui.house.SettingSwitch
+import ac.mdiq.podcini.ui.house.words
+import ac.mdiq.podcini.ui.sk.SkDialog
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.TravelExplore
+import ac.mdiq.podcini.ui.house.PodcastCard
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.house.episodesWords
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.house.word
+import ac.mdiq.podcini.ui.sk.SkGreen
+import ac.mdiq.podcini.ui.sk.SkGray
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.config.settings.OpmlTransporter
@@ -38,7 +53,6 @@ import ac.mdiq.podcini.utils.formatWithGrouping
 import ac.mdiq.podcini.utils.fullDateTimeString
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +65,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -66,16 +79,15 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -90,7 +102,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -99,7 +110,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -116,16 +126,11 @@ var feedOperationText by mutableStateOf("")
 @Composable
 fun ChooseRatingDialog(selected: List<Feed>, onDismiss: () -> Unit) {
     CommonPopupCard(onDismiss = onDismiss) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            for (rating in Rating.entries.reversed()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp).clickable {
-                    appIOScope.launch { for (item in selected) upsert(item) { it.rating = rating.code } }
-                    onDismiss()
-                }) {
-                    Icon(imageVector = ImageVector.vectorResource(id = rating.res), "")
-                    Text(rating.name, Modifier.padding(start = 4.dp))
-                }
-            }
+        Column(modifier = Modifier.padding(8.dp)) {
+            for (rating in Rating.entries.reversed()) SkMenuItem(stringResource(rating.word()), icon = ImageVector.vectorResource(id = rating.res), tint = SkRole.PODCAST_RATE_ICON, onClick = {
+                appIOScope.launch { for (item in selected) upsert(item) { it.rating = rating.code } }
+                onDismiss()
+            })
         }
     }
 }
@@ -204,7 +209,7 @@ fun OnlineFeedItem(result: FeedSearchResult, log: SubscriptionLog? = null) {
     }
     if (showSubscribeDialog.value) CommonPopupCard(onDismiss = { showSubscribeDialog.value = false }) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.Center) {
-            Text("Subscribe: \"${result.title}\" ?", color = textColor, modifier = Modifier.padding(bottom = 10.dp))
+            Text(stringResource(R.string.kuchusen_subscribe_to, result.title), color = textColor, modifier = Modifier.padding(bottom = 10.dp))
             Button(onClick = {
                 appIOScope.launch { subscribeFeed(result) }
                 showSubscribeDialog.value = false
@@ -212,36 +217,17 @@ fun OnlineFeedItem(result: FeedSearchResult, log: SubscriptionLog? = null) {
         }
     }
 
-    Column(Modifier.padding(start = 5.dp, end = 5.dp, top = 4.dp, bottom = 4.dp).combinedClickable(
-        onClick = {
-            if (result.feedUrl != null) {
-                Logd(TAG) { "feed.feedId: ${result.feedId}" }
-                if (result.feedId > 0) navTo(FeedDetails(feedId = result.feedId))
-                else navTo(OnlineFeed(url = result.feedUrl!!, source = result.source))
-            } },
-        onLongClick = { showSubscribeDialog.value = true })) {
-        
-        Row {
-            Box(modifier = Modifier.width(80.dp).height(80.dp)) {
-                AsyncImage(model = ImageRequest.Builder(context).data(result.imageUrl).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.fillMaxSize())
-                if (result.feedId > 0 || log != null) {
-                    Logd("OnlineFeedItem") { "${result.feedId} $log" }
-                    val ic = remember(result) { if (result.feedId > 0) Icons.Filled.Check else Icons.Filled.Clear }
-                    Icon(imageVector = ic, tint = textColor, contentDescription = "played_mark", modifier = Modifier.background(Color.Green).alpha(1.0f).align(Alignment.BottomEnd))
-                }
-            }
-            Column(Modifier.padding(start = 10.dp)) {
-                Text(result.title, color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 4.dp))
-                val authorText = remember(result.author) { result.author?.takeIf { it.isNotBlank() }?.trim { it <= ' ' }?: "Anonymous" }
-                Text(authorText, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                if (result.subscriberCount > 0) Text(formatLargeInteger(result.subscriberCount) + " subscribers", color = textColor, style = MaterialTheme.typography.bodyMedium)
-                Row {
-                    Text(result.count.toString() + " episodes", color = textColor, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.weight(1f))
-                    if (result.update != null) Text(result.update!!, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                }
-                Text("${result.source}:\u00A0${result.feedUrl ?: "unavailable"}", color = textColor, style = MaterialTheme.typography.labelSmall)
-            }
+    val facts = listOfNotNull(result.source.takeIf { it.isNotBlank() }, result.count?.takeIf { it > 0 }?.let { episodesWords(it) }, result.update, if (result.subscriberCount > 0) stringResource(R.string.kuchusen_subscribers, formatLargeInteger(result.subscriberCount)) else null)
+    // On the cover: already among the podcasts, or once removed from them.
+    PodcastCard(
+        result.imageUrl, result.title, result.author?.trim(), facts.joinToString(" · "), lineIcon = Icons.Rounded.TravelExplore,
+        mark = if (result.feedId > 0) Icons.Rounded.Check else if (log != null) Icons.Rounded.Close else null, markTint = if (result.feedId > 0) SkRole.STATE_GOOD else SkRole.WARNING,
+        onLongClick = { showSubscribeDialog.value = true },
+    ) {
+        if (result.feedUrl != null) {
+            Logd(TAG) { "feed.feedId: ${result.feedId}" }
+            if (result.feedId > 0) navTo(FeedDetails(feedId = result.feedId))
+            else navTo(OnlineFeed(url = result.feedUrl!!, source = result.source))
         }
     }
 }
@@ -262,7 +248,7 @@ fun AmendSyntheticFeed(feed_: Feed? = null, feedType: String? = null, name_: Str
         var feedType by remember { mutableStateOf(FeedType.fromName(feed_?.type ?: feedType)) }
         Text(text = stringResource(R.string.synthetic_feed_type_sum), style = MaterialTheme.typography.labelSmall, color = textColor)
         Row(modifier = Modifier.padding(top = 10.dp)) {
-            Text(text = stringResource(R.string.pref_feed_type), style = MaterialTheme.typography.bodyMedium, color = buttonColor, modifier = Modifier.clickable { showFeedType = !showFeedType })
+            SkPill(stringResource(R.string.pref_feed_type), opens = true) { showFeedType = !showFeedType }
             Text(text = feedType?.name?:"null", style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.padding(start = 10.dp))
         }
         if (showFeedType) for (type in FeedType.entries + listOf(null)) {
@@ -293,12 +279,12 @@ fun AmendSyntheticFeed(feed_: Feed? = null, feedType: String? = null, name_: Str
 fun OpmlImportSelectionDialog(readElements: List<OpmlTransporter.OpmlElement>, onDismiss: () -> Unit) {
     val selectedItems = remember {  mutableStateMapOf<Int, Boolean>() }
     AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { onDismiss() },
-        title = { Text("Import OPML file") },
+        title = { Text(stringResource(R.string.kuchusen_import_opml)) },
         text = {
             var isSelectAllChecked by remember { mutableStateOf(false) }
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "Select/Deselect All", modifier = Modifier.weight(1f))
+                    Text(text = stringResource(R.string.kuchusen_select_all), modifier = Modifier.weight(1f))
                     Checkbox(checked = isSelectAllChecked, onCheckedChange = { isChecked ->
                         isSelectAllChecked = isChecked
                         readElements.forEachIndexed { index, _ -> selectedItems[index] = isChecked }
@@ -335,40 +321,21 @@ fun OpmlImportSelectionDialog(readElements: List<OpmlTransporter.OpmlElement>, o
                 onDismiss()
             }) { Text(stringResource(R.string.confirm_label)) }
         },
-        dismissButton = { Button(onClick = { onDismiss() }) { Text("Dismiss") } }
+        dismissButton = { Button(onClick = { onDismiss() }) { Text(stringResource(R.string.kuchusen_close)) } }
     )
 }
 
 @Composable
 fun VideoModeDialog(initMode: VideoMode?, isDemuxed: Boolean? = null, muxed: Boolean = false, onDismiss: () -> Unit, callback: (VideoMode, Boolean) -> Unit) {
-    var selectedOption by remember { mutableStateOf(initMode ?: VideoMode.DEFAULT) }
+    var mode by remember { mutableStateOf(initMode ?: VideoMode.DEFAULT) }
     var useMuxed by remember { mutableStateOf(muxed) }
-    CommonPopupCard(onDismiss = { onDismiss() }) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column {
-                VideoMode.entries.forEach { mode ->
-                    if (mode != VideoMode.AUDIO_ONLY || isDemuxed == true) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = (mode == selectedOption), onCheckedChange = { if (mode != selectedOption) selectedOption = mode })
-                        Text(text = mode.tag, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
-                    }
-                }
-                if (isDemuxed != false && selectedOption != VideoMode.AUDIO_ONLY) {
-                    HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = useMuxed, onCheckedChange = { useMuxed = it })
-                        Text(stringResource(R.string.pref_muxed_video), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
-                    }
-                    Text(stringResource(R.string.pref_muxed_video_sum), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 16.dp))
-                }
-            }
-            Row {
-                Button({ onDismiss() }) { Text(stringResource(R.string.cancel_label)) }
-                Spacer(Modifier.weight(1f))
-                Button({
-                    callback(selectedOption, useMuxed)
-                    onDismiss()
-                }) { Text(stringResource(R.string.confirm_label)) }
-            }
+    SkDialog(onDismiss, stringResource(R.string.video_mode), Icons.Rounded.Videocam, buttons = {
+        SkPill(stringResource(R.string.cancel_label), onClick = onDismiss)
+        SkPill(stringResource(R.string.kuchusen_save), main = true) { callback(mode, useMuxed); onDismiss() }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (m in VideoMode.entries) if (m != VideoMode.AUDIO_ONLY || isDemuxed == true) SkPill(m.words(), Modifier.fillMaxWidth(), main = m == mode, fillWidth = true) { mode = m }
+            if (isDemuxed != false && mode != VideoMode.AUDIO_ONLY) SettingSwitch(stringResource(R.string.pref_muxed_video), stringResource(R.string.pref_muxed_video_sum), Icons.Rounded.Videocam, SkRole.ICON_SHARE, useMuxed) { useMuxed = it }
         }
     }
 }
@@ -380,12 +347,12 @@ fun AssociatedFeedsGrid(feedsAssociated: List<Feed>) {
     LazyVerticalGrid(state = rememberLazyGridState(), columns = GridCells.Adaptive(80.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 12.dp, top = 16.dp, end = 12.dp, bottom = 16.dp)) {
         items(feedsAssociated, key = {it.id}) { feed ->
             Box(Modifier.fillMaxSize()) {
-                AsyncImage(model = ImageRequest.Builder(context).data(feed.images.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "coverImage", colorFilter = if (!feed.inNormalVolume) ColorFilter.tint(color = Color.Gray.copy(alpha = 0.5f), blendMode = BlendMode.SrcAtop) else null,
+                AsyncImage(model = ImageRequest.Builder(context).data(feed.images.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "coverImage", colorFilter = if (!feed.inNormalVolume) ColorFilter.tint(color = SkGray.copy(alpha = 0.5f), blendMode = BlendMode.SrcAtop) else null,
                     modifier = Modifier.height(100.dp).aspectRatio(1f).combinedClickable(
                         onClick = { navTo(FeedDetails(feedId = feed.id)) },
                         onLongClick = { Logd(TAG) { "long clicked: ${feed.title}" } }))
                 val numEpisodes = remember(feed.episodesCount) { formatWithGrouping(feed.episodesCount.toLong()) }
-                Text(numEpisodes, color = Color.Green, modifier = Modifier.background(Color.Gray).align(Alignment.TopEnd))
+                Text(numEpisodes, color = SkGreen, modifier = Modifier.background(SkGray).align(Alignment.TopEnd))
                 if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).align(Alignment.CenterStart))
             }
         }

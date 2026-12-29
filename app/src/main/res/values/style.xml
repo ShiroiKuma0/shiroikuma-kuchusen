@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- What stands on the screen before the app's own code runs: black. Everything after that is coloured by the UI page. -->
+    <style name="Theme.Kuchusen" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+    </style>
+
     <style name="Theme.Podcini.PlayerUI" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -9,12 +16,12 @@
     </style>
 
     <style name="Theme.Podcini.QueuePicker"
-        parent="Theme.Material3.DayNight.Dialog">
+        parent="Theme.Material3.Dark.Dialog">
         <item name="android:windowMinWidthMajor">90%</item>
         <item name="android:windowMinWidthMinor">90%</item>
     </style>
 
-    <style name="Theme.Podcini.Shared" parent="Theme.Material3.DayNight.Dialog">
+    <style name="Theme.Podcini.Shared" parent="Theme.Material3.Dark.Dialog">
         <item name="android:windowIsFloating">true</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>

@@ -34,11 +34,12 @@
 
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/outline_cloud_download_24"
+        android:icon="@drawable/ic_online_shortcut"
         android:shortcutId="FindFeeds"
         android:shortcutShortLabel="@string/search_feeds_online">
         <intent
             android:action="android.intent.action.VIEW"
+            android:targetPackage="shiroikuma.kuchusen"
             android:targetClass="ac.mdiq.podcini.activity.MainActivity">
             <extra android:name="shortcut_route" android:value="FindFeeds" />
         </intent>
@@ -47,7 +48,7 @@
     <shortcut
         android:shortcutId="FACETS"
         android:enabled="true"
-        android:icon="@drawable/baseline_view_in_ar_24"
+        android:icon="@drawable/ic_facets_shortcut"
         android:shortcutShortLabel="@string/facets">
 
         <intent
@@ -93,6 +94,7 @@
         android:shortcutShortLabel="@string/refresh_label">
         <intent
             android:action="android.intent.action.VIEW"
+            android:targetPackage="shiroikuma.kuchusen"
             android:targetClass="ac.mdiq.podcini.activity.MainActivity">
             <extra
                 android:name="refresh_on_start"

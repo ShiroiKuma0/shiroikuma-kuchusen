@@ -1,5 +1,17 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.ui.house.PrivateShareDialog
+import ac.mdiq.podcini.ui.house.seemsPrivate
+import ac.mdiq.podcini.utils.hasNamedKey
+import ac.mdiq.podcini.utils.mayHoldKey
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.house.word
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.sk.SkRed
+import ac.mdiq.podcini.ui.sk.SkGreen
+import ac.mdiq.podcini.ui.sk.SkCyan
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -17,9 +29,6 @@ import ac.mdiq.podcini.shared.getEntityId
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.DiscoveredReceiver
 import ac.mdiq.podcini.sourcing.clientByEpisode
-import ac.mdiq.podcini.sourcing.clientByFeed
-import ac.mdiq.podcini.sourcing.clientsHaveLikeCounts
-import ac.mdiq.podcini.sourcing.clientsHaveViewCounts
 import ac.mdiq.podcini.sourcing.download.RequestType
 import ac.mdiq.podcini.sourcing.download.transcodeProgFlow
 import ac.mdiq.podcini.sourcing.isExtFeed
@@ -51,22 +60,16 @@ import ac.mdiq.podcini.storage.model.Feed.Companion.intervalMillis
 import ac.mdiq.podcini.storage.model.Mark
 import ac.mdiq.podcini.storage.model.Timer
 import ac.mdiq.podcini.storage.model.Todo
-import ac.mdiq.podcini.storage.specs.EpisodeFilter
-import ac.mdiq.podcini.storage.specs.EpisodeFilter.EpisodesFilterGroup
-import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.fromCode
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.durationStringAdapt
 import ac.mdiq.podcini.storage.utils.durationStringFull
-import ac.mdiq.podcini.storage.utils.durationStringShort
 import ac.mdiq.podcini.sourcing.loadChapters
 import ac.mdiq.podcini.storage.utils.toAndroidUri
 import ac.mdiq.podcini.sync.SynchronizationSettings.isSyncProviderConnected
 import ac.mdiq.podcini.sync.model.EpisodeAction
 import ac.mdiq.podcini.sync.queue.SynchronizationQueueSink
-import ac.mdiq.podcini.ui.utils.SearchAlgo
-import ac.mdiq.podcini.ui.utils.SearchBy
 import ac.mdiq.podcini.ui.utils.ShownotesCleaner
 import ac.mdiq.podcini.ui.utils.ShownotesWebView
 import ac.mdiq.podcini.utils.EventFlow
@@ -86,7 +89,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.view.Gravity
 import androidx.collection.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -94,13 +96,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -128,21 +128,20 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import ac.mdiq.podcini.ui.sk.m3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
+import ac.mdiq.podcini.ui.sk.m3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -150,7 +149,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
@@ -160,14 +158,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
@@ -179,8 +174,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
@@ -200,11 +193,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
 import kotlinx.datetime.format
 import kotlinx.datetime.format.Padding
 import kotlinx.datetime.format.char
@@ -226,6 +216,67 @@ fun ShareDialog(item: Episode, onDismiss: () -> Unit) {
     var option by remember { mutableIntStateOf(1) }
     var withPosition by remember { mutableStateOf(false) }
     var withComment by remember { mutableStateOf(false) }
+    var warning by remember { mutableStateOf(false) }
+    val isPrivate = remember(item.id) { item.feed?.seemsPrivate() == true || hasNamedKey(item.downloadUrl) }
+    val authorityText = stringResource(R.string.provider_authority)
+
+    // [withAddress] false leaves out the address of the audio, and a web page that looks like the listener's own.
+    fun share(withAddress: Boolean) {
+        when (option) {
+            1 -> {
+                var text: String? = item.feed?.title + ": " + item.title
+                if (withComment) text += """
+                    ${item.comment}
+                """.trimIndent()
+                val context = getAppContext()
+                var pos = 0
+                if (withPosition) {
+                    pos = item.position
+                    text += """
+
+                    ${context.getString(R.string.share_starting_position_label)}: ${durationStringFull(pos)}
+                    """.trimIndent()
+                }
+                val link = item.linkOrFeedlink
+                if (link != null && (withAddress || !mayHoldKey(link))) {
+                    text += """
+
+
+                    ${context.getString(R.string.share_dialog_episode_website_label)}: $link
+                    """.trimIndent()
+                }
+                if (item.downloadUrl != null && withAddress) {
+                    text += """
+
+
+                    ${context.getString(R.string.share_dialog_media_file_label)}: ${item.downloadUrl}
+                    """.trimIndent()
+                    if (withPosition) text += "#t=" + pos / 1000
+                }
+                context.shareText(text!!, R.string.share_url_label)
+            }
+            2 -> context.shareText(item.downloadUrl!!, R.string.share_url_label)
+            3 -> {
+                val furl = item.fileUrl
+                if (!furl.isNullOrEmpty()) {
+                    val fileUri = FileProvider.getUriForFile(context, authorityText, File(furl))
+                    if (fileUri != null) context.shareFile(fileUri, item.mimeType?:"", R.string.share_file_label)
+                    else Loge(TAG, "Share file failed: fileUri is null")
+                }
+            }
+            4 -> {
+                val shareText = item.description!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
+                context.shareText(shareText, R.string.share_notes_label)
+            }
+            5 -> context.shareText(item.transcript!!, R.string.share_transcript)
+            6 -> context.shareText(item.joinCaptions(), R.string.share_captions)
+        }
+        onDismiss()
+    }
+    if (warning) {
+        PrivateShareDialog({ warning = false }, onWithout = if (option == 1) { { share(false) } } else null) { share(true) }
+        return
+    }
     AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { onDismiss() },
         title = { Text(stringResource(R.string.share_label), style = CustomTextStyles.titleCustom) },
         text = {
@@ -267,59 +318,9 @@ fun ShareDialog(item: Episode, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            val authorityText = stringResource(R.string.provider_authority)
             TextButton(onClick = {
-                when (option) {
-                    1 -> {
-                        var text: String? = item.feed?.title + ": " + item.title
-                        if (withComment) text += """
-                            ${item.comment}
-                        """.trimIndent()
-                        val context = getAppContext()
-                        var pos = 0
-                        if (withPosition) {
-                            text += """
-
-                            ${context.getString(R.string.share_starting_position_label)}: ${durationStringFull(pos)}
-                            """.trimIndent()
-                            pos = item.position
-                        }
-                        val link = item.linkOrFeedlink
-                        if (link != null) {
-                            text += """
-
-
-                            ${context.getString(R.string.share_dialog_episode_website_label)}: $link
-                            """.trimIndent()
-                        }
-                        if (item.downloadUrl != null) {
-                            text += """
-
-
-                            ${context.getString(R.string.share_dialog_media_file_label)}: ${item.downloadUrl}
-                            """.trimIndent()
-                            if (withPosition) text += "#t=" + pos / 1000
-                        }
-                        context.shareText(text!!, R.string.share_url_label)
-                    }
-                    2 -> context.shareText(item.downloadUrl!!, R.string.share_url_label)
-                    3 -> {
-                        val furl = item.fileUrl
-                        if (!furl.isNullOrEmpty()) {
-                            val fileUri = FileProvider.getUriForFile(context, authorityText, File(furl))
-                            if (fileUri != null) context.shareFile(fileUri, item.mimeType?:"", R.string.share_file_label)
-                            else Loge(TAG, "Share file failed: fileUri is null")
-                        }
-                    }
-                    4 -> {
-                        val shareText = item.description!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
-                        context.shareText(shareText, R.string.share_notes_label)
-                    }
-                    5 -> context.shareText(item.transcript!!, R.string.share_transcript)
-                    6 -> context.shareText(item.joinCaptions(), R.string.share_captions)
-                }
-                onDismiss()
-            }) { Text(text = "OK") }
+                if (isPrivate && option in 1..2) warning = true else share(true)
+            }) { Text(text = stringResource(R.string.OK)) }
         },
         dismissButton = { TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel_label)) } }
     )
@@ -334,15 +335,15 @@ fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-fun TranscriptOverlay(episode: Episode, player:  BasePlayer? = null, cueIndex: Int = -1, onDismiss: () -> Unit) {
+fun TranscriptOverlay(episode: Episode, player:  BasePlayer? = null, cueIndex: Int = -1, inPage: Boolean = false, onDismiss: () -> Unit) {
     val Levels = remember { listOf(0, 1, 2) }
-    var level by remember { mutableIntStateOf(1) }
+    var level by remember { mutableIntStateOf(if (inPage) 2 else 1) }
     val focusManager = LocalFocusManager.current
     val playWhenReady by player?.playWhenReadyFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf( false) }
-    Surface(shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, borderColor), shadowElevation = 5.dp, modifier = Modifier.fillMaxWidth(0.95f)
+    Surface(shape = RoundedCornerShape(8.dp), border = if (inPage) null else BorderStroke(1.dp, borderColor), modifier = Modifier.fillMaxWidth(if (inPage) 1f else 0.95f)
         .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
         .then(
-            when (level) {
+            if (inPage) Modifier.fillMaxHeight() else when (level) {
                 0 -> Modifier.height(100.dp)
                 1 -> Modifier.height(300.dp)
                 2 -> Modifier.fillMaxHeight(0.80f)
@@ -358,11 +359,11 @@ fun TranscriptOverlay(episode: Episode, player:  BasePlayer? = null, cueIndex: I
             var letScroll by remember(playWhenReady) { mutableStateOf(playWhenReady) }
             var jumpTo by remember { mutableIntStateOf(-1) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Close, contentDescription = "close", modifier = Modifier.padding(start = 10.dp).clickable { onDismiss() })
+                if (!inPage) Icon(Icons.Filled.Close, contentDescription = "close", modifier = Modifier.padding(start = 10.dp).clickable { onDismiss() })
                 Spacer(Modifier.weight(1f))
                 Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_text_ad_24), contentDescription = "text", modifier = Modifier.clickable { readerMode = !readerMode })
                 Spacer(Modifier.weight(0.2f))
-                if (player != null) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_center_focus_strong_24), tint = if (letScroll) Color.Green else Color.Red, contentDescription = "center", modifier = Modifier.combinedClickable(
+                if (player != null) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_center_focus_strong_24), tint = if (letScroll) SkGreen else SkRed, contentDescription = "center", modifier = Modifier.combinedClickable(
                     onClick = {
                         letScroll = !letScroll
                         if (letScroll) jumpTo = -1
@@ -385,7 +386,7 @@ fun TranscriptOverlay(episode: Episode, player:  BasePlayer? = null, cueIndex: I
                 Spacer(Modifier.weight(1f))
                 Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_help_24), contentDescription = "help", modifier = Modifier.clickable { showHelp = !showHelp })
                 Spacer(Modifier.weight(0.2f))
-                Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_expansion_panels_24), tint = textColor, contentDescription = "expand", modifier = Modifier.padding(end = 10.dp).clickable {
+                if (!inPage) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_expansion_panels_24), tint = textColor, contentDescription = "expand", modifier = Modifier.padding(end = 10.dp).clickable {
                     level = (level + 1) % Levels.size
                     jumpTo = -1
                 })
@@ -511,9 +512,9 @@ fun TranscriptMeta(episode: Episode) {
                     Logt(TAG, context.getString(R.string.transcript_fetched))
                 })
                 Spacer(Modifier.width(10.dp))
-                Text(text = t.language ?: "Unknown language", style = MaterialTheme.typography.bodyMedium)
+                Text(text = t.language ?: stringResource(R.string.kuchusen_unknown), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(0.2f))
-                Text(text = t.type ?: "Unknown type", style = MaterialTheme.typography.bodyMedium)
+                Text(text = t.type ?: stringResource(R.string.kuchusen_unknown), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(0.2f))
                 Text(text = t.rel ?: "", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(1f))
@@ -524,7 +525,7 @@ fun TranscriptMeta(episode: Episode) {
 }
 
 @Composable
-fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
+fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, showChapters: Boolean = true) {
     val context by rememberUpdatedState(LocalContext.current)
     val activity = context.findActivity() ?: error("WebView requires an Activity context")
 
@@ -627,7 +628,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
         val exportProg = transcodeProg[episode.id]
         if (!exportProg.isNullOrBlank()) {
             val prog = exportProg.substringAfter(": ").toIntOrNull() ?: 0
-            if (prog in 1..<100) Text("Exporting $exportProg")
+            if (prog in 1..<100) Text(stringResource(R.string.kuchusen_exporting) + " $exportProg")
         }
         if (episode.accessibility >= Accessibility.MEMBERSHIP.code) Text(stringResource(R.string.accessibility) + ": " + Accessibility.fromCode(episode.accessibility).name, color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp))
 
@@ -649,10 +650,10 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
             var showTodos by remember { mutableStateOf(false) }
             var showDone by remember { mutableStateOf(false) }
             Row(modifier = Modifier.padding(start = 15.dp, end = 10.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Todos:", color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.clickable {
+                SkPill(stringResource(R.string.todos), opens = true) {
                     onTodo = null
                     showTodoDialog = true
-                })
+                }
                 Spacer(Modifier.width(20.dp))
                 Checkbox(checked = showTodos, onCheckedChange = { showTodos = it })
                 Text(text = stringResource(R.string.show), style = MaterialTheme.typography.bodyMedium)
@@ -672,17 +673,18 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                                 done = it
                                 appIOScope.launch { upsertBlkEmb(todo) { todo -> todo.completed = done } }
                             })
-                            Text(text = todo.note, color = buttonColor, maxLines = 1, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable {
-                                onTodo = todo
-                                showTodoDialog = true
-                            })
-                            Spacer(Modifier.weight(1f))
+                            Box(Modifier.weight(1f)) {
+                                SkPill(todo.note, opens = true) {
+                                    onTodo = todo
+                                    showTodoDialog = true
+                                }
+                            }
                             Icon(Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.padding(end = 15.dp).clickable { appIOScope.launch { upsert(episode) { it.todos.remove(todo) } } })
                         }
                         Row {
                             if (todo.dueTime > 0) {
                                 val dueText = remember(todo.dueTime) { "D:" + formatDateTimeFlex(todo.dueTime) }
-                                val bgColor = if (localTime > todo.dueTime) Color.Cyan else MaterialTheme.colorScheme.surface
+                                val bgColor = if (localTime > todo.dueTime) SkCyan else MaterialTheme.colorScheme.surface
                                 Text(dueText, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.background(bgColor).alignBy(FirstBaseline))
                             }
                             if (todo.note.isNotBlank()) Text(text = todo.note, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp).alignBy(FirstBaseline))
@@ -691,14 +693,14 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                 }
             }
         }
-        if (episode.tagsAsString.isNotBlank()) Text("Tags: ${episode.tagsAsString}", color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp).clickable { showTagsSettingDialog = true })
+        if (episode.tagsAsString.isNotBlank()) SkPill(stringResource(R.string.tags_label) + ": ${episode.tagsAsString}", Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp), opens = true) { showTagsSettingDialog = true }
         var comments by remember { mutableStateOf("") }
         LaunchedEffect(episode.comment, episode.marks) {
             comments = episode.comment
             episode.marks.forEach { if (it.note.isNotBlank()) comments += "${if (comments.isBlank()) "" else "\n"}${durationStringAdapt(it.timestamp.toInt())} ${it.note}" }
         }
         if (comments.isNotBlank()) {
-            Text(stringResource(R.string.comments), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp).clickable { showEditComment = true })
+            SkPill(stringResource(R.string.comments), Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp), opens = true) { showEditComment = true }
             Text(comments, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp))
         }
         if (episode.marks.isNotEmpty()) {
@@ -755,8 +757,8 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                     val marks = remember(episode.marks) { episode.marks.sortedBy { it.timestamp } }
                     marks.forEach { mark ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = durationStringAdapt(mark.timestamp.toInt()), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { seekToMark(mark) })
-                            Text(text = mark.note.ifEmpty { stringResource(R.string.add_note) }, color = buttonColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 15.dp).clickable { markToEdit = mark })
+                            SkPill(durationStringAdapt(mark.timestamp.toInt())) { seekToMark(mark) }
+                            Box(Modifier.weight(1f).padding(horizontal = 8.dp)) { SkPill(mark.note.ifEmpty { stringResource(R.string.add_note) }, opens = true) { markToEdit = mark } }
                             Icon(Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.size(30.dp).padding(end = 15.dp).clickable { markToRemove = mark })
                         }
                     }
@@ -823,17 +825,17 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                     })
                 }
             }
-            Text(stringResource(R.string.related), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 10.dp, bottom = 10.dp).clickable { showRelated = true })
+            SkPill(stringResource(R.string.related), Modifier.padding(start = 15.dp, top = 10.dp, bottom = 10.dp), opens = true) { showRelated = true }
         }
-        if (episode.chapters.isNotEmpty()) {
+        if (showChapters && episode.chapters.isNotEmpty()) {
             val chapters = remember { episode.chapters }
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
                 Text(stringResource(R.string.chapters_label))
                 for (index in chapters.indices) {
                     val ch = remember(index) { chapters[index] }
                     //            Text(ch.link?: "")
-                    Row(modifier = Modifier) {
-                        Text(durationStringAdapt(ch.start.toInt()), color = buttonColor, modifier = Modifier.padding(end = 5.dp).clickable {
+                    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SkPill(durationStringAdapt(ch.start.toInt()), Modifier.padding(end = 8.dp), main = index == chapterIndex) {
                             when {
                                 theatres[0].mPlayerFlow.value?.curMediaFlow?.value?.id == episode.id -> {
                                     if (!theatres[0].mPlayerFlow.value!!.isPlaying) theatres[0].mPlayerFlow.value?.play()
@@ -850,8 +852,8 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                                 }
                             }
                             chapterIndex = index
-                        })
-                        SelectionContainer { Text(ch.title ?: "No title", color = textColor, fontWeight = if (index == chapterIndex) FontWeight.Bold else FontWeight.Normal) }
+                        }
+                        SelectionContainer { Text(ch.title ?: stringResource(R.string.kuchusen_no_title), color = textColor, fontWeight = if (index == chapterIndex) FontWeight.Bold else FontWeight.Normal) }
                     }
                 }
             }
@@ -894,7 +896,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
         )
         if (dlLogs.isNotEmpty() || playerLogs.isNotEmpty()) {
             var showLogs by remember { mutableStateOf(false) }
-            Text(stringResource(R.string.logs), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 16.dp, bottom = 4.dp).clickable { showLogs = !showLogs})
+            SkPill(stringResource(R.string.logs), Modifier.padding(start = 15.dp, top = 16.dp, bottom = 4.dp), opens = true) { showLogs = !showLogs}
             if (showLogs) Column(modifier = Modifier.padding(10.dp)) {
                 for (log in dlLogs) {
                     Text("${formatDateTimeFlex(log.completionTime)}: ${stringResource(if (!log.isSuccessful) R.string.failed else R.string.download_successful)}", color = textColor)
@@ -915,17 +917,11 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
 @Composable
 fun ChooseRatingDialog(selected: List<Episode>, onDismiss: () -> Unit) {
     CommonPopupCard(onDismiss = onDismiss) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            for (rating in Rating.entries.reversed()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)
-                    .clickable {
-                        appIOScope.launch { for (e in selected) upsert(e) { it.setRating(rating) } }
-                        onDismiss()
-                    }) {
-                    Icon(imageVector = ImageVector.vectorResource(id = rating.res), "")
-                    Text(rating.name, Modifier.padding(start = 4.dp))
-                }
-            }
+        Column(modifier = Modifier.padding(8.dp)) {
+            for (rating in Rating.entries.reversed()) SkMenuItem(stringResource(rating.word()), icon = ImageVector.vectorResource(id = rating.res), tint = SkRole.PODCAST_RATE_ICON, onClick = {
+                appIOScope.launch { for (e in selected) upsert(e) { it.setRating(rating) } }
+                onDismiss()
+            })
         }
     }
 }
@@ -934,10 +930,10 @@ fun ChooseRatingDialog(selected: List<Episode>, onDismiss: () -> Unit) {
 fun PlayStateDialog(selected: List<Episode>, onDismiss: () -> Unit, futureCB: (EpisodeState)->Unit, ignoreCB: ()->Unit) {
     CommonPopupCard(onDismiss = onDismiss) {
         val appPrefs by appPrefsFlow!!.collectAsStateWithLifecycle()
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(8.dp)) {
             for (state in EpisodeState.entries.reversed()) {
                 if (state.userSet) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp).clickable {
+                    StateLine(state) {
                         when (state) {
                             EpisodeState.IGNORED -> ignoreCB()
                             EpisodeState.AGAIN, EpisodeState.LATER -> futureCB(state)
@@ -982,15 +978,16 @@ fun PlayStateDialog(selected: List<Episode>, onDismiss: () -> Unit, futureCB: (E
                             }
                         }
                         onDismiss()
-                    }) {
-                        Icon(imageVector = ImageVector.vectorResource(id = state.res), "")
-                        Text(state.name, Modifier.padding(start = 4.dp))
                     }
                 }
             }
         }
     }
 }
+
+/** One state to choose, its icon in the state's own colour. */
+@Composable
+private fun StateLine(state: EpisodeState, onClick: () -> Unit) = SkPill(stringResource(state.word()), Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fillWidth = true, icon = ImageVector.vectorResource(state.res), iconTint = state.ink(), onClick = onClick)
 
 @Composable
 fun PutToQueueDialog(selected: List<Episode>, onDismiss: () -> Unit) {
@@ -1046,7 +1043,7 @@ fun ShelveDialog(selected: List<Episode>, onDismiss: () -> Unit) {
                 for (f in synthetics) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = toFeed == f, onClick = { toFeed = f })
-                        Text(f.title ?: "No title")
+                        Text(f.title ?: stringResource(R.string.kuchusen_no_title))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1117,10 +1114,10 @@ fun TodoDialog(episode: Episode, todo: Todo? = null, onDismiss: () -> Unit) {
             val ymdhm = rememberTextFieldState(initialText = "${zdt.year}.${zdt.month.number}.${zdt.day}.${zdt.hour}.${zdt.minute}")
             var setDueTime by remember { mutableStateOf(editDueTime) }
             Row {
-                Text(text = stringResource(R.string.due_time), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 10.dp).clickable(onClick = {
+                SkPill(stringResource(R.string.due_time), Modifier.padding(horizontal = 10.dp), opens = true) {
                     editDueTime = !editDueTime
                     //                    if (todo != null) dueTime = if (editDueTime) todo.dueTime else 0
-                }))
+                }
                 Text(if (setDueTime) ymdhm.text.toString() else "")
             }
             var notify by remember { mutableStateOf(false) }
@@ -1188,9 +1185,9 @@ fun EpisodeTimersDialog(episode: Episode, onDismiss: () -> Unit, cb: (Timer)->Un
         val timers = remember { appAttribsFlow!!.value.timetable.filter { it.episodeId == episode.id } }
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             for (timer in timers) {
-                Row {
-                    Text(fullDateTimeString(timer.triggerTime), color = buttonColor, modifier = Modifier.clickable { cb(timer); onDismiss() })
-                    Spacer(Modifier.width(100.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SkPill(fullDateTimeString(timer.triggerTime), opens = true) { cb(timer); onDismiss() }
+                    Spacer(Modifier.width(24.dp))
                     Icon(imageVector = Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.clickable {
                         cancel(timer)
                         appIOScope.launch { upsert(appAttribsFlow!!.value) { it.timetable.remove(timer) } }
@@ -1217,7 +1214,7 @@ fun EditTimerDialog(timer: Timer? = null, episode: Episode? = null, cb: (Timer)-
                 Text(stringResource(R.string.repeat_current_media))
             }
             var wantText by remember { mutableStateOf("") }
-            if (wantText.isNotBlank()) Text(wantText, color = Color.Red)
+            if (wantText.isNotBlank()) Text(wantText, color = SkRed)
             Button(onClick = {
                 try {
                     val format = LocalDateTime.Format {
@@ -1328,424 +1325,6 @@ fun FutureStateDialog(selected: List<Episode>, state: EpisodeState, onDismiss: (
 }
 
 @Composable
-fun EpisodesFilterDialog(filter_: EpisodeFilter, disabledSet: MutableSet<EpisodesFilterGroup> = mutableSetOf(), showAndOr: Boolean = true, onDismiss: () -> Unit, onFilterChanged: (EpisodeFilter) -> Unit) {
-    //    val filterValuesSet = remember {  filter.propertySet ?: mutableSetOf() }
-    Dialog(properties = DialogProperties(usePlatformDefaultWidth = false), onDismissRequest = { onDismiss() }) {
-        val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
-        dialogWindowProvider?.window?.setGravity(Gravity.BOTTOM)
-        Surface(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp).height(350.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-            val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
-            val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                val filter by remember { mutableStateOf(filter_.apply { if (andOr.isBlank()) andOr = "AND" }) }
-                var andOr by remember { mutableStateOf(filter.andOr.ifBlank { "AND" }) }
-                if (showAndOr) {
-                    Row(modifier = Modifier.padding(start = 5.dp).fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.Absolute.Left, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.join_categories_with) + " :", style = MaterialTheme.typography.bodyMedium , color = textColor, modifier = Modifier.padding(end = 10.dp))
-                        Spacer(Modifier.width(20.dp))
-                        OutlinedButton(modifier = Modifier.padding(horizontal = 2.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (andOr == "OR") borderColor else buttonAltColor),
-                            onClick = {
-                                andOr = "AND"
-                                filter.andOr = andOr
-                                onFilterChanged(filter)
-                            },
-                        ) { Text(text = "AND", color = textColor, style = MaterialTheme.typography.bodySmall) }
-                        Spacer(Modifier.width(10.dp))
-                        OutlinedButton(modifier = Modifier.padding(horizontal = 2.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (andOr == "AND") borderColor else buttonAltColor),
-                            onClick = {
-                                andOr = "OR"
-                                filter.andOr = andOr
-                                onFilterChanged(filter)
-                            },
-                        ) { Text(text = "OR", color = textColor, style = MaterialTheme.typography.bodySmall) }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onTertiaryContainer, thickness = 1.dp)
-                }
-                var selectNone by remember { mutableStateOf(false) }
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    var expandRow by remember { mutableStateOf(false) }
-                    val searchAlgo = remember { SearchAlgo(setOf(SearchBy.AUTHOR)) }
-                    var queryText by remember { mutableStateOf(filter.extractText()) }
-                    var showSearchBy by remember { mutableStateOf(false) }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                        Text(stringResource(R.string.text_label) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (queryText.isBlank()) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                        Spacer(Modifier.width(20.dp))
-                        if (expandRow) Text(stringResource(R.string.show_criteria), color = buttonColor, modifier = Modifier.clickable {showSearchBy = !showSearchBy})
-                    }
-                    if (expandRow) {
-                        SearchBarRow(R.string.search_hint, defaultText = queryText, modifier = Modifier.fillMaxWidth().padding(start = 10.dp)) { query ->
-                            Logd(TAG) { "SearchBarRow cb query: $query" }
-                            if (query.isNotBlank()) {
-                                selectNone = false
-                                val queryWords = (if (query.contains(",")) query.split(",").map { it.trim() } else query.split("\\s+".toRegex())).dropWhile { it.isEmpty() }
-                                val queryString = searchAlgo.episodesQueryString(0L, queryWords)
-                                Logd(TAG) { "SearchBarRow cb queryString: $queryString" }
-                                filter.addTextQuery(queryString)
-                            } else filter.addTextQuery("")
-                            queryText = query
-                            onFilterChanged(filter)
-                        }
-                        if (showSearchBy) searchAlgo.SearchByGrid()
-                    }
-                }
-                if (appAttribs.episodeTagSet.isNotEmpty()) {
-                    val tagList = remember { appAttribs.episodeTagSet.toList().sorted() }
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        val selectedList = remember { MutableList(tagList.size) { mutableStateOf(false) } }
-                        val tagsSel = remember { mutableStateListOf<String>() }
-                        var expandRow by remember { mutableStateOf(false) }
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                            Text(stringResource(R.string.tags_label) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (tagsSel.size == tagList.size) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                            if (expandRow) {
-                                val cb = {
-                                    for (i in tagList.indices) {
-                                        if (selectedList[i].value) {
-                                            filter.addTag(tagList[i])
-                                            tagsSel.add(tagList[i])
-                                        }
-                                        else {
-                                            filter.removeTag(tagList[i])
-                                            tagsSel.remove(tagList[i])
-                                        }
-                                    }
-                                    onFilterChanged(filter)
-                                }
-                                SelectLowerAllUpper(selectedList, lowerCB = cb, allCB = cb, upperCB = cb)
-                            }
-                        }
-                        if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                            for (index in tagList.indices) {
-                                LaunchedEffect(Unit) { if (filter.containsTag(tagList[index])) selectedList[index].value = true }
-                                OutlinedButton(modifier = Modifier.padding(horizontal = 2.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedList[index].value) buttonAltColor else borderColor),
-                                    onClick = {
-                                        selectNone = false
-                                        selectedList[index].value = !selectedList[index].value
-                                        if (selectedList[index].value) filter.addTag(tagList[index])
-                                        else filter.removeTag(tagList[index])
-                                        onFilterChanged(filter)
-                                    },
-                                ) { Text(text = tagList[index], maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-                            }
-                        }
-                    }
-                }
-                for (group in EpisodesFilterGroup.entries) {
-                    if (group in disabledSet) continue
-                    if (group.properties.size == 2) {
-                        Row(modifier = Modifier.padding(start = 5.dp).fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.Absolute.Left, verticalAlignment = Alignment.CenterVertically) {
-                            var selectedIndex by remember { mutableIntStateOf(-1) }
-                            if (selectNone) selectedIndex = -1
-                            LaunchedEffect(Unit) {
-                                if (group.properties[0].filterId in filter.propertySet) selectedIndex = 0
-                                else if (group.properties[1].filterId in filter.propertySet) selectedIndex = 1
-                            }
-                            Text(stringResource(group.nameRes) + " :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge , color = textColor, modifier = Modifier.padding(end = 15.dp))
-                            OutlinedButton(modifier = Modifier.padding(horizontal = 2.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedIndex != 0) borderColor else buttonAltColor),
-                                onClick = {
-                                    if (selectedIndex != 0) {
-                                        selectNone = false
-                                        selectedIndex = 0
-                                        filter.add(group.properties[0].filterId)
-                                        filter.remove(group.properties[1].filterId)
-                                    } else {
-                                        selectedIndex = -1
-                                        filter.remove(group.properties[0].filterId)
-                                    }
-                                    Logd("EpisodesFilterDialog") { "selectedIndex: $selectedIndex filterValues = [${filter.propertySet}]" }
-                                    onFilterChanged(filter)
-                                },
-                            ) { Text(text = stringResource(group.properties[0].displayName), color = textColor, style = MaterialTheme.typography.bodySmall) }
-                            Spacer(Modifier.width(10.dp))
-                            OutlinedButton(modifier = Modifier.padding(horizontal = 2.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedIndex != 1) borderColor else buttonAltColor),
-                                onClick = {
-                                    if (selectedIndex != 1) {
-                                        selectNone = false
-                                        selectedIndex = 1
-                                        filter.add(group.properties[1].filterId)
-                                        filter.remove(group.properties[0].filterId)
-                                    } else {
-                                        selectedIndex = -1
-                                        filter.remove(group.properties[1].filterId)
-                                    }
-                                    onFilterChanged(filter)
-                                },
-                            ) { Text(text = stringResource(group.properties[1].displayName), color = textColor, style = MaterialTheme.typography.bodySmall) }
-                        }
-                    } else {
-                        Column(modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
-                            val selectedList = remember { MutableList(group.properties.size) { mutableStateOf(false)} }
-                            var expandRow by remember { mutableStateOf(false) }
-                            when (group) {
-                                EpisodesFilterGroup.DURATION -> {
-                                    Text(stringResource(group.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = buttonColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                    if (expandRow) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            var showIcon by remember { mutableStateOf(false) }
-                                            var floor by remember { mutableIntStateOf(filter.durationFloor/1000) }
-                                            var ceiling by remember { mutableIntStateOf(filter.durationCeiling/1000) }
-                                            NumberEditor(floor, stringResource(R.string.floor_seconds), nz = true, instant = true, modifier = Modifier.width(140.dp)) {
-                                                floor = it; showIcon = true
-                                            }
-                                            Spacer(Modifier.width(10.dp))
-                                            NumberEditor(ceiling, stringResource(R.string.ceiling_seconds), nz = true, instant = true, modifier = Modifier.width(140.dp)) {
-                                                ceiling = it; showIcon = true
-                                            }
-                                            Icon(imageVector =  ImageVector.vectorResource(R.drawable.outline_reset_settings_24), contentDescription = "Reset icon", modifier = Modifier.padding(start = 10.dp).size(30.dp).clickable {
-                                                floor = 0
-                                                ceiling = Int.MAX_VALUE/1000
-                                                filter.durationFloor = floor
-                                                filter.durationCeiling = Int.MAX_VALUE
-                                                onFilterChanged(filter)
-                                            })
-                                            if (showIcon) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.padding(start = 10.dp).size(30.dp).clickable {
-                                                filter.durationFloor = floor * 1000
-                                                filter.durationCeiling = if (ceiling == 0) Int.MAX_VALUE else ceiling * 1000
-                                                onFilterChanged(filter)
-                                                showIcon = false
-                                            })
-                                        }
-                                    }
-                                }
-                                EpisodesFilterGroup.PUB_DATE -> {
-                                    Text(stringResource(group.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = buttonColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                    if (expandRow) {
-                                        var error by remember { mutableStateOf("") }
-                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                            var showIcon by remember { mutableStateOf(false) }
-                                            var timeFilterFrom by remember { mutableLongStateOf(filter.pubDateFloor) }
-                                            var timeFilterTo by remember { mutableLongStateOf(filter.pubDateCeiling) }
-                                            val fromStr = remember(timeFilterFrom) {  convertUnixTimeToMonthYear(timeFilterFrom)}
-                                            val toStr = remember(timeFilterTo) { convertUnixTimeToMonthYear(timeFilterTo) }
-                                            MonthYearInput(fromStr, modifier = Modifier.width(140.dp), onError = { error = it }) { str ->
-                                                convertMonthYearToUnixTime(str)?.let { timeFilterFrom = it; error = ""; showIcon = true }
-                                            }
-                                            Spacer(Modifier.width(10.dp))
-                                            MonthYearInput(toStr, modifier = Modifier.width(140.dp), onError = { error = it }) { str ->
-                                                convertMonthYearToUnixTime(str, false)?.let { timeFilterTo = it; error = ""; showIcon = true }
-                                            }
-                                            Icon(imageVector =  ImageVector.vectorResource(R.drawable.outline_reset_settings_24), contentDescription = "Reset icon", modifier = Modifier.padding(start = 10.dp).size(30.dp).clickable {
-                                                timeFilterFrom = 0L
-                                                timeFilterTo = nowInMillis()
-                                                filter.pubDateFloor = timeFilterFrom
-                                                filter.pubDateCeiling = Long.MAX_VALUE
-                                                onFilterChanged(filter)
-                                            })
-//                                            R.drawable.baseline_arrow_right_alt_24
-//                                            Icons.AutoMirrored.Filled.ArrowForward
-                                            if (showIcon) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.padding(start = 10.dp).size(30.dp).clickable {
-                                                filter.pubDateFloor = timeFilterFrom
-                                                filter.pubDateCeiling = timeFilterTo
-                                                onFilterChanged(filter)
-                                                showIcon = false
-                                            })
-                                        }
-                                        if (error.isNotBlank()) Text(error)
-                                    }
-                                }
-                                EpisodesFilterGroup.TITLE_TEXT -> {
-                                    Text(stringResource(group.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = buttonColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                    if (expandRow) {
-                                        val titleState = rememberTextFieldState(initialText = filter.titleText)
-                                        var showIcon by remember(titleState.text) { mutableStateOf(titleState.text.toString() != filter.titleText) }
-                                        val focusManager = LocalFocusManager.current
-                                        TextField(state = titleState, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), label = { Text("Text in titles") }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField(),
-                                            trailingIcon = {
-                                                if (showIcon) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon",
-                                                    modifier = Modifier.size(30.dp).clickable {
-                                                        filter.titleText = titleState.text.toString()
-                                                        focusManager.clearFocus()
-                                                        onFilterChanged(filter)
-                                                        showIcon = false
-                                                    })
-                                            })
-                                    }
-                                }
-                                else -> {
-                                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.Absolute.Left, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(stringResource(group.nameRes) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = buttonColor, modifier = Modifier.clickable { expandRow = !expandRow })
-                                        if (expandRow) {
-                                            val cb = {
-                                                for (i in group.properties.indices) {
-                                                    if (selectedList[i].value) filter.add(group.properties[i].filterId)
-                                                    else filter.remove(group.properties[i].filterId)
-                                                }
-                                                onFilterChanged(filter)
-                                            }
-                                            SelectLowerAllUpper(selectedList, lowerCB = cb, allCB = cb, upperCB = cb)
-                                        }
-                                    }
-                                }
-                            }
-                            if (expandRow) FlowRow(Modifier.fillMaxWidth().padding(start = 10.dp)) {
-                                for (index in group.properties.indices) {
-                                    if (selectNone) selectedList[index].value = false
-                                    LaunchedEffect(Unit) { if (group.properties[index].filterId in filter.propertySet) selectedList[index].value = true }
-                                    OutlinedButton(modifier = Modifier.padding(horizontal = 2.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (selectedList[index].value) buttonAltColor else borderColor),
-                                        onClick = {
-                                            selectNone = false
-                                            selectedList[index].value = !selectedList[index].value
-                                            Logd(TAG) { " index: $index filter: ${filter.pubDateFloor}"}
-                                            if (selectedList[index].value) {
-                                                filter.add(group.properties[index].filterId)
-                                                if (group.exclusive) for (i in selectedList.indices) {
-                                                    if (i != index) {
-                                                        selectedList[i].value = false
-                                                        filter.remove(group.properties[i].filterId)
-                                                    }
-                                                }
-                                            } else filter.remove(group.properties[index].filterId)
-                                            Logd(TAG) { " index: $index filter: ${filter.pubDateFloor}"}
-                                            onFilterChanged(filter)
-                                        },
-                                    ) { Text(text = stringResource(group.properties[index].displayName), maxLines = 1, color = textColor, style = MaterialTheme.typography.bodySmall) }
-
-                                }
-                            }
-                        }
-                    }
-                }
-                Row {
-                    Spacer(Modifier.weight(0.3f))
-                    Button(onClick = {
-                        selectNone = true
-                        filter.propertySet.clear()
-                        onFilterChanged(filter)
-                    }) { Text(stringResource(R.string.reset)) }
-                    Spacer(Modifier.weight(0.4f))
-                    Button(onClick = { onDismiss() }) { Text(stringResource(R.string.close)) }
-                    Spacer(Modifier.weight(0.3f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun EpisodeSortDialog(initOrder: EpisodeSortOrder, includeConditionals: List<EpisodeSortOrder> = listOf(), feed: Feed? = null, onDismiss: () -> Unit, onSelectionChanged: (EpisodeSortOrder?) -> Unit) {
-    val viewCounts = remember { listOf(EpisodeSortOrder.VIEWS_ASC, EpisodeSortOrder.VIEWS_DESC, EpisodeSortOrder.TRENDING_ASC, EpisodeSortOrder.TRENDING_DESC) }
-    val likeCounts = remember { listOf(EpisodeSortOrder.LIKES_ASC, EpisodeSortOrder.LIKES_DESC) }
-    val client = remember { if (feed != null) clientByFeed(feed) else null }
-    val ordersOnFeed: List<EpisodeSortOrder> = remember { if (feed != null && client != null) { if (client.attributes?.hasViewCount == true) viewCounts else listOf<EpisodeSortOrder>() + if (client.attributes?.hasLikeCount == true) likeCounts else listOf() } else listOf() }
-    //    val viewSpeed = remember { listOf(EpisodeSortOrder.VIEWS_SPEED_ASC, EpisodeSortOrder.VIEWS_SPEED_DESC) }
-    val orderList = remember { EpisodeSortOrder.entries.filterIndexed { index, order -> index % 2 != 0 && (!order.conditional || order in includeConditionals || order in ordersOnFeed || (feed == null && order in ((if (clientsHaveViewCounts()) viewCounts else listOf()) + (if (clientsHaveLikeCounts()) likeCounts else listOf())) ) ) } }
-    val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
-    Dialog(properties = DialogProperties(usePlatformDefaultWidth = false), onDismissRequest = { onDismiss() }) {
-        val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
-        dialogWindowProvider?.window?.setGravity(Gravity.BOTTOM)
-        Surface(modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp).height(250.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor)) {
-            var order by remember { mutableStateOf(initOrder) }
-            var sortIndex by remember { mutableIntStateOf(orderList.indexOfFirst { it.code == order.code || it.code == order.code+1 }.takeIf { it >= 0 } ?: 0) }
-            FlowRow(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp).verticalScroll(rememberScrollState())) {
-                for (index in orderList.indices) {
-                    var dir by remember { mutableStateOf(order.code != orderList[sortIndex].code) }
-                    OutlinedButton(modifier = Modifier.padding(horizontal = 3.dp), elevation = null, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp), border = BorderStroke(2.dp, if (sortIndex != index) borderColor else buttonAltColor),
-                        onClick = {
-                            if (sortIndex == index) dir = !dir
-                            sortIndex = index
-                            order = fromCode(orderList[index].code - if (dir) 1 else 0)
-                            onSelectionChanged(order)
-                        }
-                    ) { Text(text = stringResource(orderList[index].res) + if (dir) "\u00A0▲" else "\u00A0▼", color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun MonthYearInput(default: String, modifier: Modifier = Modifier, onError: (String)->Unit, onMonthYearChange: (String)->Unit) {
-    fun isValidMonthYear(input: String): Boolean {
-        val regex = Regex("^(0[1-9]|1[0-2])/\\d{4}$")
-        return regex.matches(input)
-    }
-    val monthYear = rememberTextFieldState(initialText = default)
-    var isValid by remember(monthYear.text) { mutableStateOf(isValidMonthYear(monthYear.text.toString())) }
-    LaunchedEffect(monthYear) {
-        snapshotFlow { monthYear.text }.drop(1).collect {
-                val sanitized = it.toString().replace(Regex("[^0-9/]"), "")
-                val formattedInput = when {
-                    sanitized.length > 7 -> sanitized.take(7)
-                    else -> sanitized
-                }
-                isValid = isValidMonthYear(formattedInput)
-                if (isValid) onMonthYearChange(formattedInput)
-            }
-    }
-    TextField(state = monthYear, lineLimits = TextFieldLineLimits.SingleLine, label = { Text(stringResource(R.string.mm_yyyy)) }, isError = !isValidMonthYear(monthYear.text.toString()), modifier = modifier.trackAsTextField())
-    if (!isValid) onError("Invalid format. Please use MM/YYYY.")
-}
-
-private fun convertMonthYearToUnixTime(monthYear: String, start: Boolean = true): Long? {
-    val regex = Regex("^(0[1-9]|1[0-2])/\\d{4}$")
-    if (!regex.matches(monthYear)) return null
-    val [month, year] = monthYear.split("/").map { it.toInt() }
-    val localDate = if (start) LocalDate(year, month, 1) else LocalDate(year, month, 1).plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
-    return localDate.atTime(0, 0).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-}
-
-private fun convertUnixTimeToMonthYear(unixTime: Long): String {
-    val instant = Instant.fromEpochMilliseconds(unixTime)
-    val localDate = instant.toLocalDateTime(TimeZone.currentSystemDefault()).date
-    val monthYearFormat = LocalDate.Format {
-        monthNumber()
-        char('/')
-        year()
-    }
-    return localDate.format(monthYearFormat)
-}
-
-@Composable
-fun DatesFilterDialog(from: Long? = null, to: Long? = null, oldestDate: Long, onDismiss: ()->Unit, callback: (Long, Long) -> Unit) {
-    var timeFilterFrom by remember { mutableLongStateOf(from ?: oldestDate) }
-    var timeFilterTo by remember { mutableLongStateOf(to ?: nowInMillis()) }
-    var useAllTime by remember { mutableStateOf((from == null || from == 0L) && (to == null || to == Long.MAX_VALUE)) }
-    val timeFrom = remember(timeFilterFrom) { if (timeFilterFrom == 0L) oldestDate else timeFilterFrom }
-    val timeTo = remember(timeFilterTo) { if (timeFilterTo == Long.MAX_VALUE) nowInMillis() else timeFilterTo }
-    AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { onDismiss() },
-        title = { Text(stringResource(R.string.dates_filter), style = CustomTextStyles.titleCustom) },
-        text = {
-            Column {
-                if (!useAllTime) {
-                    var error by remember { mutableStateOf("") }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.statistics_start_month))
-                        MonthYearInput(convertUnixTimeToMonthYear(timeFrom),  onError = { error = it }) { timeFilterFrom = convertMonthYearToUnixTime(it) ?: timeFrom; error = "" }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.statistics_end_month))
-                        MonthYearInput(convertUnixTimeToMonthYear(timeTo), onError = { error = it }) { timeFilterTo = convertMonthYearToUnixTime(it, false) ?: timeTo; error = "" }
-                    }
-                    if (error.isNotBlank()) Text(error)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = useAllTime, onCheckedChange = {
-                        useAllTime = it
-                        if (!useAllTime) {
-                            timeFilterFrom = convertMonthYearToUnixTime(convertUnixTimeToMonthYear(timeFrom)) ?: timeFrom
-                            timeFilterTo = convertMonthYearToUnixTime(convertUnixTimeToMonthYear(timeTo), false) ?: timeTo
-                        }
-                    })
-                    Text(stringResource(R.string.statistics_filter_all_time))
-                }
-                Text(stringResource(R.string.statistics_speed_not_counted))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (useAllTime) {
-                    timeFilterFrom = 0L
-                    timeFilterTo = Long.MAX_VALUE
-                }
-                Logd(TAG) { "timeFilterFrom: $timeFilterFrom timeFilterTo: $timeFilterTo"}
-                callback(timeFilterFrom, timeFilterTo)
-                onDismiss()
-            }) { Text(text = "OK") }
-        },
-        dismissButton = { TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.cancel_label)) } }
-    )
-}
-
-@Composable
 fun MulticastDialog(selected: List<Episode>, onDismiss: ()->Unit) {
     val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
     val udpPort = rememberTextFieldState(initialText = appAttribs.udpPort.toString())
@@ -1781,7 +1360,7 @@ fun MulticastDialog(selected: List<Episode>, onDismiss: ()->Unit) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
                     for ((_, _, name) in receivers) FilterChip(label = { Text(name) }, selected = false, onClick = {})
                 }
-                TextField(state = synthName, label = { Text("in " + stringResource(R.string.synthetic)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().padding(end = 8.dp))
+                TextField(state = synthName, label = { Text(stringResource(R.string.synthetic)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().padding(end = 8.dp))
             }
         },
         confirmButton = {
@@ -1819,10 +1398,10 @@ fun ConfirmAddToFeed(onDismiss: () -> Unit, cb: suspend (Feed)-> Unit) {
                     if (synthetics.isNotEmpty()) items(synthetics, key = { it.id }) { f ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = toFeed == f, onClick = { toFeed = f; showComfirmButton = true })
-                            Text(f.title ?: "No title", color = textColor)
+                            Text(f.title ?: stringResource(R.string.kuchusen_no_title), color = textColor)
                         }
                     }
-                    item(key = "show_new_feed") { Text(stringResource(R.string.new_synthetic_feed), color = buttonColor, modifier = Modifier.clickable { showNewFeedField = !showNewFeedField}) }
+                    item(key = "show_new_feed") { SkPill(stringResource(R.string.new_synthetic_feed), opens = true) { showNewFeedField = !showNewFeedField} }
                 } else AmendSyntheticFeed(name_ = "", onDismiss = { showNewFeedField = false }) {
                     toFeed = it
                     synthetics += it

@@ -102,7 +102,8 @@ fun episodeById(id: Long): Episode? = realm.query(Episode::class).query("id == $
 
 fun episodesByIds(ids: List<Long>): List<Episode> = realm.query(Episode::class).query("id == $0", ids).find()
 
-fun getHistoryAsFlow(feedId: Long = 0L, start: Long = 0L, end: Long = nowInMillis(), filter: EpisodeFilter? = null, sortOrder: EpisodeSortOrder = EpisodeSortOrder.PLAYED_DATE_DESC): Flow<ResultsChange<Episode>> {
+/** What was played, begun, marked, rated, commented on or downloaded between [start] and [end]. */
+fun historyQueryString(start: Long, end: Long): String {
     val completionStr = "(playbackCompletionTime > $start AND playbackCompletionTime <= $end)"
     val playedStr = "(lastPlayedTime > $start AND lastPlayedTime <= $end)"
     val startStr = "(startTime > $start AND startTime <= $end)"
@@ -110,7 +111,11 @@ fun getHistoryAsFlow(feedId: Long = 0L, start: Long = 0L, end: Long = nowInMilli
     val ratingStr = "(ratingTime > $start AND ratingTime < $end)"
     val commentStr = "(commentTime > $start AND commentTime < $end)"
     val downloadStr = "(downloadTime > $start AND downloadTime < $end)"
-    var qStr = "playState > ${EpisodeState.UNPLAYED.code} AND ($completionStr OR $playedStr OR $startStr OR $stateStr OR $ratingStr OR $commentStr OR $downloadStr)"
+    return "playState > ${EpisodeState.UNPLAYED.code} AND ($completionStr OR $playedStr OR $startStr OR $stateStr OR $ratingStr OR $commentStr OR $downloadStr)"
+}
+
+fun getHistoryAsFlow(feedId: Long = 0L, start: Long = 0L, end: Long = nowInMillis(), filter: EpisodeFilter? = null, sortOrder: EpisodeSortOrder = EpisodeSortOrder.PLAYED_DATE_DESC): Flow<ResultsChange<Episode>> {
+    var qStr = historyQueryString(start, end)
     if (feedId > 0L) qStr += " AND feedId == $feedId "
     val fqstr = filter?.queryString()
     if (!fqstr.isNullOrBlank()) qStr += " AND $fqstr "

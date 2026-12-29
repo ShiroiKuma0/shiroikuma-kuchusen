@@ -107,7 +107,8 @@ class PlayQueue : RealmObject {
         if (binLimit <= 0) return
         if (idsBinList.size > binLimit * 1.2) {
             val newSize = (0.8 * binLimit).toInt()
-            val subList = idsBinList.take(newSize)
+            // The latest are at the end; those are the ones to keep.
+            val subList = idsBinList.takeLast(newSize)
             idsBinList.clear()
             idsBinList.addAll(subList)
         }

@@ -43,7 +43,7 @@ class FeedFilter(vararg properties_: String) {
         }
         when {
             properties.contains(States.is_local.name) -> statements.add(" isLocal == true ")
-            properties.contains(States.remote.name) -> statements.add(" downloadUrl == nil OR isLocal == false ")
+            properties.contains(States.remote.name) -> statements.add(" (downloadUrl == nil OR isLocal == false) ")
         }
 
         val typeQuerys = mutableListOf<String>()
@@ -83,7 +83,7 @@ class FeedFilter(vararg properties_: String) {
         val audoDeleteQuerys = mutableListOf<String>()
         if (properties.contains(States.global_auto_delete.name)) audoDeleteQuerys.add(" autoDelete == ${Feed.AutoDeleteAction.GLOBAL.code} ")
         if (properties.contains(States.always_auto_delete.name)) audoDeleteQuerys.add(" autoDelete == ${Feed.AutoDeleteAction.ALWAYS.code} ")
-        if (properties.contains(States.never_auto_delete.name)) audoDeleteQuerys.add(" playSpeed == ${Feed.AutoDeleteAction.NEVER.code} ")
+        if (properties.contains(States.never_auto_delete.name)) audoDeleteQuerys.add(" autoDelete == ${Feed.AutoDeleteAction.NEVER.code} ")
         if (audoDeleteQuerys.isNotEmpty()) {
             val query = StringBuilder(" (" + audoDeleteQuerys[0])
             if (audoDeleteQuerys.size > 1) for (r in audoDeleteQuerys.subList(1, audoDeleteQuerys.size)) {

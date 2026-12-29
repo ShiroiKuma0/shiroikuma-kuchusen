@@ -12,6 +12,69 @@ Rebased onto upstream **12.29.3** (commit `ab0d2a7`, 2026-12-24) — 54 commits 
 
 ### 白い熊 空中線
 
+- **A new look for the whole app: yellow on black.** The blurred cover backgrounds are gone, every
+  button is an outlined pill, every icon is coloured by what it does, and dialogs, menus, switches,
+  tabs, lists and the drawer share one style.
+- **A Home page.** The app opens on it: “Continue”, “New episodes”, “Podcasts”, and “Add podcast”,
+  which searches by name or takes a feed address. A start page of “Library” moves to Home once; it
+  can be set back in the settings.
+- **The podcast page** has a head that folds away on scrolling and the tabs Episodes, About,
+  Statistics and Settings. Its filter is part of the page: a search field, a bar of the episode
+  states with their counts, what is on as tokens, and all groups in place instead of in a dialog.
+- **The episode page, the player page and the bottom bar** are redrawn, with controls that can be
+  told apart. Selecting several episodes shows one bar with a menu.
+- **The 白い熊 空中線 UI page** is rebuilt as folding sections with an index, a search field and
+  previews. Each kind of item has its own colour, and the language of the app is chosen there:
+  Japanese, English or simplified Chinese.
+- **Upstream’s choice of theme is removed** — light, dark, black and dynamic colours. The app is
+  always coloured by the UI page; the widget and the show notes follow it too.
+- **Fixed: podcasts that stood at 0:00.** At 1.00× upstream hands an MP3 to the phone’s audio chip, which
+  on Huawei’s EMUI never reports how far it has played. The app now always decodes the audio itself.
+- **Playback errors name the episode and the reason** in plain words, and an output that does not move is
+  tried again twice instead of without end.
+- **Adding a podcast by its address.** The search field says that it takes one and has a “Paste” button; an
+  address is opened on either tab, never sent to the search services, and not kept in the history.
+- **Podcasts with a login.** A feed that needs a username and password asks for them. The login is used for
+  updating, playing and downloading, and only with the podcast’s own servers.
+- **Sharing warns about private addresses** — those that look made for one listener — and offers to share
+  the episode without the address.
+- **Fixed: “Skip silence” in a podcast’s settings.** “On” saved “Off”, and the stored choice was not shown
+  (an upstream fault).
+- **Facets, Search and Online search have the filters of the podcast page**: a search field with the count,
+  the bar of the episode states, what is on as tokens, and all groups in place instead of in dialogs.
+  - **Facets:** a pill picks the list; each list has a name, an icon and its own filter and order, which it
+    now really keeps. Every list can be filtered, also those with chapters, captions or a timer.
+  - **Search** follows the typing. The words are looked for in the places chosen under “Search in”; a word
+    with an apostrophe no longer breaks the search.
+  - **Online search:** the service is chosen on the page. Words brought along from another page are searched
+    for at once, and a search that fails says why and can be repeated.
+- **Queues** are redrawn: a pill picks the queue; Queue, Bin, Podcasts and Settings are tabs; the episodes are
+  cards. The filters only change what is seen. “Queue order” rearranges the queue itself and asks first;
+  “By hand” unlocks it, and the cards are dragged by a handle.
+- **The Library** has a search field that filters while typing, a bar with “New episodes”, “Nothing new” and
+  “Refresh failed”, and all filters and orders in one place instead of in two dialogs. Each podcast says in words
+  how much there is of it and when it was refreshed; a failed refresh is marked in red.
+- **A podcast’s settings** are redrawn: every setting shows its value and what it does. “Sort” and “Filter” are
+  one row whose filters unfold on the page. A new title no longer changes the video mode (an upstream fault).
+- **Statistics:** the period is chosen on the page — all time, this month, this year, or from one month to another —
+  and “this month” and “this year” move along with the calendar. The last day of the last month now counts, and
+  the tab “Months” follows a change at once (upstream faults).
+- **Facets, History:** the same row of periods stands on the page, in place of the dialog “Between dates”.
+- **A podcast not yet subscribed to:** its list of episodes has a search field and the orders on the page.
+- **Automatic downloads: one of the words in “Only with” is enough**, as the settings always said; upstream
+  asked for all of them. A podcast with several such words now takes more episodes.
+- **Fixed: labels squeezed to one letter per line** in the filter row, and an olive strip round the bottom bar.
+- **Fixed: faults of upstream in the lists of podcasts and queues.** The Library’s filters “Auto delete: never”
+  and “not local” gave wrong results; a removed queue left its entries behind; a full bin threw away its latest
+  episodes instead of its oldest; saving one of the two word lists for automatic downloads could empty the other.
+- **Fixed: the launcher shortcuts “Search feeds online” and “Refresh”.** The first named no app; “Refresh”
+  would in addition have opened the app without refreshing.
+- **The launcher shortcuts’ icons** are yellow on black, all five; three stood on a light grey ground.
+- **Times that can be tapped are pills** — chapters, marks and timers — and so are the notes of marks and to-dos.
+- **Fixed: the back button of an episode opened from Home** did nothing, nor did pulling the page down; the
+  article’s back arrow now returns to the episode.
+- **Fixed: two sort orders of the Library.** Sorting by “Visited” and by “Commented” used the wrong
+  dates (an upstream fault).
 - **The app is fully in Japanese.** The 81 texts the fork added and the 389 that upstream had left in
   English are translated, and ten broken entries are corrected (“Construção”, “Spicify” and others).
 - **The version names the upstream commit.** The name carries the date, time and hash of the

@@ -2,6 +2,7 @@ package ac.mdiq.podcini.activity
 
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
+import ac.mdiq.podcini.ui.house.look
 import ac.mdiq.podcini.config.AppConfig.initialize
 import ac.mdiq.podcini.storage.database.getFeedList
 import ac.mdiq.podcini.storage.database.queuesLive
@@ -27,9 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -54,6 +55,8 @@ import kotlinx.coroutines.launch
 class ShortcutsActivity : ComponentActivity() {
     private var feedItems by mutableStateOf<List<Feed>>(listOf())
     private var queueList by mutableStateOf<List<PlayQueue>>(listOf())
+
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(ac.mdiq.podcini.ui.sk.SkLanguage.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +85,7 @@ class ShortcutsActivity : ComponentActivity() {
                                                 checkedIndex = index
                                                 checked = it
                                             })
-                                            Text(item.title ?: "No title", color = textColor, style = MaterialTheme.typography.titleSmall)
+                                            Text(item.title ?: stringResource(R.string.kuchusen_no_title), color = textColor, style = MaterialTheme.typography.titleSmall)
                                         }
                                     }
                                 }
@@ -109,14 +112,14 @@ class ShortcutsActivity : ComponentActivity() {
                                 Text(stringResource(R.string.select_facet), color = textColor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
                                 var checkedName by remember { mutableStateOf("") }
                                 LazyColumn(state = lazyListState, modifier = Modifier.weight(1f).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    itemsIndexed(QuickAccess.entries) { index, item ->
+                                    itemsIndexed(QuickAccess.entries.filter { it != QuickAccess.None && it != QuickAccess.Custom }) { index, item ->
                                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { checkedName = item.name }) {
                                             var checked by remember { mutableStateOf(false) }
                                             Checkbox(checked = checkedName == item.name, onCheckedChange = {
                                                 checkedName = item.name
                                                 checked = it
                                             })
-                                            Text(item.name, color = textColor, style = MaterialTheme.typography.titleSmall)
+                                            Text(stringResource(item.look.name), color = textColor, style = MaterialTheme.typography.titleSmall)
                                         }
                                     }
                                 }
@@ -177,8 +180,8 @@ class ShortcutsActivity : ComponentActivity() {
                 putExtra(MainActivity.Extras.facet_name.name, name)
             }
             val pinShortcutInfo = ShortcutInfoCompat.Builder(context, "id_$name")
-                .setShortLabel(name)
-                .setIcon(IconCompat.createWithResource(this, R.drawable.baseline_view_in_ar_24))
+                .setShortLabel(getString(QuickAccess.valueOf(name).look.name))
+                .setIcon(IconCompat.createWithResource(this, R.drawable.ic_facets_shortcut))
                 .setIntent(detailIntent)
                 .build()
             ShortcutManagerCompat.requestPinShortcut(context, pinShortcutInfo, null)

@@ -1,5 +1,22 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.house.PeriodRow
+import ac.mdiq.podcini.ui.house.firstMoment
+import ac.mdiq.podcini.ui.house.SettingNote
+import ac.mdiq.podcini.ui.sk.HouseTab
+import ac.mdiq.podcini.ui.sk.HouseTabBar
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Download
+import ac.mdiq.podcini.ui.house.PageHeading
+import ac.mdiq.podcini.ui.house.houseCard
+import ac.mdiq.podcini.ui.sk.SkDivider
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import ac.mdiq.podcini.ui.sk.SkGreen
+import ac.mdiq.podcini.ui.sk.SkGray
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -15,7 +32,6 @@ import ac.mdiq.podcini.storage.specs.EpisodeState.Companion.fromCode
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.durationStringShort
 import ac.mdiq.podcini.ui.compose.ConfirmDialog
-import ac.mdiq.podcini.ui.compose.DatesFilterDialog
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.borderColor
 import ac.mdiq.podcini.ui.compose.buttonColor
@@ -27,7 +43,6 @@ import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
 import ac.mdiq.podcini.utils.format
 import ac.mdiq.podcini.utils.formatMMDDYY
 import ac.mdiq.podcini.utils.formatShortFileSize
-import android.view.Gravity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -46,28 +61,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenu
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -95,16 +105,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle
@@ -145,7 +152,9 @@ class StatisticsVM: ViewModel() {
     var statsResult by mutableStateOf(StatisticsResult())
 
     var chartData by mutableStateOf<LineChartData?>(null)
-    var timeFilterFrom by mutableLongStateOf(appAttribsFlow!!.value.statisticsFrom)
+    /** The first moment as it was chosen: a time, or one of the two that move along. */
+    var periodFrom by mutableLongStateOf(appAttribsFlow!!.value.statisticsFrom)
+    var timeFilterFrom by mutableLongStateOf(firstMoment(appAttribsFlow!!.value.statisticsFrom))
     var timeFilterTo by mutableLongStateOf(appAttribsFlow!!.value.statisticsUntil.takeIf { it != 0L } ?: Long.MAX_VALUE)
     var numDays by mutableIntStateOf(1)
     var periodText by mutableStateOf("")
@@ -157,8 +166,12 @@ class StatisticsVM: ViewModel() {
     internal var downloadChartData by mutableStateOf<LineChartData?>(null)
 
     internal fun setTimeFilter(timeFilterFrom_: Long, timeFilterTo_: Long) {
-        timeFilterFrom = timeFilterFrom_
+        periodFrom = timeFilterFrom_
+        timeFilterFrom = firstMoment(timeFilterFrom_)
         timeFilterTo = timeFilterTo_
+        // Every tab counts anew.
+        monthStats = listOf()
+        monthlyMaxDataValue = 1f
         appIOScope.launch {
             upsert(appAttribsFlow!!.value) {
                 it.statisticsFrom = timeFilterFrom_
@@ -197,7 +210,7 @@ class StatisticsVM: ViewModel() {
                     val toMillis = if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()
                     val dateFrom = Instant.fromEpochMilliseconds(fromMillis).toLocalDateTime(tz).date
                     val dateTo = Instant.fromEpochMilliseconds(toMillis).toLocalDateTime(tz).date
-                    "${dateFrom.formatMMDDYY()} to ${dateTo.formatMMDDYY()}"
+                    "${dateFrom.formatMMDDYY()} – ${dateTo.formatMMDDYY()}"
                 }
             } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
         }
@@ -291,24 +304,17 @@ fun StatisticsScreen() {
     }
 
     val showResetDialog = remember { mutableStateOf(false) }
-    var showFilterDialog by remember { mutableStateOf(false) }
 
     @Composable
     fun MyTopAppBar() {
         var expanded by remember { mutableStateOf(false) }
-        val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
+        val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, SkGreen, 0.5f)
         Box {
             TopAppBar(title = { Text("") }, navigationIcon = { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_chart_box), contentDescription = "Open Drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { drawerController?.open() }) },
                 actions = {
-                    if (vm.selectedTabIndex.intValue <= 2) {
-                        IconButton(onClick = { showFilterDialog = true }) {
-                            val filterColor = if (vm.timeFilterFrom > 0L || vm.timeFilterTo < Long.MAX_VALUE) buttonAltColor else textColor
-                            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_filter), tint = filterColor, contentDescription = "filter")
-                        }
-                    }
                     IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                     DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                        if (vm.selectedTabIndex.intValue == 0 || vm.selectedTabIndex.intValue == 1) DropdownMenuItem(text = { Text(stringResource(R.string.statistics_reset_data)) }, onClick = {
+                        if (vm.selectedTabIndex.intValue == 0 || vm.selectedTabIndex.intValue == 1) DropdownMenuItem(act = R.string.statistics_reset_data, text = { Text(stringResource(R.string.statistics_reset_data)) }, onClick = {
                             showResetDialog.value = true
                             expanded = false
                         })
@@ -378,7 +384,6 @@ fun StatisticsScreen() {
                 Spacer(Modifier.weight(0.2f))
                 val dateText = remember(vm.date) { if (vm.date == Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) context.getString(R.string.statistics_today) else vm.date.formatMMDDYY() }
                 TextButton(onClick = {
-                    facetsMode = QuickAccess.Custom
                     facetsCustomTag = dateText
                     facetsCustomQuery = realm.query(Episode::class).query("id IN $0", vm.statsOfDay.episodes.map { it.id })
                     navTo(Facets(modeName = QuickAccess.Custom.name))
@@ -404,10 +409,11 @@ fun StatisticsScreen() {
                 Spacer(Modifier.weight(1f))
             }
             OverviewNumbers(vm.statsOfDay.statTotal)
-            TextButton(onClick = { showFilterDialog = true }, modifier = Modifier.padding(top = 20.dp)) { Text(vm.periodText, style = MaterialTheme.typography.headlineSmall) }
+            Text(vm.periodText, color = textColor, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 20.dp))
             OverviewNumbers(vm.statsResult.statTotal)
             Text(stringResource(R.string.daily_average), style = MaterialTheme.typography.headlineSmall, color = textColor, modifier = Modifier.padding(top = 20.dp))
             OverviewNumbers(vm.statsResult.statTotal, vm.numDays)
+            SettingNote(stringResource(R.string.statistics_speed_not_counted), Modifier.padding(vertical = 20.dp))
         }
     }
 
@@ -501,7 +507,6 @@ fun StatisticsScreen() {
             val end = nextMonth.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() - 1000
             val episodes = resultFrom(start, end).episodes
             if (episodes.isNotEmpty()) {
-                facetsMode = QuickAccess.Custom
                 facetsCustomTag = "$year.$month"
                 facetsCustomQuery = realm.query(Episode::class).query("id IN $0", episodes.map { it.id })
                 navTo(Facets(modeName = QuickAccess.Custom.name))
@@ -578,26 +583,21 @@ fun StatisticsScreen() {
             } catch (error: Throwable) { Logs(TAG, error) }
         }
     }
-    if (showFilterDialog) DatesFilterDialog(from = vm.timeFilterFrom, to = vm.timeFilterTo, oldestDate = vm.statsResult.oldestDate, onDismiss = { showFilterDialog = false} ) { from, to ->
-        Logd(TAG) { "confirm DatesFilterDialog ${vm.timeFilterFrom} $from ${vm.timeFilterTo} $to" }
+    fun choosePeriod(from: Long, to: Long) {
         vm.setTimeFilter(from, to)
         vm.chartData = null
         vm.statisticsState++
     }
-    val tabTitles = listOf(R.string.overview, R.string.feeds, R.string.months_statistics_label, R.string.downloads_label)
+
     Scaffold(topBar = { MyTopAppBar() }) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                tabTitles.forEachIndexed { index, titleRes ->
-                    Tab(modifier = Modifier.wrapContentWidth().padding(horizontal = 2.dp, vertical = 4.dp).background(shape = RoundedCornerShape(8.dp),
-                        color = if (vm.selectedTabIndex.intValue == index) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else { Color.Transparent }),
-                        selected = vm.selectedTabIndex.intValue == index,
-                        onClick = { vm.selectedTabIndex.intValue = index },
-                        text = { Text(text = stringResource(titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
-                            color = if (vm.selectedTabIndex.intValue == index) MaterialTheme.colorScheme.primary else { MaterialTheme.colorScheme.onSurface }) }
-                    )
-                }
-            }
+            HouseTabBar(listOf(
+                HouseTab("0", stringResource(R.string.overview), Icons.Rounded.BarChart, SkRole.TAB_ICON_STATISTICS),
+                HouseTab("1", stringResource(R.string.feeds), Icons.Rounded.Podcasts, SkRole.TAB_ICON_ABOUT),
+                HouseTab("2", stringResource(R.string.months_statistics_label), Icons.Rounded.CalendarMonth, SkRole.EPISODE_DATE_ICON),
+                HouseTab("3", stringResource(R.string.downloads_label), Icons.Rounded.Download, SkRole.EPISODE_DOWNLOAD_ICON),
+            ), vm.selectedTabIndex.intValue.toString(), Modifier.padding(horizontal = 14.dp)) { vm.selectedTabIndex.intValue = it.toInt() }
+            if (vm.selectedTabIndex.intValue <= 2) PeriodRow(vm.periodFrom, vm.timeFilterTo, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), oldest = vm.statsResult.oldestDate, onChoose = ::choosePeriod)
             when (vm.selectedTabIndex.intValue) {
                 0 -> Overview()
                 1 -> Feeds()
@@ -618,7 +618,7 @@ class LineChartData(val values: MutableList<Float>) {
     }
     fun getComposeColorOfItem(index: Int): Color {
         val pc = if (sum == 0f) 0f else values[index] / sum
-        if (pc <= 0.01) return Color.Gray
+        if (pc <= 0.01) return SkGray
         return Color(COLOR_VALUES[index % COLOR_VALUES.size])
     }
     companion object {
@@ -832,10 +832,11 @@ private fun resultFrom(timeFrom: Long, timeTo: Long, feedId: Long = 0L, forDL: B
     return resultOf(episodes, feedId, forDL)
 }
 
+/** The figures of one podcast and the episodes they were counted from; [below] stands under the list and gets those episodes. */
 @Composable
-fun FeedStatisticsDialog(title: String, feedId: Long, timeFrom: Long, timeTo: Long, showOpenFeed: Boolean = false, onDismiss: () -> Unit) {
-    var fStat by remember { mutableStateOf(FeedStatistics()) }
-    var episodes by remember { mutableStateOf<List<Episode>>(listOf())  }
+fun FeedStatisticsContent(feedId: Long, timeFrom: Long, timeTo: Long, modifier: Modifier = Modifier, below: @Composable (List<Episode>) -> Unit = {}) {
+    var fStat by remember(feedId) { mutableStateOf(FeedStatistics()) }
+    var episodes by remember(feedId) { mutableStateOf<List<Episode>>(listOf())  }
     fun loadStatistics() {
         try {
             val data = resultFrom(timeFrom, timeTo, feedId)
@@ -848,41 +849,39 @@ fun FeedStatisticsDialog(title: String, feedId: Long, timeFrom: Long, timeTo: Lo
             episodes = data.episodes
         } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
     }
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { loadStatistics() } }
+    LaunchedEffect(feedId) { withContext(Dispatchers.IO) { loadStatistics() } }
+    Column(modifier) {
+        OverviewNumbers(fStat.item)
+        Row {
+            Text(stringResource(R.string.downloaded_label)+": ", color = textColor, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text("${fStat.item.episodesDownloadCount} ${formatShortFileSize(fStat.item.totalDownloadSize)}", color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(5.dp))
+        SkDivider()
+        Box(modifier = Modifier.weight(1f)) { EpisodeLazyColumn(episodes, showCoverImage = false, showActionButtons = false) }
+        below(episodes)
+    }
+}
+
+/** Shows [episodes] as a list of its own, on the page of the facets. */
+fun openAsFacet(title: String, episodes: List<Episode>) {
+    facetsCustomTag = title
+    facetsCustomQuery = realm.query(Episode::class).query("id IN $0", episodes.map { it.id })
+    navTo(Facets(modeName = QuickAccess.Custom.name))
+}
+
+@Composable
+fun FeedStatisticsDialog(title: String, feedId: Long, timeFrom: Long, timeTo: Long, showOpenFeed: Boolean = false, onDismiss: () -> Unit) {
     Popup(alignment = Alignment.Center, onDismissRequest = { onDismiss() }, properties = PopupProperties(focusable = false, dismissOnClickOutside = false)) {
-        val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
-        dialogWindowProvider?.window?.setGravity(Gravity.TOP)
-        Surface(shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, borderColor), modifier = Modifier.fillMaxWidth(0.95f).fillMaxHeight(0.85f)) {
-            Column(modifier = Modifier.fillMaxWidth(0.90f)) {
-                Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) { Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                OverviewNumbers(fStat.item)
-                HorizontalDivider(thickness = 1.dp)
-                Row {
-                    Text(stringResource(R.string.downloaded_label)+": ", color = textColor, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    Text("${fStat.item.episodesDownloadCount} ${formatShortFileSize(fStat.item.totalDownloadSize)}", color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(5.dp))
-                HorizontalDivider(thickness = 5.dp)
-                Box(modifier = Modifier.weight(1f)) { EpisodeLazyColumn(episodes, showCoverImage = false, showActionButtons = false) }
-                HorizontalDivider()
-                Row {
-                    TextButton(onClick = { onDismiss() }) { Text(text = stringResource(R.string.cancel_label)) }
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = {
-                        facetsMode = QuickAccess.Custom
-                        facetsCustomTag = title
-                        facetsCustomQuery = realm.query(Episode::class).query("id IN $0", episodes.map { it.id })
-                        navTo(Facets(modeName = QuickAccess.Custom.name))
-                        onDismiss()
-                    }) { Text(text = stringResource(R.string.episodes_label)) }
-                    if (showOpenFeed) {
-                        Spacer(Modifier.weight(0.5f))
-                        TextButton(onClick = { navTo(FeedDetails(feedId = feedId)); onDismiss() }) { Text(text = stringResource(R.string.open_feed)) }
-                    }
+        Column(Modifier.fillMaxWidth(0.95f).fillMaxHeight(0.85f).houseCard(frame = SkRole.CARD_FRAME, ground = SkRole.GROUND).padding(14.dp)) {
+            PageHeading(title, Icons.Rounded.BarChart, SkRole.TAB_ICON_STATISTICS)
+            FeedStatisticsContent(feedId, timeFrom, timeTo, Modifier.weight(1f)) { episodes ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    SkPill(stringResource(R.string.cancel_label), onClick = onDismiss)
+                    SkPill(stringResource(R.string.episodes_label), opens = true) { openAsFacet(title, episodes); onDismiss() }
+                    if (showOpenFeed) SkPill(stringResource(R.string.open_feed), main = true, opens = true) { navTo(FeedDetails(feedId = feedId)); onDismiss() }
                 }
             }
         }
     }
 }
-
-

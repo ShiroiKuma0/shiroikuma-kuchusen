@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.ui.screens.prefscreens
 
+import ac.mdiq.podcini.ui.sk.SkRed
+import ac.mdiq.podcini.ui.sk.SkGreen
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.forceRestart
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
@@ -71,14 +73,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -92,7 +94,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -221,12 +222,12 @@ fun NetworkStorageScreen() {
                     }
                     withContext(Dispatchers.Main) {
                         message = context.getString(R.string.proxy_test_successful)
-                        messageColor = Color.Green
+                        messageColor = SkGreen
                         setTestRequired(false)
                     }
                 } catch (e: Throwable) {
                     Logs("DownloadsPreferencesScreen", e)
-                    messageColor = Color.Red
+                    messageColor = SkRed
                     message = context.getString(R.string.proxy_test_failed) + ":" + e.message
                     setTestRequired(true)
                 }
@@ -294,7 +295,7 @@ fun NetworkStorageScreen() {
         CommonPopupCard(onDismiss = { showProgress = false }) {
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(strokeWidth = 10.dp, color = textColor, modifier = Modifier.size(50.dp).align(Alignment.TopCenter))
-                Text("Loading...", color = textColor, modifier = Modifier.align(Alignment.BottomCenter))
+                Text(stringResource(R.string.kuchusen_loading), color = textColor, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
     }
@@ -480,7 +481,7 @@ fun NetworkStorageScreen() {
                             if (num.toIntOrNull() == null) num = EpisodeCleanupOptions.Never.num.toString()
                             appIOScope.launch { upsert(appPrefs) { it.episodeCleanup = num} }
                             showCleanupOptions = false
-                        }) { Text(text = "OK") }
+                        }) { Text(text = stringResource(R.string.OK)) }
                     },
                     dismissButton = { TextButton(onClick = { showCleanupOptions = false }) { Text(stringResource(R.string.cancel_label)) } }
                 )
@@ -526,7 +527,7 @@ fun NetworkStorageScreen() {
                         if (optionsDiff.contains(MobileUpdateOptions.feed_refresh.name) || optionsDiff.contains(MobileUpdateOptions.auto_download.name))
                             checkAndScheduleUpdateTaskOnce(replace = true, force = true)
                         showMeteredNetworkOptions = false
-                    }) { Text(text = "OK") }
+                    }) { Text(text = stringResource(R.string.OK)) }
                 },
                 dismissButton = { TextButton(onClick = { showMeteredNetworkOptions = false }) { Text(stringResource(R.string.cancel_label)) } }
             )

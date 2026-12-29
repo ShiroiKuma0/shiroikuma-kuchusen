@@ -1,21 +1,20 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.house.PeriodRow
+import ac.mdiq.podcini.ui.house.firstMoment
+import androidx.compose.runtime.LaunchedEffect
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.config.settings.MediaFilesTransporter
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.storage.database.appAttribsFlow
-import ac.mdiq.podcini.storage.database.buildListInfo
 import ac.mdiq.podcini.storage.database.feedsMap
 import ac.mdiq.podcini.storage.database.getEpisodes
-import ac.mdiq.podcini.storage.database.getEpisodesAsFlow
-import ac.mdiq.podcini.storage.database.getEpisodesAsListFlow
 import ac.mdiq.podcini.storage.database.getFeedList
-import ac.mdiq.podcini.storage.database.getHistoryAsFlow
+import ac.mdiq.podcini.storage.database.historyQueryString
 import ac.mdiq.podcini.storage.database.inQueueEpisodeIdSet
 import ac.mdiq.podcini.storage.database.queueToVirtual
 import ac.mdiq.podcini.storage.database.realm
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.ARCHIVED_VOLUME_ID
@@ -28,68 +27,78 @@ import ac.mdiq.podcini.storage.specs.EpisodeFilter.PlayStatus
 import ac.mdiq.podcini.storage.specs.EpisodeFilter.RatingState
 import ac.mdiq.podcini.storage.specs.EpisodeFilter.States
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
-import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.reorderWith
-import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.sortPairOf
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.utils.UnifiedFile
 import ac.mdiq.podcini.storage.utils.mediaDir
 import ac.mdiq.podcini.ui.actions.ButtonTypes
 import ac.mdiq.podcini.ui.actions.SwipeActions
 import ac.mdiq.podcini.ui.compose.AssociatedFeedsGrid
-import ac.mdiq.podcini.ui.compose.DatesFilterDialog
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.EpisodeScreen
-import ac.mdiq.podcini.ui.compose.EpisodeSortDialog
-import ac.mdiq.podcini.ui.compose.EpisodesFilterDialog
-import ac.mdiq.podcini.ui.compose.InforBar
-import ac.mdiq.podcini.ui.compose.PlayRandom
 import ac.mdiq.podcini.ui.compose.StatusRowMode
-import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.episodeForInfo
-import ac.mdiq.podcini.ui.compose.filterChipBorder
-import ac.mdiq.podcini.ui.compose.textColor
+import ac.mdiq.podcini.ui.compose.showSwipeActionsDialog
+import ac.mdiq.podcini.ui.compose.startRandom
+import ac.mdiq.podcini.ui.house.FacetDialog
+import ac.mdiq.podcini.ui.house.FoldUnder
+import ac.mdiq.podcini.ui.house.PODCAST_PINS
+import ac.mdiq.podcini.ui.house.PageHead
+import ac.mdiq.podcini.ui.house.RoundBox
+import ac.mdiq.podcini.ui.house.SearchPill
+import ac.mdiq.podcini.ui.house.ShareState
+import ac.mdiq.podcini.ui.house.episodeFilters
+import ac.mdiq.podcini.ui.house.inOrder
+import ac.mdiq.podcini.ui.house.ink
+import ac.mdiq.podcini.ui.house.labelSize
+import ac.mdiq.podcini.ui.house.lengthWords
+import ac.mdiq.podcini.ui.house.look
+import ac.mdiq.podcini.ui.house.noteSize
+import ac.mdiq.podcini.ui.house.settled
+import ac.mdiq.podcini.ui.house.shareState
+import ac.mdiq.podcini.ui.house.shareStates
+import ac.mdiq.podcini.ui.house.words
+import ac.mdiq.podcini.ui.sk.FilterDragLayer
+import ac.mdiq.podcini.ui.sk.FilterItem
+import ac.mdiq.podcini.ui.sk.FilterRow
+import ac.mdiq.podcini.ui.sk.FilterShareBar
+import ac.mdiq.podcini.ui.sk.SkMenuDivider
+import ac.mdiq.podcini.ui.sk.SkMenuItem
+import ac.mdiq.podcini.ui.sk.SkMenuToggle
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.rememberFilterHead
+import ac.mdiq.podcini.ui.sk.skFold
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.formatMMDDYY
-import ac.mdiq.podcini.utils.timeIt
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,21 +107,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -120,15 +119,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.xilinjia.krdb.query.RealmQuery
 import io.ktor.http.decodeURLQueryComponent
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -140,235 +139,145 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 
 enum class QuickAccess {
     New, Planned, Repeats, Due, Liked, Todos, Timers, Commented, Tagged, Recorded, Queued, Downloaded, Chaptered, Captions, Transcript, History, Archived, Frozen, All, Custom, None;
 }
 
-var facetsMode by mutableStateOf(QuickAccess.None)
-
+/** A list another page hands over: its name and what it asks for. It is shown as [QuickAccess.Custom]. */
 var facetsCustomTag by mutableStateOf("")
 
-var facetsCustomQuery: RealmQuery<Episode> = realm.query(Episode::class)
+var facetsCustomQuery: RealmQuery<Episode> by mutableStateOf(realm.query(Episode::class))
 
 private val TAG = Screens.Facets.name
 
-class FacetsVM(modeName_: String): ViewModel() {
-    val modeName = modeName_
+/** Stands beside a stored filter whose lines are joined with “one of them is enough”; upstream's queries do not know it and pass it over. */
+private const val JOIN_ANY = "joinAny"
 
-    var tag = TAG+QuickAccess.entries[0]
+private val BY_FEED = setOf(EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
 
-    var date by mutableStateOf<LocalDate?>(null)
+/** What a facet shows: the episodes that are left, how many of the whole list fall into each state, how long they still last and how large their files are. */
+class FacetList(val episodes: List<Episode> = emptyList(), val counts: Map<ShareState, Int> = emptyMap(), val left: Long = 0, val megabytes: Long = 0)
 
-    var facetsPrefsJob: Job? by mutableStateOf(null)
+class FacetsVM(modeName: String): ViewModel() {
     var facetsPrefs: FacetsPrefs = realm.query(FacetsPrefs::class).query("id == 0").first().find() ?: upsertBlk(FacetsPrefs()) {}
 
-    var listIdentity by mutableStateOf("")
+    /** The facet shown. */
+    var mode by mutableStateOf(QuickAccess.All)
+        private set
 
-    var infoBarText by mutableStateOf("")
-    val filterButtonColor = mutableStateOf(Color.White)
+    private var stored by mutableStateOf("")
+    private var _sortOrder by mutableStateOf(EpisodeSortOrder.DATE_DESC)
+
+    /** The facet's own order, kept with it. */
+    var sortOrder: EpisodeSortOrder
+        get() = _sortOrder
+        set(s) {
+            _sortOrder = s
+            val name = mode.name
+            facetsPrefs = upsertBlk(facetsPrefs) { it.sortCodesMap[name] = s.code }
+        }
+
+    /** The facet's own filter, kept with it. */
+    var filter: EpisodeFilter
+        get() = stored.split(",").map { it.trim() }.let { parts -> EpisodeFilter(*(parts - JOIN_ANY).toTypedArray(), andOr = if (JOIN_ANY in parts) "OR" else "AND") }
+        set(f) {
+            stored = (f.propertySet + if (f.andOr == "OR") setOf(JOIN_ANY) else emptySet()).joinToString()
+            val name = mode.name
+            val text = stored
+            facetsPrefs = upsertBlk(facetsPrefs) { it.filtersMap[name] = text }
+        }
+
+    // What narrows the list for now and is not kept: a word, a state of the share bar, a day or a span of days.
+    var query by mutableStateOf("")
+    var chosenState by mutableStateOf<String?>(null)
+    var date by mutableStateOf<LocalDate?>(null)
+    var from by mutableLongStateOf(0L)
+    var to by mutableLongStateOf(Long.MAX_VALUE)
+
+    val hasDays get() = mode == QuickAccess.New || mode == QuickAccess.History
 
     var showFeeds by mutableStateOf(false)
-
-    val spinnerTexts by mutableStateOf(QuickAccess.entries.filter { it != QuickAccess.None }.map { it.name })
-    var curIndex by mutableIntStateOf(0)
-
-    var historyStartDate by mutableLongStateOf(0L)
-    var historyEndDate by mutableLongStateOf(nowInMillis())
-
     var progressing by mutableStateOf(false)
 
-    var incSortConds = listOf<EpisodeSortOrder>()
+    val listIdentity: String get() = "Facets.${mode.name}." + if (mode == QuickAccess.History) "$from-$to" else sortOrder.name
 
-    private var _sortOrder = mutableStateOf(EpisodeSortOrder.fromCode(facetsPrefs.sortCodesMap[facetsMode.name] ?: EpisodeSortOrder.DATE_DESC.code))
-    internal var sortOrder: EpisodeSortOrder
-        get() = _sortOrder.value
-        set(s) {
-            _sortOrder.value = s
-            facetsPrefs = upsertBlk(facetsPrefs) { it.sortCodesMap[facetsMode.name] = s.code }
-        }
-
-    var filterChanged by mutableIntStateOf(0)
-    var filter: EpisodeFilter
-        get() = EpisodeFilter(facetsPrefs.filtersMap[facetsMode.name] ?: "")
-        set(f) {
-            facetsPrefs = upsertBlk(facetsPrefs) { it.filtersMap[facetsMode.name] = f.propertySet.joinToString() }
-        }
-
-    suspend fun updateToolbar(episodes: List<Episode>) {
-        Logd(TAG) { "updateToolbar" }
-        withContext(Dispatchers.IO) {
-            var info = buildListInfo(episodes)
-            if (facetsMode == QuickAccess.Downloaded && episodes.isNotEmpty()) {
-                var sizeMB: Long = 0
-                for (item in episodes) sizeMB += item.size
-                info += " • " + (sizeMB / 1000000) + " MB"
-            }
-            withContext(Dispatchers.Main) {
-                val isFiltered = filter.propertySet.isNotEmpty()
-                filterButtonColor.value = if (isFiltered) Color.Green else Color.White
-                infoBarText = info
-            }
+    /** Shows [next] with the filter and the order it was left with. */
+    fun open(next: QuickAccess) {
+        mode = next
+        query = ""; chosenState = null; date = null; from = 0L; to = Long.MAX_VALUE
+        stored = facetsPrefs.filtersMap[next.name] ?: ""
+        _sortOrder = EpisodeSortOrder.fromCode(facetsPrefs.sortCodesMap[next.name] ?: EpisodeSortOrder.DATE_DESC.code, EpisodeSortOrder.DATE_DESC)
+        // A list handed over by another page is gone with the app; the page opens on the last one of its own.
+        if (next != QuickAccess.Custom) facetsPrefs = upsertBlk(facetsPrefs) {
+            it.prefFacetsCurIndex = next.ordinal
+            it.screenMode = next.name
         }
     }
 
-    private fun buildFlow(): Flow<List<Episode>> {
-        Logd(TAG) { "buildFlow() called" }
-        listIdentity = "Facets.${facetsMode.name}"
-        incSortConds = listOf()
-        val realmFlow = when (facetsMode) {
-            QuickAccess.New -> {
-                listIdentity += ".${sortOrder.name}"
-                val f = EpisodeFilter(EpisodeFilter.PlayStatus.NEW.name).add(filter)
-                date?.let {
-                    val f1 = EpisodeFilter(States.between.name)
-                    f1.pubDateFloor = it.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                    f1.pubDateCeiling = it.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                    Logd(TAG) { "buildFlow New pubDateFloor: ${f1.pubDateFloor} pubDateCeiling: ${f1.pubDateCeiling}"}
-                    f.add(f1)
-                }
-                getEpisodesAsFlow(f, sortOrder).map { it.list }
-            }
-            QuickAccess.Planned -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(PlayStatus.SOON.name, PlayStatus.LATER.name).add(filter), sortOrder)
-            }
-            QuickAccess.Repeats -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(PlayStatus.AGAIN.name, PlayStatus.FOREVER.name).add(filter), sortOrder)
-            }
-            QuickAccess.Due -> {
-                listIdentity += ".${sortOrder.name}"
-                val time = nowInMillis()
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                realm.query(Episode::class).query("playState == ${EpisodeState.AGAIN.code} OR playState == ${EpisodeState.FOREVER.code}").query("repeatTime <= $time").asFlow().map { result ->
-                    val list = result.list.toMutableList()
-                    list.reorderWith(sortOrder)
-                    list.toMutableList()
-                }
-            }
-            QuickAccess.Liked -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(RatingState.good.name, RatingState.superb.name).add(filter), sortOrder)
-            }
-            QuickAccess.Commented -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.has_comments.name).add(filter), sortOrder)
-            }
-            QuickAccess.Tagged -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.tagged.name).add(filter), sortOrder)
-            }
+    private fun dayStart(d: LocalDate) = d.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+
+    /** The whole of the facet, before its filter. */
+    private fun whole(): RealmQuery<Episode> {
+        val all = realm.query(Episode::class)
+        fun of(vararg wanted: String, andOr: String = "AND") = all.query(EpisodeFilter(*wanted, andOr = andOr).queryString())
+        val day = date
+        return when (mode) {
+            QuickAccess.New -> of(PlayStatus.NEW.name).let { q -> if (day == null) q else q.query("pubDate >= ${dayStart(day)} AND pubDate < ${dayStart(day.plus(1, DateTimeUnit.DAY))}") }
+            QuickAccess.Planned -> of(PlayStatus.SOON.name, PlayStatus.LATER.name)
+            QuickAccess.Repeats -> of(PlayStatus.AGAIN.name, PlayStatus.FOREVER.name)
+            QuickAccess.Due -> of(PlayStatus.AGAIN.name, PlayStatus.FOREVER.name).query("repeatTime <= ${nowInMillis()}")
+            QuickAccess.Liked -> of(RatingState.good.name, RatingState.superb.name)
+            QuickAccess.Commented -> of(States.has_comments.name)
+            QuickAccess.Tagged -> of(States.tagged.name)
             QuickAccess.Timers -> {
-                listIdentity += ".${sortOrder.name}"
                 val time = nowInMillis()
                 val ids = appAttribsFlow!!.value.timetable.filter { it.triggerTime > time }.map { it.episodeId }
                 appIOScope.launch { upsert(appAttribsFlow!!.value) { it.timetable.removeAll { timer -> timer.triggerTime < time } } }
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                realm.query(Episode::class).query("id IN $0", ids).asFlow().map { result ->
-                    val list = result.list.toMutableList()
-                    list.reorderWith(sortOrder)
-                    list.toMutableList()
-                }
+                all.query("id IN $0", ids)
             }
-            QuickAccess.Todos -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.has_todos.name).add(filter), sortOrder)
-            }
-            QuickAccess.Recorded -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.has_clips.name, States.has_marks.name, andOr = "OR"), sortOrder)
-            }
-            QuickAccess.Chaptered -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.has_chapters.name), sortOrder)
-            }
-            QuickAccess.Captions -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.has_captions.name), sortOrder)
-            }
-            QuickAccess.Transcript -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.has_transcript.name), sortOrder)
-            }
-            QuickAccess.Queued -> {
-                val qstr = EpisodeFilter(PlayStatus.QUEUE.name).add(filter).queryString()
-                val ids = inQueueEpisodeIdSet()
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                realm.query(Episode::class).query("$qstr OR id IN $0", ids).asFlow().map { result ->
-                    val list = result.list.toMutableList()
-                    list.reorderWith(sortOrder)
-                    list.toMutableList()
-                }
-            }
-            QuickAccess.History -> {
-                date?.let {
-                    historyStartDate = it.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                    historyEndDate = it.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                }
-                Logd(TAG) { "buildFlow New historyStartDate: $historyStartDate historyEndDate: $historyEndDate"}
-                listIdentity += ".${historyStartDate}-${historyEndDate}"
-                getHistoryAsFlow(start = historyStartDate, end = historyEndDate, filter = filter).map { it.list }
-            }
-            QuickAccess.Archived -> {
-                listIdentity += ".${sortOrder.name}"
-                val archFeeds = getFeedList("volumeId == $ARCHIVED_VOLUME_ID")
-                val sortPair = sortPairOf(sortOrder)
-                realm.query(Episode::class).query("feedId IN $0", archFeeds.map { it.id }).sort(sortPair).asFlow().map { it.list }
-            }
-            QuickAccess.Frozen -> {
-                listIdentity += ".${sortOrder.name}"
-                val archFeeds = getFeedList("volumeId == $FROZEN_VOLUME_ID")
-                val sortPair = sortPairOf(sortOrder)
-                realm.query(Episode::class).query("feedId IN $0", archFeeds.map { it.id }).sort(sortPair).asFlow().map { it.list }
-            }
-            QuickAccess.Downloaded -> {
-                listIdentity += ".${sortOrder.name}"
-                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.downloaded.name).add(filter), sortOrder)
-            }
-            QuickAccess.Custom -> {
-                if (facetsCustomTag.isNotBlank()) {
-                    listIdentity += ".${sortOrder.name}"
-                    incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                    facetsCustomQuery.query(filter.queryString()).asFlow().map { result ->
-                        val list = result.list.toMutableList()
-                        list.reorderWith(sortOrder)
-                        list.toMutableList()
-                    }
-                } else facetsCustomQuery.query("id == 0").asFlow().map { it.list }
-            }
-            else -> {   // All or None
-                listIdentity += ".${sortOrder.name}"
-                getEpisodesAsFlow(EpisodeFilter(facetsPrefs.filtersMap[QuickAccess.All.name] ?: ""), sortOrder).map { it.list }
-            }
+            QuickAccess.Todos -> of(States.has_todos.name)
+            QuickAccess.Recorded -> of(States.has_clips.name, States.has_marks.name, andOr = "OR")
+            QuickAccess.Chaptered -> of(States.has_chapters.name)
+            QuickAccess.Captions -> of(States.has_captions.name)
+            QuickAccess.Transcript -> of(States.has_transcript.name)
+            QuickAccess.Queued -> all.query("playState == ${EpisodeState.QUEUE.code} OR id IN $0", inQueueEpisodeIdSet())
+            QuickAccess.History -> all.query(if (day == null) historyQueryString(firstMoment(from), to) else historyQueryString(dayStart(day), dayStart(day.plus(1, DateTimeUnit.DAY))))
+            QuickAccess.Archived -> all.query("feedId IN $0", getFeedList("volumeId == $ARCHIVED_VOLUME_ID").map { it.id })
+            QuickAccess.Frozen -> all.query("feedId IN $0", getFeedList("volumeId == $FROZEN_VOLUME_ID").map { it.id })
+            QuickAccess.Downloaded -> of(States.downloaded.name)
+            QuickAccess.Custom -> if (facetsCustomTag.isBlank()) all.query("id == 0") else facetsCustomQuery
+            QuickAccess.All, QuickAccess.None -> all.query("id > 0")
         }
-        return realmFlow
     }
 
-    val episodesFlow: StateFlow<List<Episode>> = snapshotFlow { Triple(facetsMode, filterChanged, sortOrder) }.distinctUntilChanged().flatMapLatest { buildFlow() }
-        .distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList())
+    private data class Ask(val mode: QuickAccess, val days: List<Any?>, val custom: RealmQuery<Episode>?)
+    private val asked = snapshotFlow { Ask(mode, listOf(date, from, to), if (mode == QuickAccess.Custom) facetsCustomQuery else null) }.distinctUntilChanged()
 
-    val feedsAssFlow: StateFlow<List<Feed>> = combine(episodesFlow, snapshotFlow { showFeeds }) { episodes, showFeeds -> Pair(episodes, showFeeds) }.distinctUntilChanged().flatMapLatest { [episodes, showFeeds] ->
-        if (!showFeeds) updateToolbar(episodes)
-        when {
-            !showFeeds -> emptyFlow()
-            facetsMode == QuickAccess.All -> realm.query(Feed::class).asFlow().map { it.list }
-            else -> episodesFlow.map { episodes -> episodes.mapNotNull { it.feed }.distinctBy { it.id } }
-        }
-    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** How many the facet holds before anything narrows it. */
+    val total: StateFlow<Int> = asked.flatMapLatest { whole().count().asFlow() }.map { it.toInt() }.distinctUntilChanged().flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    private val filtered: Flow<Pair<List<Episode>, Map<ShareState, Int>>> = combine(asked, snapshotFlow { stored to sortOrder }) { a, f -> a to f }.distinctUntilChanged()
+        .flatMapLatest { whole().query(filter.queryString()).inOrder(if (mode == QuickAccess.History) EpisodeSortOrder.PLAYED_DATE_DESC else sortOrder) }
+        .map { list -> list to list.groupingBy { it.shareState() }.eachCount() }
+
+    val shown: StateFlow<FacetList> = combine(filtered, snapshotFlow { chosenState to skFold(query.trim()) }) { [list, counts], [state, wanted] ->
+        val left = if (state == null && wanted.isEmpty()) list
+        else list.filter { e -> (state == null || "s:" + e.shareState().name == state) && (wanted.isEmpty() || skFold(e.title.orEmpty() + " " + e.feed?.title.orEmpty()).contains(wanted)) }
+        FacetList(left, counts, left.sumOf { (it.duration - it.position).coerceAtLeast(0).toLong() }, if (mode == QuickAccess.Downloaded) left.sumOf { it.size } / 1_000_000 else 0)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, FacetList())
+
+    val episodesFlow: StateFlow<List<Episode>> = shown.map { it.episodes }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val feedsAssFlow: StateFlow<List<Feed>> = combine(episodesFlow, snapshotFlow { showFeeds }) { episodes, on -> if (on) episodes.mapNotNull { it.feed }.distinctBy { it.id } else emptyList() }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Everything that narrows the list, off. */
+    fun clear() {
+        chosenState = null; date = null; from = 0L; to = Long.MAX_VALUE
+        filter = EpisodeFilter("")
+        if (sortOrder != EpisodeSortOrder.DATE_DESC) sortOrder = EpisodeSortOrder.DATE_DESC
+    }
 
     // TODO: need to handle segment files of playlist with names starting with episode id
     fun reconcile() {
@@ -455,77 +364,28 @@ class FacetsVM(modeName_: String): ViewModel() {
     }
 
     init {
-        timeIt("$TAG start of init")
-        Logd(TAG) { "modeName: $modeName facetsMode: ${facetsMode.name} ${facetsPrefs.screenMode}" }
-        when {
-            modeName == QuickAccess.None.name -> {
-                facetsMode = QuickAccess.entries.find { it.name == facetsPrefs.screenMode } ?: QuickAccess.New
-                curIndex = facetsMode.ordinal
-            }
-            facetsMode != QuickAccess.Custom -> {
-                if (modeName.isNotEmpty()) {
-                    facetsMode = QuickAccess.entries.find { it.name == modeName } ?: QuickAccess.New
-                    curIndex = facetsMode.ordinal
-                } else {
-                    curIndex = facetsPrefs.prefFacetsCurIndex
-                    facetsMode = QuickAccess.valueOf(spinnerTexts[curIndex])
-                }
-                Logd(TAG) { "modeName: $modeName curIndex: $curIndex spinnerTexts[curIndex]: ${spinnerTexts[curIndex]} facetsMode: ${facetsMode.name}"}
-                val mName = facetsMode.name
-                facetsPrefs = upsertBlk(facetsPrefs) { it.screenMode = mName }
-                filter = EpisodeFilter(facetsPrefs.filtersMap[facetsMode.name] ?: "")
-            }
-            else -> curIndex = QuickAccess.Custom.ordinal
-        }
-        tag = TAG + QuickAccess.entries[curIndex]
-        Logd(TAG) { "facetsMode 1: ${facetsMode.name} ${facetsPrefs.screenMode}" }
-        timeIt("$TAG end of init")
-    }
-
-    override fun onCleared() {
-        Logd(TAG) { "VM onCleared" }
-        facetsPrefsJob?.cancel()
-        facetsPrefsJob = null
+        val asks = QuickAccess.entries.find { it.name == modeName && it != QuickAccess.None } ?: QuickAccess.entries.find { it.name == facetsPrefs.screenMode && it != QuickAccess.None } ?: QuickAccess.All
+        open(if (asks == QuickAccess.Custom && facetsCustomTag.isBlank()) QuickAccess.All else asks)
     }
 }
 
 @Composable
 fun FacetsScreen(modeName: String = "") {
-    val lifecycleOwner = LocalLifecycleOwner.current
     val context by rememberUpdatedState(LocalContext.current)
     val drawerController = LocalDrawerController.current
 
     val vm: FacetsVM = viewModel(key = modeName, factory = viewModelFactory { initializer { FacetsVM(modeName) } })
+    val mode = vm.mode
 
-    var swipeActions by remember { mutableStateOf(SwipeActions(TAG+"_${facetsMode.name}")) }
-
+    var swipeActions by remember(mode) { mutableStateOf(SwipeActions("${TAG}_${mode.name}")) }
     var actionButtonType by remember { mutableStateOf<ButtonTypes?>(null) }
 
-    var showFilterDialog by remember { mutableStateOf(false) }
-    var showSortDialog by remember { mutableStateOf(false) }
-    var showDatesFilterDialog by remember { mutableStateOf(false) }
     var showChooseMode by remember { mutableStateOf(false) }
 
-    val episodes by vm.episodesFlow.collectAsStateWithLifecycle()
+    val shown by vm.shown.collectAsStateWithLifecycle()
+    val total by vm.total.collectAsStateWithLifecycle()
     val feedsAssociated by vm.feedsAssFlow.collectAsStateWithLifecycle()
-
-    fun resetSwipes() {
-        swipeActions = SwipeActions("${TAG}_${facetsMode.name}")
-    }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_CREATE -> resetSwipes()
-                Lifecycle.Event.ON_START -> {}
-                Lifecycle.Event.ON_STOP -> {}
-                Lifecycle.Event.ON_DESTROY -> {}
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val episodes = shown.episodes
 
     DisposableEffect(vm.showFeeds, episodeForInfo) {
         if (vm.showFeeds || episodeForInfo != null) handleBackSubScreens.add(TAG)
@@ -538,152 +398,100 @@ fun FacetsScreen(modeName: String = "") {
         else vm.showFeeds = false
     }
 
-    @Composable
-    fun TopBar() {
-        var expanded by remember { mutableStateOf(false) }
-        Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_view_in_ar_24), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() })
-            Text(facetsMode.name, maxLines=1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = buttonColor, modifier = Modifier.scale(scaleX = 1f, scaleY = 1.8f).clickable { showChooseMode = true })
-            Spacer(Modifier.weight(1f))
-            val feedsIconRes = remember(vm.showFeeds) { if (vm.showFeeds) R.drawable.baseline_list_alt_24 else R.drawable.baseline_dynamic_feed_24 }
-            IconButton(onClick = { vm.showFeeds = !vm.showFeeds }) { Icon(imageVector = ImageVector.vectorResource(feedsIconRes), contentDescription = "feeds") }
-            if (facetsMode != QuickAccess.History) IconButton(onClick = { showSortDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "sort") }
-            if (facetsMode !in listOf(QuickAccess.Recorded, QuickAccess.Due, QuickAccess.Timers, QuickAccess.Archived, QuickAccess.Frozen)) IconButton(onClick = { showFilterDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_filter), tint = if (vm.filterButtonColor.value == Color.White) textColor else vm.filterButtonColor.value, contentDescription = "filter") }
-            if (vm.showFeeds) IconButton(onClick = { feedIdsToUse = feedsAssociated.map { it.id }; navTo(Library)
-            }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_subscriptions), contentDescription = "library") }
-            IconButton(onClick = { navTo(Search) }) { Icon(imageVector = Icons.Filled.Search, contentDescription = "search") }
-            if (facetsMode in listOf(QuickAccess.History, QuickAccess.Downloaded, QuickAccess.New)) {
-                Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                    IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
-                    DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                        if (episodes.isNotEmpty() && facetsMode == QuickAccess.History) DropdownMenuItem(text = { Text(stringResource(R.string.between_dates)) }, onClick = { showDatesFilterDialog = true; expanded = false })
-                        if (facetsMode == QuickAccess.Downloaded) DropdownMenuItem(text = { Text(stringResource(R.string.reconcile_label)) }, onClick = {
-                            Logt(TAG, "Reconcile will need improvements, disabled for now.")
-//                            vm.reconcile()
-                            expanded = false
-                        })
-                        if (episodes.isNotEmpty() && facetsMode == QuickAccess.New) DropdownMenuItem(text = { Text(stringResource(R.string.clear_new_label)) }, onClick = {
-                            vm.progressing = true
-                            appIOScope.launch {
-                                realm.write { for (e in episodes) if (e.playState == EpisodeState.NEW.code) findLatest(e)?.setPlayState(EpisodeState.UNPLAYED) }
-                                Logt(TAG, "New items cleared")
-                                withContext(Dispatchers.Main) { vm.progressing = false }
-                                resetSwipes()
-                            }
-                            expanded = false
-                        })
-                    }
-                }
-            }
-        }
+    swipeActions.ActionOptionsDialog()
+    if (showChooseMode) FacetDialog(mode, { showChooseMode = false }) {
+        vm.open(it)
+        actionButtonType = if (it == QuickAccess.Downloaded) ButtonTypes.DELETE else null
     }
 
-    @Composable
-    fun OpenDialogs() {
-        fun filtersDisabled(): MutableSet<EpisodeFilter.EpisodesFilterGroup> {
-            return if (facetsMode == QuickAccess.Downloaded) mutableSetOf(EpisodeFilter.EpisodesFilterGroup.DOWNLOADED)
-            else mutableSetOf()
-        }
-        if (showFilterDialog) EpisodesFilterDialog(filter_ = vm.filter, disabledSet = filtersDisabled(), showAndOr = facetsMode in listOf(QuickAccess.All, QuickAccess.Custom), onDismiss = { showFilterDialog = false }) { filter ->
-            Logd(TAG) { "EpisodesFilterDialog cb: filter: ${filter.propertySet} ${filter.pubDateFloor}" }
-            vm.date = null
-            vm.filter = filter
-            vm.filterChanged++
-            resetSwipes()
-        }
-        if (showSortDialog) EpisodeSortDialog(initOrder = vm.sortOrder, includeConditionals = vm.incSortConds , onDismiss = { showSortDialog = false }) { order ->
-            Logd(TAG) { "EpisodeSortDialog order: $order" }
-            if (order != null) {
-                vm.sortOrder = order
-                resetSwipes()
-            }
-        }
-        swipeActions.ActionOptionsDialog()
-        if (showDatesFilterDialog) DatesFilterDialog(from = vm.historyStartDate, to = vm.historyEndDate, oldestDate = 0L, onDismiss = { showDatesFilterDialog = false} ) { timeFilterFrom, timeFilterTo ->
-            vm.date = null
-            vm.historyStartDate = timeFilterFrom
-            vm.historyEndDate = timeFilterTo
-            vm.filterChanged++
-        }
+    val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+    val head = rememberFilterHead("facets", PODCAST_PINS)
 
+    @Composable
+    fun ListPill(modifier: Modifier = Modifier) = SkPill(mode.words(), modifier, main = true, icon = mode.look.icon, iconTint = ink(mode.look.tint), unfolds = true) { showChooseMode = true }
+
+    @Composable
+    fun Search(modifier: Modifier = Modifier) = SearchPill(vm.query, stringResource(R.string.kuchusen_search_in_list), modifier, found = episodes.size, total = total, onText = { vm.query = it }) { close ->
+        val facts = listOfNotNull(if (shown.left > 0) stringResource(R.string.kuchusen_left, lengthWords(shown.left)) else null, if (shown.megabytes > 0) "${shown.megabytes} MB" else null)
+        if (facts.isNotEmpty()) Text(facts.joinToString(" · "), color = ink(SkRole.TEXT_NOTE), fontSize = noteSize(), modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
+        SkMenuItem(stringResource(R.string.kuchusen_play_random), icon = Icons.Rounded.Shuffle, tint = SkRole.ICON_CALL, enabled = episodes.isNotEmpty(), onClick = { close(); startRandom(episodes) })
+        SkMenuItem(stringResource(R.string.kuchusen_search_everywhere), icon = Icons.Rounded.Search, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); navTo(Search) })
+        SkMenuItem(stringResource(R.string.swipeactions_label), icon = Icons.Rounded.Swipe, tint = SkRole.ICON_CONTACT, opens = true, onClick = { close(); showSwipeActionsDialog = true })
+        SkMenuItem(stringResource(R.string.kuchusen_pages), icon = Icons.Rounded.Menu, tint = SkRole.ICON_VIEW, opens = true, onClick = { close(); drawerController?.open() })
+        if (mode == QuickAccess.New) SkMenuItem(stringResource(R.string.clear_new_label), icon = Icons.Rounded.CleaningServices, tint = SkRole.ICON_BLOCK, enabled = episodes.isNotEmpty(), onClick = {
+            close()
+            vm.progressing = true
+            appIOScope.launch {
+                realm.write { for (e in episodes) if (e.playState == EpisodeState.NEW.code) findLatest(e)?.setPlayState(EpisodeState.UNPLAYED) }
+                Logt(TAG, context.getString(R.string.kuchusen_new_cleared))
+                withContext(Dispatchers.Main) { vm.progressing = false }
+            }
+        })
+        SkMenuDivider()
+        if (vm.hasDays) SkMenuToggle(stringResource(R.string.kuchusen_day_by_day), vm.date != null, { on -> vm.date = if (on) today else null }, icon = Icons.Rounded.Today, tint = SkRole.EPISODE_DATE_ICON)
+        SkMenuToggle(stringResource(R.string.kuchusen_as_podcasts), vm.showFeeds, { vm.showFeeds = it }, icon = Icons.Rounded.Podcasts, tint = SkRole.ICON_CONTACT)
+        if (vm.showFeeds) SkMenuItem(stringResource(R.string.kuchusen_in_library), icon = Icons.AutoMirrored.Rounded.LibraryBooks, tint = SkRole.ICON_VIEW, opens = true, enabled = feedsAssociated.isNotEmpty(), onClick = {
+            close()
+            feedIdsToUse = feedsAssociated.map { it.id }
+            navTo(Library)
+        })
+    }
+
+    /** One day at a time: a week or a day back, the day, a day or a week on. */
+    @Composable
+    fun Days(day: LocalDate) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         @Composable
-        fun ChooseMode() {
-            Popup(onDismissRequest = { showChooseMode = false }, alignment = Alignment.TopStart, offset = IntOffset(100, 100), properties = PopupProperties(focusable = true)) {
-                Card(modifier = Modifier.width(300.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-                        for (index in vm.spinnerTexts.indices) {
-                            FilterChip(label = { Text(vm.spinnerTexts[index]) }, selected = vm.curIndex == index, border = filterChipBorder(vm.curIndex == index),
-                                onClick = {
-                                    vm.curIndex = index
-                                    facetsMode = QuickAccess.valueOf(vm.spinnerTexts[vm.curIndex])
-                                    vm.tag = TAG + QuickAccess.entries[vm.curIndex]
-                                    vm.facetsPrefs = upsertBlk(vm.facetsPrefs) {
-                                        it.prefFacetsCurIndex = index
-                                        it.screenMode = facetsMode.name
-                                    }
-                                    actionButtonType = if (facetsMode == QuickAccess.Downloaded) ButtonTypes.DELETE else null
-                                    resetSwipes()
-                                    showChooseMode = false
-                                })
-                        }
-                    }
-                }
-            }
+        fun Step(days: Int, says: Int) = RoundBox(stringResource(says), size = 42.dp, enabled = day.plus(days, DateTimeUnit.DAY) <= today, onClick = { vm.date = day.plus(days, DateTimeUnit.DAY) }) {
+            Text(if (days < 0) "−${-days}" else "+$days", color = ink(SkRole.PILL_TEXT), fontSize = labelSize(), fontWeight = FontWeight.Bold)
         }
-        if (showChooseMode) ChooseMode()
+        Step(-7, R.string.kuchusen_week_before)
+        Step(-1, R.string.kuchusen_day_before)
+        SkPill(if (day == today) stringResource(R.string.statistics_today) else day.formatMMDDYY(), icon = Icons.Rounded.Today, iconTint = ink(SkRole.EPISODE_DATE_ICON)) { vm.date = today }
+        Step(1, R.string.kuchusen_day_after)
+        Step(7, R.string.kuchusen_week_after)
     }
 
-    OpenDialogs()
+    @Composable
+    fun Head() = PageHead {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Beside each other where there is room, under each other on the folded screen.
+            val room = maxWidth
+            if (room >= 560.dp) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { ListPill(Modifier.widthIn(max = room * 0.4f)); Search(Modifier.weight(1f)) }
+            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ListPill(); Search() }
+        }
+        if (mode == QuickAccess.History) PeriodRow(vm.from, vm.to, Modifier.padding(top = 8.dp), lit = vm.date == null) { from, to -> vm.date = null; vm.from = from; vm.to = to }
+        vm.date?.let { Days(it) }
+        val states = shareStates(shown.counts)
+        FilterShareBar(states, vm.chosenState, { vm.chosenState = it }, Modifier.padding(top = 8.dp))
+        val filters = episodeFilters(vm.filter, vm.sortOrder, states, vm.chosenState, { vm.chosenState = it }, { vm.filter = it }, { vm.sortOrder = it }, also = BY_FEED, settled = mode.settled, ordered = mode != QuickAccess.History)
+        val dates = ink(SkRole.EPISODE_DATE_ICON)
+        val days = when {
+            vm.date != null -> listOf(FilterItem("days", stringResource(R.string.kuchusen_day_by_day), dates, Icons.Rounded.Today, on = true) { vm.date = null })
+            else -> emptyList()
+        }
+        FilterRow(head, days + filters.tokens, filters.groups, null, total, vm::clear)
+        FoldUnder(head, filters.groups, vm::clear)
+        if (vm.progressing) Text(stringResource(R.string.progressing_label), color = ink(SkRole.TEXT_NOTE), fontSize = noteSize())
+    }
 
     val lazyListState = rememberLazyListState()
+    LaunchedEffect(mode, vm.date, vm.from, vm.to) { lazyListState.scrollToItem(0) }
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(topBar = { TopBar() }) { innerPadding ->
-            if (vm.showFeeds) Box(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface)) { AssociatedFeedsGrid(feedsAssociated) }
-            else Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                val statusMode = remember(facetsMode) {
-                    when (facetsMode) {
+        Scaffold(topBar = { Head() }) { innerPadding ->
+            Box(Modifier.padding(innerPadding).fillMaxSize().background(ink(SkRole.GROUND)).padding(horizontal = 9.dp)) {
+                if (vm.showFeeds) AssociatedFeedsGrid(feedsAssociated)
+                else {
+                    val statusMode = when (mode) {
                         QuickAccess.Commented -> StatusRowMode.Comment
                         QuickAccess.Tagged -> StatusRowMode.Tags
                         QuickAccess.Todos -> StatusRowMode.Todos
                         else -> StatusRowMode.Normal
                     }
+                    EpisodeLazyColumn(episodes, statusRowMode = statusMode, showActionButtons = mode != QuickAccess.Commented, swipeActions = swipeActions, actionButtonType = actionButtonType, lazyListState = lazyListState, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) appIOScope.launch { queueToVirtual(e, episodes, vm.listIdentity, vm.sortOrder) } })
                 }
-                val info = remember(vm.infoBarText, vm.progressing, facetsMode) { (if (facetsMode == QuickAccess.Custom) "$facetsCustomTag | " else "") + vm.infoBarText + (if (vm.progressing) " - ${context.getString(R.string.progressing_label)}" else "") }
-                val curDate = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
-                InforBar(swipeActions) {
-                    if (facetsMode in listOf(QuickAccess.New, QuickAccess.History)) {
-                        Icon(imageVector = Icons.Filled.DateRange, tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable {
-                            vm.date = if (vm.date == null) curDate else null
-                            if (vm.date == null) {
-                                vm.historyStartDate = 0L
-                                vm.historyEndDate = nowInMillis()
-                            }
-                            vm.filterChanged++
-                        })
-                        Spacer(Modifier.weight(0.4f))
-                    }
-                    Text(info, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(modifier = Modifier.weight(0.1f))
-                    PlayRandom(episodes)
-                }
-                if (facetsMode in listOf(QuickAccess.New, QuickAccess.History) && vm.date != null) Row {
-                    Spacer(Modifier.weight(0.2f))
-                    IconButton(onClick = { vm.date = vm.date!!.minus(7, DateTimeUnit.DAY); vm.filterChanged++ }) { Text("-7", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.weight(0.2f))
-                    IconButton(onClick = { vm.date = vm.date!!.minus(1, DateTimeUnit.DAY); vm.filterChanged++ }) { Text("-", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.weight(0.2f))
-                    val dateText = remember(vm.date) { if (vm.date == curDate) context.getString(R.string.statistics_today) else vm.date!!.formatMMDDYY() }
-                    TextButton(onClick = { vm.date = curDate; vm.filterChanged++ }) { Text(dateText, style = MaterialTheme.typography.headlineSmall) }
-                    Spacer(Modifier.weight(0.2f))
-                    if (vm.date!! < curDate) IconButton(onClick = { vm.date = vm.date!!.plus(1, DateTimeUnit.DAY); vm.filterChanged++ }) { Text("+", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.weight(0.2f))
-                    if (vm.date!!.plus(6, DateTimeUnit.DAY) < curDate) IconButton(onClick = { vm.date = vm.date!!.plus(7, DateTimeUnit.DAY); vm.filterChanged++ }) { Text("+7", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.weight(1f))
-                }
-                EpisodeLazyColumn(episodes, statusRowMode = statusMode, showActionButtons = facetsMode != QuickAccess.Commented, swipeActions = swipeActions, actionButtonType = actionButtonType, lazyListState = lazyListState, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) appIOScope.launch { queueToVirtual(e, episodes, vm.listIdentity, vm.sortOrder) } })
             }
         }
         if (episodeForInfo != null) EpisodeScreen(episodeForInfo!!, listFlow = vm.episodesFlow, allowOpenFeed = true)
+        FilterDragLayer(head)
     }
 }
-

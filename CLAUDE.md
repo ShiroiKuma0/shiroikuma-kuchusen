@@ -36,9 +36,13 @@ and conflict points is in the sheet; this file holds only what is particular to 
 | Provider authority | `${APP_ID}.provider` (= `shiroikuma.kuchusen.provider`; must match `${applicationId}.provider` in the manifest, which `FileProvider.getUriForFile` reads via `R.string.provider_authority`) | `resValue("string", "provider_authority", …)` |
 | Signing | own keystore, gitignored config | `keystore.properties` → `~/.android-keystores/shiroikuma-kuchusen.jks` (alias `kuchusen`) |
 | App icon | yellow `#FFFF00` line-art on black (our style) | adaptive icon under `app/src/main/res/` (see Icon below) |
-| Theme store and UI page | live colours, fonts, shape | `ui/compose/KuchusenUi.kt`, `ui/screens/prefscreens/KuchusenUiScreen.kt`, hooks in `ui/compose/AppTheme.kt` |
+| Theme store, widgets, UI page | colour, size and font roles; pills, menus, dialogs, tabs, filters, search | `ui/sk/` (`SkUi.kt` holds the roles), page in `ui/screens/prefscreens/KuchusenUiScreen.kt`, scheme in `ui/compose/AppTheme.kt` |
+| Our pages | Home, podcast filters, episode card and page, player page and bottom bar | `ui/house/` |
+| Upstream’s screens in our look | imports of upstream’s widgets point to our drop-ins in `ui/sk/m3/`, named colours to `ui/sk/SkNamed.kt` | `tools/shiroikuma/apply_look.py` — **run after every sync**; `--check` must print `0 files` |
+| Languages offered | Japanese, English, simplified Chinese | `res/xml/locales_config.xml`, `ui/sk/SkLanguage.kt` |
 | Export / import by category | one ZIP with the database snapshot, verified as written | `config/settings/KuchusenExport.kt` |
 | Automation (保存復元) | headless export, data door, progress | `config/automation/*` and their manifest entries |
+| Window before the app’s code runs | black, `Theme.Kuchusen` | `res/values/style.xml`, manifest |
 | Startup screen, launcher shortcuts | in the house colours; the shortcuts reach our app ID | `activity/MainActivity.kt`, `res/xml/shortcuts.xml` |
 | Japanese for every string we add | same keys in both files | `res/values/strings.xml`, `res/values-ja/strings.xml` |
 

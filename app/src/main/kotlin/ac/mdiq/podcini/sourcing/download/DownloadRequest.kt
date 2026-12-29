@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.sourcing.download
 
+import ac.mdiq.podcini.utils.loginHeader
+import ac.mdiq.podcini.utils.sameOwner
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.shared.HTTPAttribs
 import ac.mdiq.podcini.shared.HasCredentials
@@ -52,6 +54,11 @@ class DownloadRequest: HasCredentials {
             field = value
             sources[0] = value
         }
+
+    private var feedUrl: String? = null
+
+    /** The podcast's login for a file at [url], or null when there is none or the file is someone else's. */
+    fun mediaLogin(url: String?): String? = if (sameOwner(url, feedUrl)) loginHeader(username, password) else null
 
     var title: String? = null
     var feedfileId: Long = 0L
@@ -129,6 +136,7 @@ class DownloadRequest: HasCredentials {
         this.feedfileId = media.id
         this.feedfileType = RequestType.MEDIA.code
         val feed = media.feed
+        feedUrl = feed?.downloadUrl
         username = feed?.username
         password = feed?.password
     }

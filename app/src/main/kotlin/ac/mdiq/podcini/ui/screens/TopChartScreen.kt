@@ -1,5 +1,8 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.sk.SkLightGray
+import ac.mdiq.podcini.ui.sk.SkBlack
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
@@ -10,7 +13,6 @@ import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.OnlineFeedItem
 import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.filterChipBorder
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.compose.trackAsTextField
@@ -39,23 +41,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DividerDefaults
-import androidx.compose.material3.DropdownMenuItem
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.FilterChip
+import ac.mdiq.podcini.ui.sk.m3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -70,10 +72,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -331,9 +331,9 @@ fun TopChartScreen() {
         Box {
             TopAppBar(title = {
                 Row {
-                    Text(vm.spinnerTexts[vm.curIndex], maxLines=1, color = buttonColor, modifier = Modifier.clickable { showChooseGenre = true })
+                    SkPill(vm.spinnerTexts[vm.curIndex], opens = true) { showChooseGenre = true }
                     Spacer(Modifier.weight(1f))
-                    Text(vm.countryCode, color = buttonColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end=20.dp).clickable { showSelectCounrty = true })
+                    SkPill(vm.countryCode, Modifier.padding(end=20.dp), opens = true) { showSelectCounrty = true }
                 } },
                 navigationIcon = { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back or drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { if (!navBack()) drawerController?.open() }) })
             HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
@@ -350,7 +350,7 @@ fun TopChartScreen() {
             if (vm.searchResults.isEmpty()) Text(vm.noResultText, color = textColor, modifier = Modifier)
             if (vm.errorText.isNotEmpty()) Text(vm.errorText, color = textColor, modifier = Modifier)
             if (vm.retryQerry.isNotEmpty()) Button(modifier = Modifier.padding(16.dp), onClick = { vm.loadToplist(vm.countryCode) } ) { Text(vm.retryQerry) }
-            Text(context.getString(R.string.search_powered_by, "Apple"), color = Color.Black, style = MaterialTheme.typography.labelSmall, modifier = Modifier.background(Color.LightGray).align(Alignment.BottomEnd))
+            Text(context.getString(R.string.search_powered_by, "Apple"), color = SkBlack, style = MaterialTheme.typography.labelSmall, modifier = Modifier.background(SkLightGray).align(Alignment.BottomEnd))
         }
     }
 }

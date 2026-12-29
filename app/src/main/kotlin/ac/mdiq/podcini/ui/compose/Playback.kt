@@ -1,5 +1,9 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.ui.house.ChoiceDialog
+import ac.mdiq.podcini.ui.house.words
+import androidx.compose.material.icons.rounded.HighQuality
+import ac.mdiq.podcini.ui.sk.SkPill
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.playback.PlaybackService
@@ -59,20 +63,20 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import ac.mdiq.podcini.ui.sk.m3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -126,30 +130,28 @@ private fun SpeedSetterRow(initSpeed: Float, maxSpeed: Float, speedCB: (Float) -
         var speed by remember { mutableFloatStateOf(initSpeed) }
         val stepSize = 0.05f
         val sliderState = rememberSliderState(value = speed2Slider(if (speed == SPEED_USE_GLOBAL) 1f else speed), steps = 0, trackRange = 0f..1f)
-        Text("-", color = buttonColor, fontSize = MaterialTheme.typography.headlineLarge.fontSize, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable {
+        SkPill("-", opens = true) {
                 val speed_ = round(speed / stepSize) * stepSize - stepSize
                 if (speed_ >= 0.1f) {
                     speed = speed_
                     sliderState.value = speed2Slider(speed)
                     speedCB(speed)
                 }
-            })
+            }
         Slider(state = sliderState, modifier = Modifier.weight(1f).height(5.dp).padding(start = 20.dp, end = 20.dp),
             onValueChange = {
                 sliderState.value = it
                 speed = slider2Speed(it)
                 speedCB(speed)
             } )
-        Text("+", color = buttonColor, fontSize = MaterialTheme.typography.headlineLarge.fontSize, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable {
+        SkPill("+", opens = true) {
                 val speed_ = round(speed / stepSize) * stepSize + stepSize
                 if (speed_ <= maxSpeed) {
                     speed = speed_
                     sliderState.value = speed2Slider(speed)
                     speedCB(speed)
                 }
-            })
+            }
         Text(text = "${speed.format(2)}x", style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"), textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(70.dp))
     }
 }
@@ -280,7 +282,7 @@ fun PlaybackSpeedFullDialog(playerId: Int, indexDefault: Int, maxSpeed: Float, o
                     }
                 }
                 var showMore by remember { mutableStateOf(false) }
-                TextButton(onClick = { showMore = !showMore }) { Text("More>>", style = MaterialTheme.typography.headlineSmall) }
+                TextButton(onClick = { showMore = !showMore }) { Text(stringResource(R.string.kuchusen_more) + " ›", style = MaterialTheme.typography.headlineSmall) }
                 if (showMore) {
                     Text(stringResource(R.string.playback_pitch), fontSize = MaterialTheme.typography.headlineSmall.fontSize, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
                     var tmpPitch by remember(curMedia?.id) { mutableStateOf(true) }
@@ -509,8 +511,8 @@ fun SleepTimerDialog(onDismiss: () -> Unit) {
                     val to = rememberTextFieldState(initialText = autoEnableTo.toString())
                     Text(stringResource(R.string.auto_enable_sum), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp).fillMaxWidth()) {
-                        TextField(state = from, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text("From") }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f).padding(end = 8.dp))
-                        TextField(state = to, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text("To") }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f).padding(end = 8.dp))
+                        TextField(state = from, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.kuchusen_from)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f).padding(end = 8.dp))
+                        TextField(state = to, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.kuchusen_to)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f).padding(end = 8.dp))
                         IconButton(onClick = {
                             val fv = from.text.toString().toIntOrNull()
                             val tv = to.text.toString().toIntOrNull()
@@ -531,31 +533,15 @@ fun SleepTimerDialog(onDismiss: () -> Unit) {
 
 @Composable
 fun PlayRandom(episodes: List<Episode>, playNext: Boolean = false) {
-    if (episodes.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.random_svgrepo_com), tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable {
-        val item = episodes.random()
-        PlaybackStarter(item).shouldStreamThisTime(null).start(0)
-        if (!playNext) actQueueFlow.update { tmpQueue() }
-    })
+    if (episodes.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.random_svgrepo_com), tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable { startRandom(episodes, playNext) })
+}
+
+fun startRandom(episodes: List<Episode>, playNext: Boolean = false) {
+    val item = episodes.randomOrNull() ?: return
+    PlaybackStarter(item).shouldStreamThisTime(null).start(0)
+    if (!playNext) actQueueFlow.update { tmpQueue() }
 }
 
 @Composable
-fun SetAVQuality(selectedOption: String, showGlobal: Boolean = true, onDismiss: () -> Unit, cb: (AVQuality)->Unit) {
-    CommonPopupCard(onDismiss = { onDismiss() }) {
-        var selected by remember {mutableStateOf(selectedOption)}
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AVQuality.entries.forEach { option ->
-                if (showGlobal || option != AVQuality.GLOBAL) Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = option.tag == selected,
-                        onCheckedChange = { isChecked ->
-                            selected = option.tag
-                            if (isChecked) Logd(TAG) { "$option is checked" }
-                            val type = AVQuality.fromTag(selected)
-                            cb(type)
-                            onDismiss()
-                        })
-                    Text(option.tag)
-                }
-            }
-        }
-    }
-}
+fun SetAVQuality(selectedOption: String, showGlobal: Boolean = true, title: String = stringResource(R.string.kuchusen_quality), onDismiss: () -> Unit, cb: (AVQuality)->Unit) =
+    ChoiceDialog(title, Icons.Rounded.HighQuality, AVQuality.entries.filter { showGlobal || it != AVQuality.GLOBAL }.map { it to it.words() }, AVQuality.fromTag(selectedOption), onDismiss, onPick = cb)

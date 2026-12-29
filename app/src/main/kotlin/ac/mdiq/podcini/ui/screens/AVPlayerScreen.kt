@@ -1,5 +1,14 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.sk.SkPill
+import ac.mdiq.podcini.ui.house.CaptionStrip
+import ac.mdiq.podcini.ui.house.PLAYER_BAR
+import ac.mdiq.podcini.ui.house.PLAYER_BARS
+import ac.mdiq.podcini.ui.house.PlayerBar
+import ac.mdiq.podcini.ui.house.PlayerPage
+import ac.mdiq.podcini.ui.sk.SkMenuDivider
+import ac.mdiq.podcini.ui.sk.SkMenuToggle
+import androidx.compose.material.icons.rounded.Subtitles
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.appMainScope
 import ac.mdiq.podcini.R
@@ -11,52 +20,30 @@ import ac.mdiq.podcini.playback.SleepManager.Companion.isSleepTimerActive
 import ac.mdiq.podcini.playback.actQueueFlow
 import ac.mdiq.podcini.playback.activeTheatresCount
 import ac.mdiq.podcini.playback.cast.BaseActivity
-import ac.mdiq.podcini.playback.ensureAController
 import ac.mdiq.podcini.playback.forcePlaybackReset
 import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.sourcing.clientByEpisode
 import ac.mdiq.podcini.sourcing.loadChapters
 import ac.mdiq.podcini.storage.database.appPrefsFlow
-import ac.mdiq.podcini.storage.database.fallbackSpeed
-import ac.mdiq.podcini.storage.database.fastForwardSecs
-import ac.mdiq.podcini.storage.database.rewindSecs
-import ac.mdiq.podcini.storage.database.skipforwardSpeed
-import ac.mdiq.podcini.storage.database.speedforwardSpeed
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.database.upsertBlk
-import ac.mdiq.podcini.storage.model.Mark
-import ac.mdiq.podcini.storage.specs.EmbeddedChapterImage
 import ac.mdiq.podcini.storage.specs.MediaType
-import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.specs.VideoMode
 import ac.mdiq.podcini.storage.specs.VolumeAdaptionSetting
 import ac.mdiq.podcini.storage.utils.durationStringAdapt
-import ac.mdiq.podcini.storage.utils.durationStringFull
 import ac.mdiq.podcini.ui.actions.Combo
 import ac.mdiq.podcini.ui.compose.ChooseRatingDialog
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
-import ac.mdiq.podcini.ui.compose.EpisodeDetails
 import ac.mdiq.podcini.ui.compose.PlaybackSpeedFullDialog
 import ac.mdiq.podcini.ui.compose.ShareDialog
 import ac.mdiq.podcini.ui.compose.SleepTimerDialog
-import ac.mdiq.podcini.ui.compose.TranscriptOverlay
 import ac.mdiq.podcini.ui.compose.borderColor
-import ac.mdiq.podcini.ui.compose.buttonColor
-import ac.mdiq.podcini.ui.compose.distinctColorOf
-import ac.mdiq.podcini.ui.compose.episodeForInfo
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.utils.EventFlow
 import ac.mdiq.podcini.utils.FlowEvent
 import ac.mdiq.podcini.utils.Logd
-import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logt
-import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
-import ac.mdiq.podcini.utils.formatDateTimeFlex
-import ac.mdiq.podcini.utils.formatLargeIntegerBrief
-import ac.mdiq.podcini.utils.formatNumberKmp
-import ac.mdiq.podcini.utils.formatWithGrouping
 import ac.mdiq.podcini.utils.openInSystemDefault
-import ac.mdiq.podcini.utils.shareText
 import ac.mdiq.podcini.utils.timeIt
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -64,14 +51,10 @@ import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,37 +68,28 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import ac.mdiq.podcini.ui.sk.m3.AlertDialog
+import ac.mdiq.podcini.ui.sk.m3.Checkbox
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenu
+import ac.mdiq.podcini.ui.sk.m3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
+import ac.mdiq.podcini.ui.sk.m3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ac.mdiq.podcini.ui.sk.m3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -125,27 +99,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,9 +125,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -177,13 +134,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.pow
-import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "AudioPlayerScreen"
 
@@ -241,6 +193,9 @@ class AVPlayerVM(val playerId: Int): ViewModel() {
     var volumeAdaption by mutableStateOf(VolumeAdaptionSetting.OFF)
 
     var showPlayButton by mutableStateOf(true)
+
+    /** Where the clip being recorded began. */
+    var clipStart by mutableStateOf<Long?>(null)
 
     private var videoJob: Job? = null
     private var curIdJob: Job? = null
@@ -337,240 +292,6 @@ fun VolumeDialog(vm: AVPlayerVM, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ControlUI(vm: AVPlayerVM) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val buttonColor1 = Color(0xEEAA7700)
-    val player_ by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
-    val player = player_
-    val episode by player_?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-
-    DisposableEffect(Unit) {
-        timeIt("$TAG start of DisposableEffect(Unit")
-        ensureAController()
-        timeIt("$TAG end of DisposableEffect(Unit")
-        onDispose {}
-    }
-
-    var showSpeedDialog by remember { mutableStateOf(false) }
-    if (showSpeedDialog) PlaybackSpeedFullDialog(vm.playerId, indexDefault = 0, maxSpeed = 3f, onDismiss = {showSpeedDialog = false})
-
-    var showVolumeDialog by remember { mutableStateOf(false) }
-    if (showVolumeDialog) VolumeDialog(vm) { showVolumeDialog = false }
-
-    var showSleepTimeDialog by remember { mutableStateOf(false) }
-    if (showSleepTimeDialog) SleepTimerDialog { showSleepTimeDialog = false }
-
-    @Composable
-    fun SpeedometerWithArc(speed: Float, maxSpeed: Float, trackColor: Color, modifier: Modifier) {
-        val needleAngleRad = remember(speed) { Math.toRadians(((speed / maxSpeed) * 270f - 225).toDouble()) }
-        Canvas(modifier = modifier) {
-            val radius = 1.3 * size.minDimension / 2
-            val strokeWidth = 6.dp.toPx()
-            val arcRect = Rect(left = strokeWidth / 2, top = strokeWidth / 2, right = size.width - strokeWidth / 2, bottom = size.height - strokeWidth / 2)
-            drawArc(color = trackColor, startAngle = 135f, sweepAngle = 270f, useCenter = false, style = Stroke(width = strokeWidth), topLeft = arcRect.topLeft, size = arcRect.size)
-            val needleEnd = Offset(x = size.center.x + (radius * 0.7f * cos(needleAngleRad)).toFloat(), y = size.center.y + (radius * 0.7f * sin(needleAngleRad)).toFloat())
-            drawLine(color = Color.Red, start = size.center, end = needleEnd, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
-            drawCircle(color = Color.Cyan, center = size.center, radius = 3.dp.toPx())
-        }
-    }
-
-    var recordingStartTime by remember { mutableStateOf<Long?>(null) }
-    val velocityTracker = remember { VelocityTracker() }
-    val offsetX = remember(episode?.id) { Animatable(0f) }
-    val swipeVelocityThreshold = 1500f
-    val swipeDistanceThreshold = with(LocalDensity.current) { 150.dp.toPx() }
-    Row(Modifier.pointerInput(Unit) {
-        detectHorizontalDragGestures(
-            onDragStart = { velocityTracker.resetTracking() },
-            onHorizontalDrag = { change, dragAmount ->
-                Logd(TAG) { "detectHorizontalDragGestures onHorizontalDrag $dragAmount" }
-                if (abs(dragAmount) > 4) {
-                    velocityTracker.addPosition(change.uptimeMillis, change.position)
-                    scope.launch { offsetX.snapTo(offsetX.value + dragAmount) }
-                }
-            },
-            onDragEnd = {
-                Logd(TAG) { "detectHorizontalDragGestures onDragEnd" }
-                scope.launch {
-                    val velocity = velocityTracker.calculateVelocity().x
-                    val distance = offsetX.value
-                    Logd(TAG) { "detectHorizontalDragGestures velocity: $velocity distance: $distance" }
-                    val shouldSwipe = abs(distance) > swipeDistanceThreshold && abs(velocity) > swipeVelocityThreshold
-                    if (shouldSwipe) {
-                        if (distance < 0) sheetState.value = SheetPos.Hidden
-                        else showSleepTimeDialog = true
-                    }
-//                    offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
-                }
-            },
-        )
-    }) {
-        AsyncImage(model = ImageRequest.Builder(context).data((episode?.images?.firstOrNull() ?: episode?.feed?.images?.firstOrNull())?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.width(50.dp).height(50.dp).border(border = BorderStroke(1.dp, borderColor)).padding(start = 5.dp).combinedClickable(
-            onClick = {
-                Logd(TAG) { "playerUi icon was clicked ${sheetState.value}" }
-                actPlayerId = vm.playerId
-                if (sheetState.value == SheetPos.Partial) {
-                    episode?.let {
-                        if (playbackService == null) PlaybackStarter(it).start(vm.playerId)
-                        sheetState.value = SheetPos.Expanded
-                    }
-                } else sheetState.value = SheetPos.Partial
-            },
-            onLongClick = {
-                vm.episodeFeed?.let {
-                    navTo(FeedDetails(it.id))
-                    sheetState.value = SheetPos.Partial
-                }
-            }))
-        val buttonSize = 46.dp
-        Spacer(Modifier.weight(0.1f))
-        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(onClick = { showSpeedDialog = true }, onLongClick = { showVolumeDialog = true })) {
-            SpeedometerWithArc(speed = vm.curPlaybackSpeed*100, maxSpeed = 300f, trackColor = buttonColor, modifier = Modifier.width(40.dp).height(40.dp).align(Alignment.Center))
-            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_volume_adaption), tint = buttonColor1, contentDescription = "Volume adaptation", modifier = Modifier.align(Alignment.Center))
-            Text(formatNumberKmp(vm.curPlaybackSpeed.toDouble()), color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter))
-        }
-        Spacer(Modifier.weight(0.1f))
-        val isRecording by player?.isRecordingFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
-        val recordColor = if (!isRecording) { if (episode != null && player?.isPlaying == true) buttonColor else Color.Gray } else Color.Red
-        Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fiber_manual_record_24), tint = recordColor, contentDescription = "record", modifier = Modifier.size(buttonSize).combinedClickable(
-            onClick = {
-                if (episode != null && player?.isPlaying == true) {
-                    val pos = player.getPosition().toLong()
-                    appIOScope.launch { upsert(episode!!) { it.marks.add(Mark(pos)) } }
-                    Logt(TAG, "position $pos marked for ${episode?.title}")
-                } else Loge(TAG, "Marking position only works during playback.") },
-            onLongClick = {
-                if (episode != null && player?.isPlaying == true) {
-                    if (recordingStartTime == null) {
-                        recordingStartTime = player.getPosition().toLong()
-                        player.recordClip(recordingStartTime!!)
-                    } else {
-                        player.recordClip(recordingStartTime!!, player.getPosition().toLong())
-                        recordingStartTime = null
-                    }
-                } else Loge(TAG, "Recording only works during playback.")
-            }))
-        Spacer(Modifier.weight(0.1f))
-        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(
-            onClick = { player?.seekDelta(-rewindSecs * 1000) }, onLongClick = { player?.seekTo(0) })) {
-            val rewindSecs = remember(rewindSecs) { formatWithGrouping(rewindSecs.toLong()) }
-            Text(rewindSecs, color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.TopCenter))
-            Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_skip_previous_24), tint = buttonColor, contentDescription = "rewind", modifier = Modifier.size(buttonSize).align(Alignment.Center))
-        }
-        Spacer(Modifier.weight(0.1f))
-        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(
-            onClick = {
-                Logd(TAG) { "onClick Play/Pause: vm.playerId: ${vm.playerId}" }
-                if (episode != null) {
-                    if (vm.showPlayButton && recordingStartTime != null) {
-                        player?.recordClip(recordingStartTime!!, (player.getPosition()).toLong())
-                        recordingStartTime = null
-                    }
-                    Logd(TAG) { "Play button clicked: playing: ${player?.playWhenReadyFlow?.value} is ready: ${playbackService?.isServiceReady()}" }
-//                    if (episode!!.mediaType == MediaType.VIDEO && (player?.isPlaying != true || episode?.id != player.curMediaFlow.value?.id) && (vm.episodeFeed?.videoModePolicy != VideoMode.AUDIO_ONLY)) {
-//                        if (!vm.showPlayButton && psState != SheetValue.Expanded) psState = SheetValue.Expanded
-//                    }
-                    PlaybackStarter(episode!!).shouldStreamThisTime(null).start(vm.playerId)
-                }
-            },
-            onLongClick = {
-                if (player?.isPlaying == true) {
-                    val speedFB = fallbackSpeed
-                    if (speedFB > 0.1f) player.toggleFallbackSpeed(speedFB)
-                } })) {
-            val playButRes = if (vm.showPlayButton) R.drawable.ic_play_48dp else R.drawable.ic_pause
-            Icon(imageVector = ImageVector.vectorResource(playButRes), tint = buttonColor, contentDescription = "play", modifier = Modifier.size(buttonSize).align(Alignment.Center))
-            if (fallbackSpeed > 0.1f) Text(fallbackSpeed.toString(), color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter))
-        }
-        Spacer(Modifier.weight(0.1f))
-        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(
-            onClick = { player?.seekDelta(fastForwardSecs * 1000) },
-            onLongClick = {
-                if (player?.isPlaying == true) {
-                    val speedForward = speedforwardSpeed
-                    if (speedForward > 0.1f) player.speedForward(speedForward)
-                }
-            })) {
-            val fastForwardSecs = remember(fastForwardSecs) { formatWithGrouping(fastForwardSecs.toLong()) }
-            Text(fastForwardSecs, color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.TopCenter))
-            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_fast_forward), tint = buttonColor, contentDescription = "forward", modifier = Modifier.size(buttonSize).align(Alignment.Center))
-            if (speedforwardSpeed > 0.1f) Text(formatNumberKmp(speedforwardSpeed), color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter))
-        }
-        Spacer(Modifier.weight(0.1f))
-        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(
-            onClick = {
-                if (player?.isPlaying == true) {
-                    val speedForward = skipforwardSpeed
-                    if (speedForward > 0.1f) player.speedForward(speedForward)
-                } },
-            onLongClick = {
-                Logd(TAG) {"onLongClick Skip ${player?.isPlaying} ${player?.isPaused}" }
-                if (player?.isPlaying == true || player?.isPaused == true) player.skip()
-            })) {
-            if (skipforwardSpeed > 0.1f) Text(formatNumberKmp(skipforwardSpeed), color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.TopCenter))
-            Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_skip_48dp), tint = buttonColor, contentDescription = "skip", modifier = Modifier.size(buttonSize).align(Alignment.Center))
-        }
-        Spacer(Modifier.weight(0.1f))
-    }
-}
-
-@Composable
-fun ProgressBar(vm: AVPlayerVM) {
-    val player_ by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
-    val player = player_
-    val episode by player_?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-    val positionValue by player?.positionFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        val bufferValue by player?.bufferedPercentFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
-        val range = 0f..(episode?.duration ?: 0).coerceAtLeast(30_000).toFloat()
-        val targetPosition = positionValue.toFloat().coerceIn(range.start, range.endInclusive)
-        val sliderState = remember(range) { SliderState(value = targetPosition, steps = 0, trackRange = range) }
-        LaunchedEffect(positionValue, sliderState.isDragging) { if (!sliderState.isDragging && sliderState.value != targetPosition) sliderState.value = targetPosition }
-        val actColor = buttonColor
-        val inActColor = MaterialTheme.colorScheme.secondaryFixedDim
-        val distColor = remember(actColor, inActColor) { distinctColorOf(actColor, inActColor) }
-        Slider(state = sliderState, modifier = Modifier.padding(top = 2.dp).height(12.dp), colors = SliderDefaults.colors(activeTrackColor = actColor, inactiveTrackColor = inActColor),
-            onValueChange = { sliderState.value = it },
-            onValueChangeFinished = { player?.seekTo(sliderState.value.toInt()) })
-        LinearProgressIndicator(progress = { 0.01f*bufferValue }, color = distColor.copy(alpha = 0.3f), trackColor = inActColor, modifier = Modifier.height(4.dp).fillMaxWidth().align(Alignment.BottomStart))
-        if (sliderState.isDragging) {
-            val progressFraction by remember(sliderState, range) {
-                computedStateOf {
-                    val span = range.endInclusive - range.start
-                    if (span <= 0f) 0f else ((sliderState.value - range.start) / span).coerceIn(0f, 1f)
-                }
-            }
-            Text(durationStringFull(sliderState.value.toInt()), color = Color.Red, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.background(color = distColor).align(if (progressFraction < 0.5f) Alignment.CenterEnd else Alignment.CenterStart))
-        } else Text(durationStringFull(episode?.duration?:0), color = distColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter))
-    }
-    Row {
-        val pastText = remember(positionValue, episode?.timeSpent) { if (episode == null) "" else durationStringAdapt(positionValue) + " *" + durationStringAdapt(episode!!.timeSpent.toInt()) }
-        Text(pastText, color = textColor, style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.weight(1f))
-        val bitrate by player?.streamsManager?.bitrateFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
-        val resolution by player?.streamsManager?.resolutionFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf("") }
-        val mimeType by player?.mimeTypeFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf("") }
-        val channelCount by player?.channelCountFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
-        val info = remember(mimeType, channelCount, bitrate, resolution) {
-            val mime = if (mimeType.isBlank()) "" else "$mimeType "
-            val bitrate = if (bitrate > 0) " ${formatLargeIntegerBrief(bitrate)}bps" else ""
-            "$mime$channelCount $bitrate $resolution"
-        }
-        Text(info, color = textColor, style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.weight(1f))
-        val curPlayerSpeed by player?.curPlayerSpeedFlow?.collectAsStateWithLifecycle() ?: remember { mutableFloatStateOf(1f) }
-        val lengthText = remember(curPlayerSpeed, positionValue) {  run {
-            if (episode == null) return@run ""
-            val remainingTime = max((episode!!.duration - positionValue), 0)
-            val onSpeed = if (curPlayerSpeed > 0 && abs(curPlayerSpeed-1f) > 0.001) (remainingTime / curPlayerSpeed).toInt() else 0
-            (if (onSpeed > 0) "*" + durationStringAdapt(onSpeed) else "") + " -" + durationStringAdapt(remainingTime)
-        } }
-        Text(lengthText, color = textColor, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-@Composable
 fun AVPlayerScreen() {
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -664,10 +385,10 @@ fun AVPlayerScreen() {
         text = {
             LazyColumn {
                 items(player?.audioTracks?:listOf()) { track ->
-                    Text(track, color = buttonColor, modifier = Modifier.clickable {
+                    SkPill(track, opens = true) {
                         player?.setAudioTrack(((player.getSelectedAudioTrack()) + 1) % player.audioTracks.size)
                         //                            Handler(Looper.getMainLooper()).postDelayed({ setupAudioTracks() }, 500)
-                    })
+                    }
                 }
             }
         },
@@ -690,15 +411,13 @@ fun AVPlayerScreen() {
     fun PlayerUI(vm: AVPlayerVM, modifier: Modifier) {
         val player by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
         val episode by player?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-        Logd(TAG) { "PlayerUI vm.playerId: ${vm.playerId} ${episode?.id}" }
-        Box(modifier = modifier.fillMaxWidth().height(100.dp).border(1.dp, MaterialTheme.colorScheme.tertiary)) {
-            AsyncImage(model = (episode?.images?.firstOrNull() ?: episode?.feed?.images?.firstOrNull())?.href, imageLoader = imageLoader, contentDescription = "bgImage", contentScale = ContentScale.FillBounds, error = painterResource(R.drawable.teaser), modifier = Modifier.matchParentSize().blur(radiusX = 3.dp, radiusY = 3.dp))
-            Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)))
-            Column {
-                Text(episode?.title ?: "No title", maxLines = 1, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                ProgressBar(vm)
-                ControlUI(vm)
-            }
+        PlayerBar(vm, modifier) {
+            val other = actPlayerId != vm.playerId
+            actPlayerId = vm.playerId
+            if (sheetState.value == SheetPos.Partial) episode?.let {
+                if (playbackService == null) PlaybackStarter(it).start(vm.playerId)
+                sheetState.value = SheetPos.Expanded
+            } else if (!other) sheetState.value = SheetPos.Partial
         }
     }
 
@@ -739,16 +458,16 @@ fun AVPlayerScreen() {
                 IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                 DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
                     if (vm0.landscape) {
-                        if (client?.attributes?.hasMultiQualities == true) DropdownMenuItem(text = { Text(stringResource(R.string.change_stream)) }, onClick = { showAVChooser = true; expanded = false })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.queue)) }, onClick = { navTo(Queues(id=actQueueFlow.value.id)); expanded = false })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.open_feed)) }, onClick = { vm.episodeFeed?.let { navTo(FeedDetails(feedId=it.id)) }; expanded = false })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.playback_speed)) }, onClick = {
+                        if (client?.attributes?.hasMultiQualities == true) DropdownMenuItem(act = R.string.change_stream, text = { Text(stringResource(R.string.change_stream)) }, onClick = { showAVChooser = true; expanded = false })
+                        DropdownMenuItem(act = R.string.queue, text = { Text(stringResource(R.string.queue)) }, onClick = { navTo(Queues(id=actQueueFlow.value.id)); expanded = false })
+                        DropdownMenuItem(act = R.string.open_feed, text = { Text(stringResource(R.string.open_feed)) }, onClick = { vm.episodeFeed?.let { navTo(FeedDetails(feedId=it.id)) }; expanded = false })
+                        DropdownMenuItem(act = R.string.playback_speed, text = { Text(stringResource(R.string.playback_speed)) }, onClick = {
                             actPlayerId = vm.playerId
                             showSpeedDialog = true
                             expanded = false
                         })
                     }
-                    if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
+                    if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(act = R.string.refetch_chapters, text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
                         appIOScope.launch {
                             val size = loadChapters(episode = episode, true)
                             Logt(TAG, "$size chapters are fetched")
@@ -757,17 +476,17 @@ fun AVPlayerScreen() {
                     })
                     var sleeperRes by remember { mutableIntStateOf(if (!isSleepTimerActive()) R.string.set_sleeptimer_label else R.string.sleep_timer_label) }
                     DropdownMenuItem(text = { Text(stringResource(sleeperRes)) }, onClick = { showSleepTimeDialog = true; expanded = false })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.share_label)) }, onClick = {
+                    DropdownMenuItem(act = R.string.share_label, text = { Text(stringResource(R.string.share_label)) }, onClick = {
                         actPlayerId = vm.playerId
                         showShareDialog = true
                         expanded = false
                     })
-                    if ((player?.audioTracks?.size?:0) > 1) DropdownMenuItem(text = { Text(stringResource(R.string.audio_controls)) }, onClick = {
+                    if ((player?.audioTracks?.size?:0) > 1) DropdownMenuItem(act = R.string.audio_controls, text = { Text(stringResource(R.string.audio_controls)) }, onClick = {
                         actPlayerId = vm.playerId
                         showAudioControlDialog = true
                         expanded = false
                     })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.visit_website_label)) }, onClick = {
+                    DropdownMenuItem(act = R.string.visit_website_label, text = { Text(stringResource(R.string.visit_website_label)) }, onClick = {
                         when {
                             !episode.link.isNullOrBlank() -> episode.link
                             else -> episode.linkOrFeedlink
@@ -780,96 +499,30 @@ fun AVPlayerScreen() {
     }
 
     @Composable
-    fun Toolbar(vm: AVPlayerVM) {
-        var expanded by remember { mutableStateOf(false) }
-        val player by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
-        val episode_ by player?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-        val episode = episode_ ?: return
-        val mediaType = remember(episode.id) { episode.mediaType }
-        val client = remember(episode.id) { clientByEpisode(episode) }
-        Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Filled.ArrowDropDown, tint = textColor, contentDescription = "Collapse", modifier = Modifier.clickable { sheetState.value = SheetPos.Partial })
-            if (episode.captionCues.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), contentDescription = "transcript", modifier = Modifier.clickable { showTransDialog = true })
-            if (mediaType == MediaType.VIDEO && client?.attributes?.hasSeparateAVs == true) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fullscreen_24), tint = textColor, contentDescription = "Play video",
-                modifier = Modifier.clickable {
-                    val media = upsertBlk(episode) { it.forceVideo = true }
-                    vm.forceVideo = true
-                    forcePlaybackReset = true
-                    PlaybackStarter(media).shouldStreamThisTime(null).start()
-                    if (!isAutoController) player?.playingVideoFlow?.value = true
-                })
-            if (client?.attributes?.hasMultiQualities == true) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_stream_24), contentDescription = "change stream", modifier = Modifier.clickable { showAVChooser = true })
-
-            val sleepRes = if (vm0.sleepTimerActive) R.drawable.ic_sleep_off else R.drawable.ic_sleep
-            Icon(imageVector = ImageVector.vectorResource(sleepRes), tint = textColor, contentDescription = "Sleep timer", modifier = Modifier.clickable { showSleepTimeDialog = true })
-            (context as? BaseActivity)?.CastIconButton()
-            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
-                IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
-                DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                    if ((player?.audioTracks?.size?:0) > 1) DropdownMenuItem(text = { Text(stringResource(R.string.audio_controls)) }, onClick = {
-                        actPlayerId = vm.playerId
-                        showAudioControlDialog = true
-                        expanded = false
-                    })
-                    if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
-                        appIOScope.launch {
-                            val size = loadChapters(episode = episode, true)
-                            Logt(TAG, "$size chapters are fetched")
-                        }
-                        expanded = false
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.volume_adaptation)) }, onClick = {
-                        actPlayerId = vm.playerId
-                        showVolumeDialog = true
-                        expanded = false
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.share_label)) }, onClick = {
-                        actPlayerId = vm.playerId
-                        showShareDialog = true
-                        expanded = false
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_cache)) }, onClick = { appMainScope.launch { player?.clearFromCache(episode.id.toString()) }; expanded = false })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_all_cache)) }, onClick = { appMainScope.launch { player?.clearFromCache(null) }; expanded = false })
-//                    DropdownMenuItem(text = { Text(stringResource(R.string.reset_player)) }, onClick = {
-//                        playbackService?.recreateMediaPlayer()
-//                        expanded = false
-//                    })
+    fun VideoPlayer(vm: AVPlayerVM) {
+        AndroidView(modifier = Modifier.fillMaxWidth(),
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = true
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 }
-            }
-        }
+            },
+            update = { playerView -> playerView.player = theatres[vm.playerId].mPlayerFlow.value?.castPlayer },
+            onRelease = { view -> view.player = null }
+        )
     }
 
     @Composable
     fun DetailUI(vm: AVPlayerVM, modifier: Modifier) {
-        val lifecycleOwner = LocalLifecycleOwner.current
         val comboAction = remember { Combo() }
         comboAction.ActionOptions()
         val player_ by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
         val player = player_
         val episode_ by player?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
         val episode = episode_ ?: return
+        val client = remember(episode.id) { clientByEpisode(episode) }
 
         var showCaption by remember { mutableStateOf(false) }
-
-        DisposableEffect(lifecycleOwner) {
-            val observer = LifecycleEventObserver { _, event ->
-                Logd(TAG) { "DisposableEffect Lifecycle.Event: $event" }
-                when (event) {
-                    Lifecycle.Event.ON_CREATE -> { }
-                    Lifecycle.Event.ON_START -> {}
-                    Lifecycle.Event.ON_RESUME -> {}
-                    Lifecycle.Event.ON_STOP -> {}
-                    Lifecycle.Event.ON_DESTROY -> {}
-                    else -> {}
-                }
-            }
-            lifecycleOwner.lifecycle.addObserver(observer)
-            onDispose {
-                showCaption = false
-                showTransDialog = false
-                lifecycleOwner.lifecycle.removeObserver(observer)
-            }
-        }
 
         LaunchedEffect(showCaption, player?.status, showTransDialog, curMedia?.id, curMedia?.transcriptStartPos) {
             while (isActive && (showCaption || showTransDialog) && player?.isPlaying == true && curMedia != null) {
@@ -878,18 +531,6 @@ fun AVPlayerScreen() {
                 delay(500.milliseconds)
             }
         }
-
-        var displayedChapterIndex by remember { mutableIntStateOf(-1) }
-        LaunchedEffect(player?.status, episode.id, episode.chapters.size) {
-            displayedChapterIndex = -1
-            while (isActive && player?.isPlaying == true) {
-                val pos = player.getPosition()
-                val chapterIndex = episode.chapterIndexAt(pos+2000)
-                displayedChapterIndex = if (episode.position > episode.duration || chapterIndex >= episode.chapters.size - 1) episode.chapters.size - 1 else chapterIndex
-                delay(2.seconds)
-            }
-        }
-
 
         if (showAVChooser && player != null) player.streamsManager.StreamChanger(onDismiss = { showAVChooser = false}) { useVideo, useMuxed->
             appMainScope.launch {
@@ -907,103 +548,57 @@ fun AVPlayerScreen() {
         }
         var showChooseRatingDialog by remember { mutableStateOf(false) }
         if (showChooseRatingDialog) ChooseRatingDialog(listOf(episode)) { showChooseRatingDialog = false }
-        val swipeVelocityThreshold = 1500f
-        val swipeDistanceThreshold = with(LocalDensity.current) { 100.dp.toPx() }
-        val velocityTracker = remember { VelocityTracker() }
-        val offsetX = remember { Animatable(0f) }
-        Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surface).pointerInput(Unit) {
-            detectHorizontalDragGestures(
-                onDragStart = { velocityTracker.resetTracking() },
-                onHorizontalDrag = { change, dragAmount ->
-                    if (abs(dragAmount) > 4) {
-                        velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        scope.launch { offsetX.snapTo(offsetX.value + dragAmount) }
+
+        Column(modifier) {
+            PlayerPage(vm, cueIndex, onTranscript = { showTransDialog = it }, modifier = Modifier.weight(1f), cast = { (context as? BaseActivity)?.CastIconButton() },
+                video = if (playingVideo) ({ VideoPlayer(vm) }) else null) { close ->
+                @Composable
+                fun act(res: Int, onClick: () -> Unit) = DropdownMenuItem(act = res, text = { Text(stringResource(res)) }, onClick = { onClick(); close() })
+                act(R.string.set_rating_label) { showChooseRatingDialog = true }
+                act(R.string.combo_action) { comboAction.performAction(episode) }
+                act(R.string.visit_website_label) { (episode.link?.ifBlank { null } ?: episode.linkOrFeedlink)?.let { openInSystemDefault(it) } }
+                if (episode.captionCues.isNotEmpty()) {
+                    act(R.string.kuchusen_transcript_from_here) {
+                        val pos = player?.getPosition() ?: 0
+                        appIOScope.launch { upsert(episode) { it.transcriptStartPos = pos } }
+                        Logt(TAG, context.getString(R.string.kuchusen_transcript_offset, durationStringAdapt(pos)))
                     }
-                },
-                onDragEnd = {
-                    scope.launch {
-                        val velocity = velocityTracker.calculateVelocity().x
-                        val distance = offsetX.value
-                        val shouldSwipe = abs(distance) > swipeDistanceThreshold && abs(velocity) > swipeVelocityThreshold
-                        if (shouldSwipe) {
-                            when {
-                                distance > 0 -> {
-                                    if (vm.episodeFeed?.queue != null) {
-                                        navTo(Queues(id = vm.episodeFeed?.queue!!.id))
-                                        sheetState.value = SheetPos.Partial
-                                    } else Logt(TAG, "No associated queue to go to")
-                                }
-                                else -> {
-                                    if (vm.episodeFeed != null) {
-                                        navTo(FeedDetails(feedId = vm.episodeFeed!!.id))
-                                        sheetState.value = SheetPos.Partial
-                                    } else Logt(TAG, "curEpisode is not set, no navigation options")
-                                }
-                            }
-                        }
-                        offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
-                    }
-                },
-            )
-        }.graphicsLayer { translationX = offsetX.value }) {
-            SelectionContainer { Text(episode.title ?: "No title", textAlign = TextAlign.Center, color = textColor, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 5.dp)) }
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(modifier = Modifier.weight(0.1f))
-                if (episode.captionCues.isNotEmpty()) Icon(imageVector = if (showCaption) Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.outline_closed_caption_24),
-                    contentDescription = "caption", tint = if (showCaption) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.combinedClickable(
-                        onClick = {
-                            showCaption = !showCaption
-                            if (!showCaption) cueIndex = -1
-                        },
-                        onLongClick = {
-                            val pos = player?.getPosition()?:0
-                            appIOScope.launch { upsert(episode) { it.transcriptStartPos = pos } }
-                            Logt(TAG, "transcript start position is offset to ${durationStringAdapt(pos)}")
-                        }
-                    ) )
-                Spacer(modifier = Modifier.weight(0.2f))
-                val episodeDate = remember(episode.pubDate) { formatDateTimeFlex(episode.pubDate).trim() }
-                Text(episodeDate, textAlign = TextAlign.Center, color = textColor, style = MaterialTheme.typography.bodyMedium)
-                Spacer(modifier = Modifier.weight(0.4f))
-                val ratingIconRes by remember(episode.rating) { mutableIntStateOf( Rating.fromCode(episode.rating).res) }
-                Icon(imageVector = ImageVector.vectorResource(ratingIconRes), tint = buttonColor, contentDescription = "rating", modifier = Modifier.width(24.dp).height(24.dp).clickable { showChooseRatingDialog = true })
-                Spacer(modifier = Modifier.weight(0.1f))
-                Icon(imageVector = ImageVector.vectorResource(comboAction.iconRes), tint = buttonColor, contentDescription = "Combo", modifier = Modifier.clickable {  comboAction.performAction(episode) })
-                Spacer(modifier = Modifier.weight(0.1f))
-            }
-            SelectionContainer { Text((vm.episodeFeed?.title?:"").trim(), textAlign = TextAlign.Center, color = buttonColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 5.dp).clickable {
-                navTo(FeedDetails(feedId = vm.episodeFeed?.id?:-1L))
-                episodeForInfo = null
-                sheetState.value = SheetPos.Partial
-            }) }
-            if (episode.captionCues.isNotEmpty()) {
-                val captionPrev = remember(cueIndex) { if (cueIndex>0) episode.captionCues[cueIndex-1] else null }
-                val captionNow = remember(cueIndex) { if (cueIndex>=0) episode.captionCues[cueIndex] else null }
-                val captionNext = remember(cueIndex) { if (cueIndex>=0 && cueIndex<episode.captionCues.size-1) episode.captionCues[cueIndex+1] else null }
-                if (showCaption) {
-                    if (captionPrev != null) Text(captionPrev.speaker + ": " + captionPrev.text, color = textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().clickable {
-                        player?.seekTo(captionPrev.startMs.toInt() + episode.getCaptionStartPos())
-                    })
-                    if (captionNow != null) SelectionContainer {
-                        Text(captionNow.speaker + ": " + captionNow.text, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().border(width = 1.dp, color = borderColor.copy(alpha = 0.5f)).clickable {
-                            player?.seekTo(captionNow.startMs.toInt() + episode.getCaptionStartPos())
-                        })
-                    }
-                    if (captionNext != null) Text(captionNext.speaker + ": " + captionNext.text, color = textColor.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().clickable {
-                        player?.seekTo(captionNext.startMs.toInt() + episode.getCaptionStartPos())
-                    })
+                    SkMenuToggle(stringResource(R.string.kuchusen_show_captions), showCaption, onChange = {
+                        showCaption = it
+                        if (!it) cueIndex = -1
+                    }, icon = Icons.Rounded.Subtitles)
                 }
+                SkMenuDivider()
+                if (client?.attributes?.hasSeparateAVs == true) {
+                    if (playingVideo) act(R.string.kuchusen_audio_only) {
+                        val media = upsertBlk(episode) { it.forceVideo = false }
+                        vm.forceVideo = false
+                        forcePlaybackReset = true
+                        PlaybackStarter(media).shouldStreamThisTime(null).setAudioOnly().start()
+                        player?.playingVideoFlow?.value = false
+                    } else if (episode.mediaType == MediaType.VIDEO) act(R.string.kuchusen_play_video) {
+                        val media = upsertBlk(episode) { it.forceVideo = true }
+                        vm.forceVideo = true
+                        forcePlaybackReset = true
+                        PlaybackStarter(media).shouldStreamThisTime(null).start()
+                        if (!isAutoController) player?.playingVideoFlow?.value = true
+                    }
+                }
+                if (client?.attributes?.hasMultiQualities == true) act(R.string.change_stream) { showAVChooser = true }
+                if ((player?.audioTracks?.size ?: 0) > 1) act(R.string.audio_controls) {
+                    actPlayerId = vm.playerId
+                    showAudioControlDialog = true
+                }
+                if (!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank())) act(R.string.refetch_chapters) {
+                    appIOScope.launch {
+                        val size = loadChapters(episode = episode, true)
+                        Logt(TAG, context.getString(R.string.kuchusen_chapters_fetched, size))
+                    }
+                }
+                act(R.string.clear_cache) { appMainScope.launch { player?.clearFromCache(episode.id.toString()) } }
+                act(R.string.clear_all_cache) { appMainScope.launch { player?.clearFromCache(null) } }
             }
-            EpisodeDetails(episode, fetchWebdata = sheetState.value == SheetPos.Expanded)
-            val imgLarge = remember(episode.id, displayedChapterIndex) {
-                if (displayedChapterIndex == -1 || episode.chapters.isEmpty() || episode.chapters[displayedChapterIndex].imageUrl.isNullOrEmpty()) (episode.images.firstOrNull() ?: episode.feed?.images?.firstOrNull())?.href
-                else EmbeddedChapterImage.getModelFor(episode, displayedChapterIndex)?.toString()
-            }
-            if (imgLarge != null) AsyncImage( ImageRequest.Builder(context).data(imgLarge).memoryCachePolicy(CachePolicy.ENABLED).build(), placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), imageLoader = imageLoader, contentDescription = "imgvCover", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().padding(10.dp))
-            Text(episode.link ?: "Link not included", color = buttonColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(vertical = 15.dp).combinedClickable(
-                onClick = { if (!episode.link.isNullOrBlank()) openInSystemDefault(episode.link!!) },
-                onLongClick = { if (!episode.link.isNullOrBlank()) context.shareText(episode.link!!, R.string.share_url_label) }
-            ) )
+            if (showCaption) CaptionStrip(episode, player, cueIndex, Modifier.padding(horizontal = 16.dp))
         }
     }
 
@@ -1050,48 +645,18 @@ fun AVPlayerScreen() {
 //        }
     }
 
-    @Composable
-    fun VideoPlayer(vm: AVPlayerVM) {
-        AndroidView(modifier = Modifier.fillMaxWidth(),
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = true
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                }
-            },
-            update = { playerView -> playerView.player = theatres[vm.playerId].mPlayerFlow.value?.castPlayer },
-            onRelease = { view -> view.player = null }
-        )
-    }
-
 //    Logd(TAG) { "landscape: ${vm.landscape}" }
     if (vm0.landscape && playingVideo && sheetState.value == SheetPos.Expanded) Box {
         FullScreenVideoPlayer(vms[actPlayerId])
         VideoToolBar(vms[actPlayerId], modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
     } else Box(modifier = Modifier.fillMaxWidth().then(if (sheetState.value == SheetPos.Partial) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else { Modifier.windowInsetsPadding(WindowInsets.systemBars) })) {
-        if (sheetState.value == SheetPos.Expanded) {
-            Column(Modifier.padding(bottom = playerMinHeight.dp)) {
-                if (playingVideo) {
-                    VideoToolBar(vms[actPlayerId])
-                    VideoPlayer(vms[actPlayerId])
-                } else Toolbar(vms[actPlayerId])
-                Row(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.playlist_play), tint = buttonColor, contentDescription = "queues icon", modifier = Modifier.width(24.dp).height(24.dp))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_left_alt_24), tint = textColor, contentDescription = "left_arrow", modifier = Modifier.width(24.dp).height(24.dp))
-                    Spacer(modifier = Modifier.weight(1f))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_right_alt_24), tint = textColor, contentDescription = "right_arrow", modifier = Modifier.width(24.dp).height(24.dp))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_feed), tint = buttonColor, contentDescription = "feed icon", modifier = Modifier.width(24.dp).height(24.dp))
-                }
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    DetailUI(vms[actPlayerId], modifier = Modifier.fillMaxSize())
-                    if (showTransDialog && curMedia != null) TranscriptOverlay(curMedia, player = player, cueIndex = cueIndex) { showTransDialog = false }
-                }
-            }
-        }
-        Column(Modifier.align(if (sheetState.value == SheetPos.Partial) Alignment.TopCenter else Alignment.BottomCenter).zIndex(1f)) {
+        // Over the full screen only the other of two players keeps its bar.
+        val expanded = sheetState.value == SheetPos.Expanded
+        if (expanded) DetailUI(vms[actPlayerId], Modifier.fillMaxSize().padding(bottom = if (theatresCount == 2) (PLAYER_BARS - PLAYER_BAR).dp else 0.dp))
+        Column(Modifier.align(if (!expanded) Alignment.TopCenter else Alignment.BottomCenter).zIndex(1f)) {
             Logd(TAG) { "activeTheatres: $theatresCount playerMinHeight: $playerMinHeight sheetValue: ${sheetState.value}" }
             if (theatresCount == 2) {
-                PlayerUI(vms[1], Modifier)
+                if (!expanded || actPlayerId != 1) PlayerUI(vms[1], Modifier)
                 val sliderState = rememberSliderState(value = 0.5f)
                 Slider(state = sliderState, onValueChange = { sliderState.value = it }, modifier = Modifier.padding(top = 2.dp).height(12.dp),
                     onValueChangeFinished = {
@@ -1114,7 +679,7 @@ fun AVPlayerScreen() {
                         }
                     })
             }
-            PlayerUI(vms[0], Modifier)
+            if (!expanded || actPlayerId != 0) PlayerUI(vms[0], Modifier)
         }
     }
 }

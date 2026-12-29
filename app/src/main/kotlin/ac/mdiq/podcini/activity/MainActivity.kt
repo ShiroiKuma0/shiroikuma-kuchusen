@@ -24,8 +24,11 @@ import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.utils.autoBackup
 import ac.mdiq.podcini.sync.SyncService
 import ac.mdiq.podcini.sync.queue.SynchronizationQueueSink
-import ac.mdiq.podcini.ui.compose.KuchusenUi
 import ac.mdiq.podcini.ui.compose.PodciniTheme
+import ac.mdiq.podcini.ui.sk.SkLanguage
+import ac.mdiq.podcini.ui.sk.SkRole
+import ac.mdiq.podcini.ui.sk.SkTheme
+import ac.mdiq.podcini.ui.sk.SkUi
 import ac.mdiq.podcini.ui.compose.confirm
 import ac.mdiq.podcini.ui.compose.episodeForInfo
 import ac.mdiq.podcini.ui.screens.Facets
@@ -76,7 +79,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -174,6 +176,8 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(SkLanguage.wrap(newBase))
+
     public override fun onCreate(savedInstanceState: Bundle?) {
         if (BuildConfig.DEBUG) {
             val builder = StrictMode.ThreadPolicy.Builder()
@@ -183,6 +187,8 @@ class MainActivity : BaseActivity() {
             StrictMode.setThreadPolicy(builder.build())
         }
         super.onCreate(savedInstanceState)
+        // The window's ground before the first frame: the theme's black until here, the role from here on.
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(SkUi.argb(SkRole.GROUND)))
 
         timeIt("$TAG after handleNavIntent")
 
@@ -198,29 +204,22 @@ class MainActivity : BaseActivity() {
                 val prog by migrationProg.collectAsStateWithLifecycle()
                 // The 白い熊 空中線 startup screen: our glyph on the house background while
                 // AppConfig.initialize() opens Realm and any schema migration runs.
-                // PodciniTheme cannot be used here — it reads appPrefs, which is appPrefsFlow!! and
-                // therefore does not exist until the very initialization this screen is waiting for.
-                // KuchusenUi is SharedPreferences-backed, so the house colours (and whatever the UI
-                // page was last set to) are readable straight away.
-                MaterialTheme(colorScheme = darkColorScheme(
-                    surface = KuchusenUi.backgroundColor,
-                    background = KuchusenUi.backgroundColor,
-                    onSurface = KuchusenUi.textColor,
-                    onBackground = KuchusenUi.textColor,
-                    primary = KuchusenUi.accentColor)) {
+                // SkTheme reads its roles from a preferences file and needs nothing of what this
+                // screen is waiting for.
+                SkTheme {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp)) {
                             AsyncImage(model = R.drawable.ic_launcher_sk_foreground, contentDescription = stringResource(R.string.app_name),
                                 contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth(0.55f))
-                            Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = KuchusenUi.textColor,
+                            Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = SkUi.color(SkRole.TEXT_HEADING),
                                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 24.dp))
-                            Text(text = stringResource(R.string.init_text), style = MaterialTheme.typography.bodyLarge, color = KuchusenUi.secondaryTextColor,
+                            Text(text = stringResource(R.string.init_text), style = MaterialTheme.typography.bodyLarge, color = SkUi.color(SkRole.TEXT_NOTE),
                                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
                             // Both are empty unless a migration is actually running, so only show the
                             // counter line when there is something to count.
                             if (step.isNotEmpty()) Text(text = if (prog.isEmpty()) step else "$step: $prog", style = MaterialTheme.typography.bodyMedium,
-                                color = KuchusenUi.accentColor, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+                                color = SkUi.color(SkRole.PROGRESS), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
                         }
                     }
                 }
@@ -419,6 +418,8 @@ class MainActivity : BaseActivity() {
                 }
                 navTo(screen)
             }
+            // The launcher's “refresh” carries nothing else; it is served below, which the way through the deep links never reached.
+            intent.getBooleanExtra(Extras.refresh_on_start.name, false) -> {}
             else -> {
                 // deeplink
                 val uri = intent.data

@@ -1,5 +1,7 @@
 package ac.mdiq.podcini.sourcing.feed
 
+import io.ktor.http.HttpStatusCode
+import ac.mdiq.podcini.utils.loginHeader
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.shared.FeedIPC
@@ -38,7 +40,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "FeedBuilder"
 
-class FeedBuilder(val showError: (String?, String)->Unit) {
+/** [askLogin] is called when the server wants a login, or does not accept the one given. */
+class FeedBuilder(val askLogin: (() -> Unit)? = null, val showError: (String?, String)->Unit) {
+    private var wantsLogin = false
     var selectedDownloadUrl: String? = null
     private var downloader: Downloader? = null
 
@@ -50,6 +54,7 @@ class FeedBuilder(val showError: (String?, String)->Unit) {
                     return runCatching {
                         val response = block()
                         try {
+                            wantsLogin = response.status == HttpStatusCode.Unauthorized
                             if (response.status.isSuccess()) {
                                 val rawType = response.contentType()?.withoutParameters()?.toString()?.lowercase()
                                 if (!rawType.isNullOrBlank() && rawType != "application/octet-stream") rawType else null
@@ -58,15 +63,17 @@ class FeedBuilder(val showError: (String?, String)->Unit) {
                     }.getOrNull()
                 }
                 val client = documentKtor
-                extractType { client.head(url) { expectSuccess = false } }?.let { return it }
+                val login = loginHeader(username, password)
+                extractType { client.head(url) { expectSuccess = false; login?.let { header(HttpHeaders.Authorization, it) } } }?.let { return it }
                 extractType {
                     client.get(url) {
                         userAgent(PODCINI_USER_AGENT)
                         expectSuccess = false
+                        login?.let { header(HttpHeaders.Authorization, it) }
                         header(HttpHeaders.Range, "bytes=0-1024")
                     }
                 }?.let { return it }
-                extractType { client.get(url) { expectSuccess = false } }?.let { return it }
+                extractType { client.get(url) { expectSuccess = false; login?.let { header(HttpHeaders.Authorization, it) } } }?.let { return it }
                 return null
             }
             return try {
@@ -101,6 +108,10 @@ class FeedBuilder(val showError: (String?, String)->Unit) {
             }
             "XML" -> {}
             else -> {
+                if (urlType == null && wantsLogin && askLogin != null) {
+                    withContext(Dispatchers.Main) { askLogin() }
+                    return
+                }
                 Loge(TAG, "buildPodcast unknown url type $urlType")
                 showError("buildPodcast unknown url type $urlType", "")
                 return

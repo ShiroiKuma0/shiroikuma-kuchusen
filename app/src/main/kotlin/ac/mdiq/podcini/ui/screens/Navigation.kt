@@ -1,9 +1,13 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
+import ac.mdiq.podcini.storage.database.upsert
+import ac.mdiq.podcini.ui.sk.SkUi
+import kotlinx.coroutines.launch
 import ac.mdiq.podcini.R
 
 import ac.mdiq.podcini.storage.database.appPrefsFlow
-import ac.mdiq.podcini.storage.database.feedsMap
+import ac.mdiq.podcini.ui.house.HomeScreen
 import ac.mdiq.podcini.ui.screens.DefaultPages.Companion.toNavKey
 import ac.mdiq.podcini.ui.screens.prefscreens.PrefsScreen
 import ac.mdiq.podcini.utils.Logd
@@ -33,7 +37,7 @@ fun navTo(key: NavKey, popMode: PopMode = PopMode.None) {
             val index = backStack.indexOfFirst { it.javaClass == key.javaClass }
             if (index >= 0) index else 0
         } else 0
-        val toKeep = backStack.subList(from, backStack.size).filter { it::class in setOf(Library::class, Queues::class) }.toSet()
+        val toKeep = backStack.subList(from, backStack.size).filter { it::class in setOf(Home::class, Library::class, Queues::class) }.toSet()
         backStack.subList(from, backStack.size).clear()
         backStack.addAll(toKeep)
     }
@@ -51,6 +55,9 @@ fun navBack(): Boolean {
 
 @Serializable
 sealed class NavKey
+
+@Serializable
+data object Home : NavKey()
 
 @Serializable
 data object Library : NavKey()
@@ -93,17 +100,22 @@ data object Settings : NavKey()
 
 val defaultNavKey: NavKey
     get() {
-        if (feedsMap.values.isEmpty()) return OnlineSearch()
         val value = appPrefsFlow!!.value.defaultPage
         Logd(TAG) { "get defaultScreen defaultPage: [$value]" }
         fun isValid(): Boolean = runCatching { Screens.valueOf(value) }.isSuccess
-        if (value.isBlank() || !isValid()) return Library
+        if (value.isBlank() || !isValid()) return Home
+        // Home is new: an install that still starts on the page that was the default before it moves over once.
+        if (value == DefaultPages.Library.name && SkUi.once("home_page")) {
+            appIOScope.launch { upsert(appPrefsFlow!!.value) { it.defaultPage = DefaultPages.Home.name } }
+            return Home
+        }
         Logd(TAG) { "get defaultScreen value: [$value]" }
         return toNavKey(value)
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
 val myEntryProvider = entryProvider {
+    entry<Home>{ HomeScreen() }
     entry<Library>{ LibraryScreen() }
     entry<Queues>{ k-> QueuesScreen(k.id) }
     entry<FeedDetails>{ k-> FeedDetailsScreen(k.feedId, k.modeName) }
@@ -120,6 +132,7 @@ val myEntryProvider = entryProvider {
 }
 
 enum class DefaultPages(val res: Int) {
+    Home(R.string.kuchusen_home),
     Library(R.string.library),
     Queues(R.string.queue_label),
     Facets(R.string.facets),
@@ -130,19 +143,21 @@ enum class DefaultPages(val res: Int) {
     companion object {
         fun toNavKey(p: String): NavKey {
             return when (p) {
+                Home.name -> ac.mdiq.podcini.ui.screens.Home
                 Library.name -> ac.mdiq.podcini.ui.screens.Library
                 Queues.name -> Queues()
                 Facets.name -> Facets()
                 Search.name -> ac.mdiq.podcini.ui.screens.Search
 //                OnlineSearch.name -> FindFeeds
                 Statistics.name -> ac.mdiq.podcini.ui.screens.Statistics
-                else -> ac.mdiq.podcini.ui.screens.Library
+                else -> ac.mdiq.podcini.ui.screens.Home
             }
         }
     }
 }
 
 enum class Screens {
+    Home,
     Library,
     FeedDetails,
     FeedsSettings,

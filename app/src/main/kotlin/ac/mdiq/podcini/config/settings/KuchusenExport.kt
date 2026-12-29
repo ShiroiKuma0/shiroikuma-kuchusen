@@ -11,7 +11,8 @@ import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.AppPrefs
 import ac.mdiq.podcini.storage.model.Feed
-import ac.mdiq.podcini.ui.compose.KuchusenUi
+import ac.mdiq.podcini.ui.sk.SkFonts
+import ac.mdiq.podcini.ui.sk.SkUi
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -148,11 +149,13 @@ object KuchusenExport {
         }
     }
 
-    // ---- The UI prefs partition (kuchusen_ui prefs file) ----------------------------------------
+    // ---- The UI prefs partition (the shiroikuma_ui prefs file) ------------------------------------
 
-    // Exhaustive partition of the kuchusen_ui prefs keys, so no key can fall through the cracks.
-    private fun isColorKey(key: String) = key.endsWith("_color") || key == "recent_colors"
-    private fun isTypographyKey(key: String) = key.startsWith("font_")
+    // Exhaustive partition of the keys, so no key can fall through the cracks. The second name in
+    // each line is the store before the redesign, whose exports still come back in.
+    private fun isColorKey(key: String) = key.startsWith("c_") || key.endsWith("_color") || key == "recent_colors"
+    private fun isTypographyKey(key: String) = key.startsWith("f_") || key.startsWith("font_") ||
+        key in setOf("s_text_scale", "s_text_weight", "s_heading_size", "s_heading_weight", "s_label_size", "s_note_size")
 
     private fun uiKeyFilter(cat: Cat): ((String) -> Boolean)? = when (cat) {
         Cat.COLORS -> ::isColorKey
@@ -222,7 +225,7 @@ object KuchusenExport {
     private fun uiSettingsJson(cat: Cat): String {
         val filter = uiKeyFilter(cat)!!
         val entries = JSONObject()
-        for ((key, value) in KuchusenUi.prefsSnapshot()) {
+        for ((key, value) in SkUi.snapshot()) {
             if (value == null || !filter(key)) continue
             val entry = tagValue(value) ?: continue
             entries.put(key, entry)
@@ -474,7 +477,7 @@ object KuchusenExport {
                         Cat.COLORS, Cat.SHAPE -> writeEntry(zip, verifier, "${cat.id}.json", uiSettingsJson(cat).toByteArray())
                         Cat.TYPOGRAPHY -> {
                             writeEntry(zip, verifier, "typography.json", uiSettingsJson(cat).toByteArray())
-                            for (font in KuchusenUi.fontFiles())
+                            for (font in SkFonts.imported(getAppContext()).map { java.io.File(SkFonts.dir(getAppContext()), it) })
                                 writeEntry(zip, verifier, "fonts/${font.name}", font.readBytes())
                         }
                         Cat.APP_SETTINGS -> writeEntry(zip, verifier, "app_settings.json", appSettingsJson().toByteArray())
@@ -545,8 +548,8 @@ object KuchusenExport {
      * The audit is "what does this restore path start asynchronously", not "where is `apply()`":
      *
      * - The UI prefs (`kuchusen_ui`) were the one asynchronous write — `androidx.core.content.edit`
-     *   defaults to `commit = false`, so [KuchusenUi.importPrefValues] read as durable and was not.
-     *   It now commits, and [KuchusenUi.flushPrefs] additionally lands any earlier `apply()` from a
+     *   defaults to `commit = false`, so [SkUi.take] read as durable and was not.
+     *   It now commits, and [SkUi.flush] additionally lands any earlier `apply()` from a
      *   setter this path does not own.
      * - Realm is already durable on return: [upsertBlk] and `addNewFeed` both go through
      *   `realm.writeBlocking`.
@@ -558,7 +561,7 @@ object KuchusenExport {
      * that imported on the main thread would be trading a truncated restore for an ANR.
      */
     fun flushToDisk(context: Context) {
-        KuchusenUi.flushPrefs()
+        SkUi.flush()
         eximportPrefs(context).edit(commit = true) { }
     }
 
@@ -596,15 +599,16 @@ object KuchusenExport {
             if (cat !in cats) continue
             val bytes = staged.entries["${cat.id}.json"] ?: continue
             val values = readEntries(bytes)
-            KuchusenUi.importPrefValues(values)
+            SkUi.take(values)
             var summary = context.getString(R.string.kuchusen_eim_sum_settings, context.getString(cat.labelRes), values.size)
             if (cat == Cat.TYPOGRAPHY) {
                 var fonts = 0
                 for ((name, data) in staged.entries) {
                     if (!name.startsWith("fonts/")) continue
-                    KuchusenUi.writeFontFile(name.removePrefix("fonts/"), data)
+                    SkFonts.restore(getAppContext(), name.removePrefix("fonts/"), data)
                     fonts++
                 }
+                if (fonts > 0) SkUi.fontsChanged()
                 if (fonts > 0) summary += context.getString(R.string.kuchusen_eim_sum_fonts, fonts)
             }
             parts.add(summary)
