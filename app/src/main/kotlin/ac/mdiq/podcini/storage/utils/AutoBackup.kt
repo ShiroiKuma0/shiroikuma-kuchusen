@@ -13,6 +13,7 @@ import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.dateStampFilename
 import kotlinx.coroutines.launch
+import java.io.File
 
 const val autoBackupDirName = "Podcini-AutoBackups"
 
@@ -48,7 +49,9 @@ fun autoBackup() {
         appIOScope.launch {
             val uri = uriString.toSafeUri()
             val permissions = context.contentResolver.persistedUriPermissions.find { it.uri == uri }
-            if (permissions != null && permissions.isReadPermission && permissions.isWritePermission) {
+            // a path of the app's own dialog has no grant of its own: the access to all files holds for it
+            val granted = if (uri.scheme == "file") File(uri.path!!).canWrite() else permissions != null && permissions.isReadPermission && permissions.isWritePermission
+            if (granted) {
                 val chosenDir = uri.toUF()
                 if (chosenDir.exists()) {
                     val backedupDirs = mutableListOf<UnifiedFile>()

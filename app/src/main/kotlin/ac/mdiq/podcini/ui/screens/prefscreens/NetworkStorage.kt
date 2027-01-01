@@ -1,5 +1,9 @@
 package ac.mdiq.podcini.ui.screens.prefscreens
 
+import ac.mdiq.podcini.ui.sk.SkFiles
+import ac.mdiq.podcini.ui.sk.SkToast
+import ac.mdiq.podcini.ui.sk.rememberDirectoryChoice
+import java.io.File
 import ac.mdiq.podcini.ui.sk.SkRed
 import ac.mdiq.podcini.ui.sk.SkGreen
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
@@ -23,7 +27,6 @@ import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.utils.deleteDirectoryRecursively
 import ac.mdiq.podcini.storage.utils.findRootForUri
 import ac.mdiq.podcini.storage.utils.mediaDir
-import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toAndroidUri
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.storage.utils.toUF
@@ -49,13 +52,10 @@ import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.MobileUpdateOptions
 import ac.mdiq.podcini.utils.fullDateTimeString
-import android.app.Activity.RESULT_OK
 import android.content.Intent
 import android.net.Uri
 import android.util.Patterns
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -124,6 +124,9 @@ import java.net.Proxy
 import java.net.SocketAddress
 
 private const val TAG = "NetworkPreferences"
+
+/** The directory of its own that the media gets inside the one that is chosen. */
+private const val MEDIA_DIR = "Podcini.media"
 
 @Composable
 fun NetworkStorageScreen() {
@@ -301,33 +304,29 @@ fun NetworkStorageScreen() {
     }
 
     Logd(TAG) { "useCustomMediaFolder: ${appPrefs.useCustomMediaFolder} customMediaUri: ${appPrefs.customMediaUri}" }
-    val selectCustomMediaDirLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val uri: Uri? = result.data?.data
-            Logd(TAG) { "selectCustomMediaDirLauncher the chosen uri: $uri" }
-            if (uri != null) {
-                showProgress = true
-                appIOScope.launch {
-                    getAppContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                    persistedTrees.add(uri)
-                    val dir = uri.toUF()
-                    dir.listChildren().forEach {
-                        Logd(TAG) { "clearing destination: ${it.absPath}" }
-                        deleteDirectoryRecursively(it)
-                    }
-                    val mediaDir_ = uri.toUF().createDirectory("Podcini.media")
-                    MediaFilesTransporter("Podcini.media").fromMediaDirToUF(mediaDir_, move = true, useSubDir = false)
-                    deleteDirectoryRecursively(mediaDir)
-                    upsert(appPrefs) { ap ->
-                        ap.useCustomMediaFolder = true
-                        ap.customMediaUri = mediaDir_.toAndroidUri().toString()
-                        ap.customFolderUnavailable = false
-                    }
-                    showProgress = false
-                    showImporSuccessDialog.value = true
+    val chooseMediaDir = rememberDirectoryChoice(stringResource(R.string.sk_files_for_media), start = { appPrefs.customMediaUri.takeIf { it.isNotBlank() }?.toSafeUri()?.let { SkFiles.directory(it)?.parentFile }?.let { Uri.fromFile(it) } }) { uri ->
+        val now = mediaDir.toAndroidUri()?.let { SkFiles.directory(it) }
+        val chosen = SkFiles.directory(uri)
+        // the directory the media is in now: it would be moved onto itself, and then removed
+        if (now != null && chosen != null && (File(chosen, MEDIA_DIR) == now || chosen.startsWith(now))) SkToast.show(getAppContext().getString(R.string.kuchusen_media_dir_same), long = true)
+        else {
+            showProgress = true
+            appIOScope.launch {
+                val dir = uri.toUF()
+                // Only what an earlier choice of this directory left is cleared. Nothing else in it is ours to delete.
+                dir.listChildren().firstOrNull { it.name == MEDIA_DIR }?.let { deleteDirectoryRecursively(it) }
+                val mediaDir_ = dir.createDirectory(MEDIA_DIR)
+                MediaFilesTransporter(MEDIA_DIR).fromMediaDirToUF(mediaDir_, move = true, useSubDir = false)
+                deleteDirectoryRecursively(mediaDir)
+                upsert(appPrefs) { ap ->
+                    ap.useCustomMediaFolder = true
+                    ap.customMediaUri = mediaDir_.toAndroidUri().toString()
+                    ap.customFolderUnavailable = false
                 }
-            } else Loge("selectCustomMediaDirLauncher", "uri is null")
-        } else Logt(TAG, "custom dir not chosen")
+                showProgress = false
+                showImporSuccessDialog.value = true
+            }
+        }
     }
 
     var refreshInterval by remember { mutableIntStateOf(appPrefs.autoUpdateInterval) }
@@ -420,13 +419,8 @@ fun NetworkStorageScreen() {
                 text = { Text(stringResource(sumTextRes), color = textColor, style = MaterialTheme.typography.labelSmall) },
                 confirmButton = {
                     TextButton(onClick = {
-                        try {
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                            intent.addCategory(Intent.CATEGORY_DEFAULT)
-                            selectCustomMediaDirLauncher.launch(intent)
-                            showSetCustomFolderDialog = false
-                        } catch (e: Exception) { Loge(TAG, e, "Can't select custom dir")}
+                        chooseMediaDir()
+                        showSetCustomFolderDialog = false
                     }) { Text(stringResource(R.string.confirm_label)) }
                 },
                 dismissButton = { TextButton(onClick = { showSetCustomFolderDialog = false }) { Text(stringResource(R.string.cancel_label)) } }
@@ -435,7 +429,7 @@ fun NetworkStorageScreen() {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp)) {
             Column(modifier = Modifier.weight(1f).clickable { showSetCustomFolderDialog = true }) {
                 Text(stringResource(R.string.pref_custom_media_dir_title), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
-                Text(appPrefs.customMediaUri.ifBlank { stringResource(R.string.pref_custom_media_dir_sum) }, color = textColor, style = MaterialTheme.typography.labelSmall)
+                Text(appPrefs.customMediaUri.takeIf { it.isNotBlank() }?.let { SkFiles.label(it) } ?: stringResource(R.string.pref_custom_media_dir_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
             }
             if (appPrefs.useCustomMediaFolder) TextButton(onClick = { showResetCustomFolderDialog = true }) { Text(stringResource(R.string.reset)) }
         }

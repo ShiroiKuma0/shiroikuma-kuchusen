@@ -66,6 +66,9 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Podcasts
@@ -114,6 +117,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -176,6 +180,8 @@ fun SkUiScreen(onBack: () -> Unit, onOpenAppSettings: (() -> Unit)?) {
         PageSection("bars", R.string.sk_ui_sec_bars, Icons.Rounded.CallToAction, SkRole.SEC_FRAME, preview = { BarsPreview() }, rows = skGroupRows(SkGroup.BARS)) { GroupSection(SkGroup.BARS) },
         PageSection("toasts", R.string.sk_ui_sec_toasts, Icons.Rounded.Notifications, SkRole.SEC_FLASH, preview = { ToastPreview() }, rows = skGroupRows(SkGroup.TOASTS)) { GroupSection(SkGroup.TOASTS) },
         PageSection("filters", R.string.sk_ui_sec_filters, Icons.Rounded.FilterList, SkRole.SEC_CONTROLS, rows = skGroupRows(SkGroup.FILTERS)) { GroupSection(SkGroup.FILTERS) },
+        PageSection("files", R.string.sk_ui_sec_files, Icons.Rounded.Folder, SkRole.SEC_REACH, rows = listOf(skRow(R.string.sk_files_access, R.string.sk_files_access_on, R.string.sk_files_access_off), skRow(R.string.sk_tag_list, R.string.sk_tag_list_note)) + skGroupRows(SkGroup.FILES)) { FilesSection() },
+        PageSection("share", R.string.sk_ui_sec_share, Icons.Rounded.Share, SkRole.SEC_CONTROLS, rows = listOf(skRow(R.string.sk_share_reset, R.string.sk_share_reset_note)) + skGroupRows(SkGroup.SHARE)) { ShareSection() },
         PageSection("tabs", R.string.sk_ui_sec_tabs, Icons.Rounded.Tab, SkRole.SEC_FRAME, preview = { TabsPreview() }, rows = skGroupRows(SkGroup.TABS)) { GroupSection(SkGroup.TABS) },
         PageSection("section_icons", R.string.sk_ui_sec_section_icons, Icons.Rounded.Category, SkRole.SEC_BASE, preview = { SectionIconsPreview() }, rows = skGroupRows(SkGroup.SECTION_ICONS)) { GroupSection(SkGroup.SECTION_ICONS) },
         PageSection("home", R.string.sk_ui_sec_home, Icons.Rounded.Home, SkRole.SEC_CONTROLS, rows = skGroupRows(SkGroup.HOME)) { GroupSection(SkGroup.HOME) },
@@ -552,6 +558,35 @@ internal fun GroupSection(group: SkGroup, fonts: List<SkFont> = emptyList()) {
         SubHeader(stringResource(R.string.sk_ui_sub_measures))
         sizes.forEach { SliderRow(it) }
     }
+}
+
+/** The file dialog: whether the app may see all files, which it needs for it, the tag list of its search, and its colours. */
+@Composable
+private fun FilesSection() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(SkFiles.allowed) }
+    val page = rememberAccessPage { allowed = it; if (it) SkUi.storeFilesRefused(false) }
+    if (SkFiles.askable) ActionRow(stringResource(R.string.sk_files_access), Icons.Rounded.Folder, SkRole.FILE_DIRECTORY,
+        description = stringResource(if (allowed) R.string.sk_files_access_on else R.string.sk_files_access_off), main = !allowed, opens = true) { page(context) }
+    // the tag list that all apps share: it lets the search of the file dialog find a tag by its other words
+    val list = SkTagStore.path; val notHere = stringResource(R.string.sk_tag_list_not_here)
+    val choose = rememberFileChoice(SkFileKind.ORG, start = { list.takeIf { it.isNotEmpty() }?.let { File(it).parentFile }?.let { Uri.fromFile(it) } }) { picked ->
+        val file = SkFiles.directory(picked)
+        if (file != null) SkTagStore.store(file.path) else SkToast.show(notHere)
+    }
+    ActionRow(stringResource(R.string.sk_tag_list), Icons.Rounded.Sell, SkRole.SEARCH_TAGS, description = list.ifEmpty { stringResource(R.string.sk_tag_list_none) }, opens = true) { choose() }
+    if (list.isNotEmpty()) ActionRow(stringResource(R.string.sk_tag_list_clear), Icons.Rounded.Close) { SkTagStore.store("") }
+    RowNote(stringResource(R.string.sk_tag_list_note))
+    GroupSection(SkGroup.FILES)
+}
+
+/** The share dialog: its colours, and the way back to every app in the order of the alphabet. */
+@Composable
+private fun ShareSection() {
+    ActionRow(stringResource(R.string.sk_share_reset), Icons.Rounded.RestartAlt, SkRole.ICON_CALL, description = stringResource(R.string.sk_share_reset_note)) {
+        SkUi.storeText(SkUi.SHARE_ORDER, ""); SkUi.storeText(SkUi.SHARE_HIDDEN, "")
+    }
+    GroupSection(SkGroup.SHARE)
 }
 
 @Composable

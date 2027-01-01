@@ -1,5 +1,9 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.ui.sk.SkFiles
+import ac.mdiq.podcini.ui.sk.rememberDirectoryChoice
+import ac.mdiq.podcini.sourcing.feed.reconnectByPath
+import java.io.File
 import ac.mdiq.podcini.ui.house.PrivateShareDialog
 import ac.mdiq.podcini.ui.house.seemsPrivate
 import ac.mdiq.podcini.ui.compose.showSwipeActionsDialog
@@ -97,8 +101,6 @@ import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.compareToNatural
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.specs.Rating.Companion.fromCode
-import ac.mdiq.podcini.storage.utils.AddLocalFolder
-import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.ui.actions.ButtonTypes
 import ac.mdiq.podcini.ui.actions.SwipeActions
@@ -119,7 +121,6 @@ import ac.mdiq.podcini.ui.compose.feedOperationText
 import ac.mdiq.podcini.ui.utils.HtmlToPlainText
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
-import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.copyToClipboard
 import ac.mdiq.podcini.utils.formatAbbrev
@@ -131,10 +132,7 @@ import ac.mdiq.podcini.utils.shareText
 import ac.mdiq.podcini.utils.timeIt
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -323,21 +321,16 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
 
     val swipeActions = remember { SwipeActions(TAG) }
 
-    val connectLocalFolderLauncher: ActivityResultLauncher<Uri?> = rememberLauncherForActivityResult(contract = AddLocalFolder()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val context = getAppContext()
-        persistedTrees.add(uri)
-        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val connectLocalDirectory = rememberDirectoryChoice(stringResource(R.string.sk_files_for_reconnect, feed?.title.orEmpty()), start = { feed?.downloadUrl?.toSafeUri() }) { uri ->
+        val feed_ = feed ?: return@rememberDirectoryChoice
         appIOScope.launch {
             try {
-                if (feed != null) {
-                    val feed_ = upsert(feed!!) {
-                        it.downloadUrl = uri.toString()
-                        it.isLocal = true
-                    }
-                    updateFeedFull(feed_, removeUnlistedItems = true)
-                }
-                Logt(TAG, "Folder $uri connected " + context.getString(R.string.OK))
+                if (SkFiles.isPath(uri)) reconnectByPath(listOf(feed_), emptyList(), feed_.downloadUrl?.toSafeUri()?.let { SkFiles.directory(it) }, File(uri.path!!))
+                else updateFeedFull(upsert(feed_) {
+                    it.downloadUrl = uri.toString()
+                    it.isLocal = true
+                }, removeUnlistedItems = true)
+                Logt(TAG, getAppContext().getString(R.string.kuchusen_reconnected, SkFiles.label(uri.toString())))
             } catch (e: Throwable) { Loge(TAG, e.localizedMessage ?: "No message") }
         }
     }
@@ -394,7 +387,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
     @Composable
     fun OpenDialogs() {
         ConfirmDialog(0, stringResource(R.string.reconnect_local_folder_warning), showConnectLocalFolderConfirm) {
-            try { connectLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, "No activity found. Should never happen...") }
+            connectLocalDirectory()
         }
         if (showChooseRatingDialog) ChooseRatingDialog(listOf(feed!!)) { showChooseRatingDialog = false }
         if (showRemoveFeedDialog) RemoveFeedDialog(listOf(feed!!), onDismiss = { showRemoveFeedDialog = false }) { navBack() }

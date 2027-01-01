@@ -28,6 +28,7 @@ import ac.mdiq.podcini.storage.specs.MediaType
 import ac.mdiq.podcini.storage.utils.CountingSource
 import ac.mdiq.podcini.storage.utils.MediaFormat
 import ac.mdiq.podcini.storage.utils.MediaMetadataRetrieverCompat
+import ac.mdiq.podcini.storage.utils.PathFile
 import ac.mdiq.podcini.storage.utils.UnifiedFile
 import ac.mdiq.podcini.storage.utils.getMimeType
 import ac.mdiq.podcini.storage.utils.parseDate
@@ -35,6 +36,7 @@ import ac.mdiq.podcini.storage.utils.peekFileFormat
 import ac.mdiq.podcini.storage.utils.toAndroidUri
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.storage.utils.toUF
+import ac.mdiq.podcini.ui.sk.SkFiles
 import ac.mdiq.podcini.utils.LogFor
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Logs
@@ -45,6 +47,8 @@ import ac.mdiq.podcini.utils.parsePatternTimestampToMillis
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.webkit.MimeTypeMap
+import java.io.File
 import kotlinx.coroutines.launch
 import okio.buffer
 import kotlin.use
@@ -85,7 +89,7 @@ suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf(), volumeI
                 val dirFeed = Feed(uri.toString(), null, title)
                 dirFeed.isLocal = true
                 dirFeed.volumeId = parentId
-                val fExist = feedByIdentityOrID(dirFeed)
+                val fExist = feedByIdentityOrID(dirFeed) ?: feedsMap.values.firstOrNull { it.isLocal && sameByPath(it.downloadUrl, directory) }
                 if (fExist == null) {
                     dirFeed.episodeSortOrder = EpisodeSortOrder.TITLE_ASC
                     dirFeed.keepUpdated = false
@@ -101,6 +105,7 @@ suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf(), volumeI
             if (subDirsInThisDir.isNotEmpty()) {
                 val v: Volume
                 val vExist = realm.query(Volume::class).query("uriString == $0", directory.absPath).first().find()
+                    ?: realm.query(Volume::class).query("isLocal == true").find().firstOrNull { sameByPath(it.uriString, directory) }
                 if (vExist == null) {
                     v = Volume()
                     v.id = getEntityId()
@@ -126,6 +131,32 @@ suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf(), volumeI
         for (f in feedsMap.values) Logd(TAG) { "loadLocalFolder feed: ${f.id} ${f.title} episodesCount: ${f.episodesCount}" }
     } catch (e: Throwable) {
         Logs(TAG, e, e.localizedMessage ?: "No messaage")
+    }
+}
+
+/** Whether [address], as Android's picker gave it, is the directory that is now known by its path: it is not to be added twice. */
+private fun sameByPath(address: String?, directory: UnifiedFile): Boolean =
+    directory is PathFile && address != null && address.startsWith("content://") && SkFiles.directory(address.toSafeUri())?.path == directory.absPath
+
+/**
+ * Local podcasts, and the volumes they are in, that are known by the addresses of Android's picker are from now on known by
+ * their paths: what lay in [from] lies in [to]. The episodes keep what was played of them.
+ */
+suspend fun reconnectByPath(feeds: List<Feed>, volumes: List<Volume>, from: File?, to: File) {
+    fun moved(address: String?, name: String?): String? {
+        val was = address?.let { SkFiles.directory(it.toSafeUri()) }
+        val below = if (from != null && was != null && was.startsWith(from)) was.relativeTo(from).path else name ?: return address
+        return Uri.fromFile(if (below.isEmpty()) to else File(to, below)).toString()
+    }
+    realm.write {
+        for (v in volumes) query(Volume::class, "id == ${v.id}").first().find()?.let { it.uriString = moved(it.uriString, null)?.toUF()?.absPath ?: it.uriString }
+        for (f in feeds) {
+            query(Feed::class, "id == ${f.id}").first().find()?.let { it.downloadUrl = moved(it.downloadUrl, ""); it.isLocal = true }
+            for (e in query(Episode::class, "feedId == ${f.id}").find()) {
+                e.downloadUrl = moved(e.downloadUrl, e.link)
+                if (!e.fileUrl.isNullOrBlank()) e.fileUrl = moved(e.fileUrl, e.link)
+            }
+        }
     }
 }
 
@@ -209,6 +240,12 @@ suspend fun updateLocalFeed(feed: Feed, progressCB: ((Int, Int)->Unit)? = null) 
     }
 
     val allFiles = mutableListOf<DocFile>()
+    fun traversePath(dir: File) {
+        for (f in dir.listFiles().orEmpty()) {
+            if (f.isDirectory) traversePath(f)
+            else allFiles.add(DocFile(f.name, MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()).orEmpty(), Uri.fromFile(f), f.length(), f.lastModified()))
+        }
+    }
     fun traverseAll(uri: Uri, docId: String? = null) {
         Logd(TAG) { "traverseAll uri: $uri docId: $docId" }
         val authority = uri.authority ?: return
@@ -251,7 +288,7 @@ suspend fun updateLocalFeed(feed: Feed, progressCB: ((Int, Int)->Unit)? = null) 
     if (!documentFolder.exists()) throw kotlinx.io.IOException("Cannot read local directory $uriString. \nTry re-connecting the folder on device")
 
     val folderUri = uriString.toSafeUri()
-    traverseAll(folderUri)
+    if (folderUri.scheme == "file") traversePath(File(folderUri.path!!)) else traverseAll(folderUri)
 
     val mediaFiles: MutableList<DocFile> = mutableListOf()
     val mediaFileNames: MutableSet<String> = HashSet()

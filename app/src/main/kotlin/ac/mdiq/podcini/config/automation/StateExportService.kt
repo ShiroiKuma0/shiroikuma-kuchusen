@@ -1,6 +1,7 @@
 package ac.mdiq.podcini.config.automation
 
 import ac.mdiq.podcini.R
+import ac.mdiq.podcini.ui.sk.SkFiles
 import ac.mdiq.podcini.config.settings.KuchusenExport
 import ac.mdiq.podcini.config.settings.KuchusenExport.Cat
 import android.Manifest
@@ -283,7 +284,7 @@ class StateExportService : Service() {
             Log.w(TAG, "no All-files access — ignoring path=$path")
             if (safDir == null) return Destination.Failed("no-storage-access")
         }
-        return safDir?.let { Destination.Ready(SafTarget(context, it, name)) } ?: Destination.Failed("no-directory")
+        return safDir?.let { Destination.Ready(if (SkFiles.isPath(it.uri)) FileTarget(File(it.uri.path!!), name) else SafTarget(context, it, name)) } ?: Destination.Failed("no-directory")
     }
 
     /**

@@ -91,7 +91,7 @@ class PathFile(
 
     override suspend fun exists(): Boolean = fs.exists(path)
 
-    override fun isDirectory(): Boolean = fs.metadata(path).isDirectory
+    override fun isDirectory(): Boolean = fs.metadataOrNull(path)?.isDirectory == true
 
     override suspend fun listChildren(): List<UnifiedFile> = fs.list(path).map { PathFile(it) }
 

@@ -3,7 +3,8 @@ package ac.mdiq.podcini.utils
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.storage.utils.toSafeUri
-import android.app.Activity
+import ac.mdiq.podcini.ui.sk.SkShare
+import ac.mdiq.podcini.ui.sk.SkShareTargets
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -12,6 +13,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.content.getSystemService
+import java.io.File
 
 
 private const val TAG = "IntentUtils"
@@ -34,24 +36,20 @@ fun openInSystemDefault(url: String) {
 }
 
 fun Context.shareText(text: String, titleRes: Int? = null) {
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+    SkShare.open(this, Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
         titleRes?.let { putExtra(Intent.EXTRA_TITLE, getString(it)) }
-    }
-    val chooserIntent = Intent.createChooser(sendIntent, titleRes?.let { getString(it) } ?: "")
-    if (this !is Activity) chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    startActivity(chooserIntent)
+    })
 }
 
-fun Context.shareFile(uri: Uri, mimeType: String, titleRes: Int? = null) {
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
+/** Shares the file at [uri]. One that is a path goes out under an address that another app may read. */
+fun Context.shareFile(uri: Uri, mimeType: String) {
+    SkShare.open(this, Intent(Intent.ACTION_SEND).apply {
+        type = mimeType.ifBlank { "*/*" }
+        putExtra(Intent.EXTRA_STREAM, if (uri.scheme == "file") SkShareTargets.uriOf(this@shareFile, File(uri.path!!)) else uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    val chooserIntent = Intent.createChooser(sendIntent, titleRes?.let { getString(it) } ?: "").apply { if (this@shareFile !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-    startActivity(chooserIntent)
+    })
 }
 
 fun copyToClipboard(label: String, message: String) {

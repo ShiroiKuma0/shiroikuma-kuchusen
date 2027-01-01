@@ -13,7 +13,6 @@ import ac.mdiq.podcini.utils.Logs
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
@@ -84,7 +83,7 @@ internal fun BackupSection() {
     fun refresh() {
         scope.launch(Dispatchers.IO) {
             val dir = KuchusenExport.exportDir(context)
-            val name = dir?.name ?: KuchusenExport.dirUri(context)?.lastPathSegment
+            val name = KuchusenExport.dirUri(context)?.let { SkFiles.label(it.toString()) }
             val newest = if (dir == null) null else KuchusenExport.latestExport(context)
             val text = when {
                 dir == null -> context.getString(R.string.kuchusen_eim_warn_nodir)
@@ -211,16 +210,10 @@ private fun EximPanelDialog(dirName: String?, status: String, warn: Boolean,
     var pendingExportCats by remember { mutableStateOf<Set<KuchusenExport.Cat>>(emptySet()) }
     var pendingExportName by remember { mutableStateOf("") }
 
-    val dirPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-            KuchusenExport.setDirUri(context, uri)
-            localStatus = null
-            onRefresh()
-        }
+    val chooseDir = rememberDirectoryChoice(stringResource(R.string.sk_files_for_backup), start = { KuchusenExport.dirUri(context) }) { uri ->
+        KuchusenExport.setDirUri(context, uri)
+        localStatus = null
+        onRefresh()
     }
 
     fun selectedCats(): Set<KuchusenExport.Cat> = KuchusenExport.Cat.entries.filter { checks[it] == true }.toSet()
@@ -247,36 +240,34 @@ private fun EximPanelDialog(dirName: String?, status: String, warn: Boolean,
         }
     }
 
-    val saveAsPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
-        if (uri != null) runExport(pendingExportCats, pendingExportName) {
+    val saveAs = rememberSaveChoice(stringResource(R.string.kuchusen_eim_title), "application/zip", name = { pendingExportName }) { uri ->
+        runExport(pendingExportCats, SkFiles.fileName(context, uri) ?: pendingExportName) {
             context.contentResolver.openOutputStream(uri) ?: throw IOException("could not open $pendingExportName for writing")
         }
     }
 
-    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            val cats = selectedCats()
-            busy = true
-            localStatus = context.getString(R.string.kuchusen_eim_importing) to false
-            scope.launch(Dispatchers.IO) {
-                try {
-                    val result = KuchusenExport.import(cats) {
-                        context.contentResolver.openInputStream(uri) ?: throw IOException("could not open the import file")
-                    }
-                    withContext(Dispatchers.Main) {
-                        localStatus = null
-                        onRefresh()
-                        infoDialog = EximInfo(context.getString(R.string.kuchusen_eim_import_done_title),
-                            context.getString(R.string.kuchusen_eim_import_done_body, result.summary),
-                            isImport = true, mustRestart = result.databaseRestored)
-                    }
-                } catch (e: Exception) {
-                    Logs(TAG, e, "settings import failed")
-                    withContext(Dispatchers.Main) {
-                        localStatus = context.getString(R.string.kuchusen_eim_import_failed, e.message ?: e.javaClass.simpleName) to true
-                    }
-                } finally { withContext(Dispatchers.Main) { busy = false } }
-            }
+    val chooseImport = rememberFileChoice(SkFileKind.BACKUP, start = { KuchusenExport.dirUri(context) }) { uri ->
+        val cats = selectedCats()
+        busy = true
+        localStatus = context.getString(R.string.kuchusen_eim_importing) to false
+        scope.launch(Dispatchers.IO) {
+            try {
+                val result = KuchusenExport.import(cats) {
+                    context.contentResolver.openInputStream(uri) ?: throw IOException("could not open the import file")
+                }
+                withContext(Dispatchers.Main) {
+                    localStatus = null
+                    onRefresh()
+                    infoDialog = EximInfo(context.getString(R.string.kuchusen_eim_import_done_title),
+                        context.getString(R.string.kuchusen_eim_import_done_body, result.summary),
+                        isImport = true, mustRestart = result.databaseRestored)
+                }
+            } catch (e: Exception) {
+                Logs(TAG, e, "settings import failed")
+                withContext(Dispatchers.Main) {
+                    localStatus = context.getString(R.string.kuchusen_eim_import_failed, e.message ?: e.javaClass.simpleName) to true
+                }
+            } finally { withContext(Dispatchers.Main) { busy = false } }
         }
     }
 
@@ -292,13 +283,10 @@ private fun EximPanelDialog(dirName: String?, status: String, warn: Boolean,
             // No directory configured — fall back to a save-as picker.
             pendingExportCats = cats
             pendingExportName = name
-            saveAsPicker.launch(name)
+            saveAs()
             return
         }
-        runExport(cats, name) {
-            val file = dir.createFile("application/zip", name) ?: throw IOException("could not create $name in the export directory")
-            context.contentResolver.openOutputStream(file.uri) ?: throw IOException("could not open $name for writing")
-        }
+        runExport(cats, name) { KuchusenExport.openNew(context, dir, name) }
     }
 
     fun onImportClicked() {
@@ -307,7 +295,7 @@ private fun EximPanelDialog(dirName: String?, status: String, warn: Boolean,
             localStatus = context.getString(R.string.kuchusen_eim_none_selected) to true
             return
         }
-        importPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+        chooseImport()
     }
 
     infoDialog?.let { EximInfoDialog(it, onCloseChain = onCloseChain, onRestart = { forceRestart() }) }
@@ -322,7 +310,7 @@ private fun EximPanelDialog(dirName: String?, status: String, warn: Boolean,
     ) {
         Text(stringResource(R.string.kuchusen_eim_desc), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = noteSp(), modifier = Modifier.padding(bottom = 10.dp))
         SkPill(dirName ?: stringResource(R.string.kuchusen_eim_dir_unset), icon = Icons.Rounded.Storage, iconTint = SkUi.color(SkRole.ICON_MESSAGE), opens = true, enabled = !busy, destructive = dirName == null) {
-            dirPicker.launch(KuchusenExport.dirUri(context))
+            chooseDir()
         }
         val (statusText, statusWarn) = localStatus ?: (status to warn)
         Text(statusText, color = SkUi.color(if (statusWarn) SkRole.WARNING else SkRole.TEXT_NOTE), fontSize = noteSp(), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))

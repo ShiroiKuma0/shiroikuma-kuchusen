@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.ui.house.PrivateShareDialog
 import ac.mdiq.podcini.ui.house.seemsPrivate
 import ac.mdiq.podcini.utils.hasNamedKey
@@ -174,7 +175,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
 import androidx.core.text.parseAsHtml
@@ -203,7 +203,6 @@ import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -258,11 +257,7 @@ fun ShareDialog(item: Episode, onDismiss: () -> Unit) {
             2 -> context.shareText(item.downloadUrl!!, R.string.share_url_label)
             3 -> {
                 val furl = item.fileUrl
-                if (!furl.isNullOrEmpty()) {
-                    val fileUri = FileProvider.getUriForFile(context, authorityText, File(furl))
-                    if (fileUri != null) context.shareFile(fileUri, item.mimeType?:"", R.string.share_file_label)
-                    else Loge(TAG, "Share file failed: fileUri is null")
-                }
+                if (!furl.isNullOrEmpty()) context.shareFile(furl.toSafeUri(), item.mimeType?:"")
             }
             4 -> {
                 val shareText = item.description!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()

@@ -25,10 +25,13 @@ import ac.mdiq.podcini.storage.utils.autoBackup
 import ac.mdiq.podcini.sync.SyncService
 import ac.mdiq.podcini.sync.queue.SynchronizationQueueSink
 import ac.mdiq.podcini.ui.compose.PodciniTheme
+import ac.mdiq.podcini.ui.sk.SkAccessAtStart
+import ac.mdiq.podcini.ui.sk.SkFiles
 import ac.mdiq.podcini.ui.sk.SkLanguage
 import ac.mdiq.podcini.ui.sk.SkRole
 import ac.mdiq.podcini.ui.sk.SkTheme
 import ac.mdiq.podcini.ui.sk.SkUi
+import ac.mdiq.podcini.ui.compose.commonConfirms
 import ac.mdiq.podcini.ui.compose.confirm
 import ac.mdiq.podcini.ui.compose.episodeForInfo
 import ac.mdiq.podcini.ui.screens.Facets
@@ -111,6 +114,17 @@ class MainActivity : BaseActivity() {
     private var intentState by mutableStateOf<Intent?>(null)
 
     private var hasFeedUpdateObserverStarted = false
+
+    // 白い熊: the access to all files is looked at once in every start by hand
+    private var accessChecked = false
+    private var accessDue by mutableStateOf(false)
+
+    /** The launcher and the shortcuts name an action; what comes from a share, a widget or a notification does not. */
+    private fun checkAccess(intent: Intent) {
+        if (accessChecked || intent.action != Intent.ACTION_MAIN && intent.action != Intent.ACTION_VIEW) return
+        accessChecked = true
+        accessDue = SkFiles.askable && !SkFiles.allowed
+    }
 
 //    private var hasInitialized = mutableStateOf(false)
 
@@ -195,6 +209,10 @@ class MainActivity : BaseActivity() {
 //        if (savedInstanceState != null) hasInitialized.value = savedInstanceState.getBoolean(INIT_KEY, false)
 //        if (!hasInitialized.value) hasInitialized.value = true
 
+        accessChecked = savedInstanceState?.getBoolean(ACCESS_CHECKED) == true
+        accessDue = savedInstanceState?.getBoolean(ACCESS_DUE) == true && !SkFiles.allowed
+        checkAccess(intent)
+
         title = "Podcini.MainActivity"
 
         setContent {
@@ -243,6 +261,8 @@ class MainActivity : BaseActivity() {
                             }
                         }
                         MainScreen()
+                        // after the permissions above, never together with them
+                        if (!startFlow && accessDue) SkAccessAtStart(waits = commonConfirms.isNotEmpty()) { accessDue = false }
                     }
                 }
             }
@@ -299,6 +319,8 @@ class MainActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(Extras.generated_view_id.name, View.generateViewId())
+        outState.putBoolean(ACCESS_CHECKED, accessChecked)
+        outState.putBoolean(ACCESS_DUE, accessDue)
 //        outState.putBoolean(INIT_KEY, hasInitialized.value)
     }
 
@@ -461,6 +483,7 @@ class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        checkAccess(intent)
         handleNavIntent()
     }
 
@@ -481,6 +504,8 @@ class MainActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        private const val ACCESS_CHECKED = "sk_access_checked"
+        private const val ACCESS_DUE = "sk_access_due"
         // have to keep, otherwise release build may fail?!
 
 //        private const val INIT_KEY = "app_init_state"

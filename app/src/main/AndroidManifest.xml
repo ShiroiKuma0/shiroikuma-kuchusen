@@ -340,6 +340,25 @@
 
     <!-- 白い熊 保存復元: without this our reply broadcast's setPackage() fails SILENTLY on
          Android 11+ — the export runs, writes correctly, and is never heard of. -->
+    <!-- 白い熊: the apps our own share dialog shows, and those that offer a place inside them as a direct target. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.PICK_SHARE_DESTINATION" />
+        </intent>
+        <!-- 白い熊: every app with a screen of its own, whose icon a pill of the share dialog can wear. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+        <intent>
+            <action android:name="shiroikuma.action.SEND_TO_DESTINATION" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <queries>
         <package android:name="shiroikuma.oyokanri" />
         <package android:name="shiroikuma.jiyusagyoban" />

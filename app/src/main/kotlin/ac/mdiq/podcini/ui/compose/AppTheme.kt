@@ -11,6 +11,7 @@ import ac.mdiq.podcini.ui.sk.SkFonts
 import ac.mdiq.podcini.ui.sk.SkRole
 import ac.mdiq.podcini.ui.sk.SkSize
 import ac.mdiq.podcini.ui.sk.SkTheme
+import ac.mdiq.podcini.ui.sk.SkShareHost
 import ac.mdiq.podcini.ui.sk.SkToastHost
 import ac.mdiq.podcini.ui.sk.SkUi
 import android.app.Activity
@@ -191,6 +192,7 @@ fun PodciniTheme(forceTheme: AppTheme? = null, useDynamic: Boolean = false, cont
         }
         FocusClearingLayout { content() }
         SkToastHost()
+        SkShareHost()
     }
 }
 

@@ -14,11 +14,11 @@ import ac.mdiq.podcini.ui.compose.PodciniTheme
 import ac.mdiq.podcini.ui.compose.borderColor
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.utils.CrashReportWriter
-import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.copyToClipboard
 import ac.mdiq.podcini.utils.openInSystemDefault
+import ac.mdiq.podcini.ui.sk.SkShare
 import ac.mdiq.podcini.utils.shareFile
 import android.content.Intent
 import android.os.Build
@@ -57,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -140,10 +139,7 @@ class BugReportActivity : ComponentActivity() {
                 logfile.sink().use { }
                 val process = Runtime.getRuntime().exec("logcat -d -f ${logfile.absPath}")
                 process.waitFor()
-                val authority = getString(R.string.provider_authority)
-                val fileUri = FileProvider.getUriForFile(this@BugReportActivity, authority, java.io.File(logfile.absPath))
-                if (fileUri != null) shareFile(fileUri, "text/*", R.string.share_file_label)
-                else Loge(TAG, "Share file failed: fileUri is null")
+                shareFile(android.net.Uri.fromFile(java.io.File(logfile.absPath)), "text/*")
             } catch (e: Throwable) { Logs(TAG, e, "Can't export logcat") }
         }
     }
@@ -155,7 +151,7 @@ class BugReportActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_TEXT, crashDetailsTextView)
             type = "message/rfc822"
         }
-        if (emailIntent.resolveActivity(packageManager) != null) startActivity(emailIntent)
+        if (emailIntent.resolveActivity(packageManager) != null) SkShare.open(this, emailIntent)
         else Logt(TAG, getString(R.string.need_email_client))
     }
     companion object {

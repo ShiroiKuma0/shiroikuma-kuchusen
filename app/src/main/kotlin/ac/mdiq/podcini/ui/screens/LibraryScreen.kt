@@ -1,12 +1,17 @@
 package ac.mdiq.podcini.ui.screens
 
+import ac.mdiq.podcini.storage.model.allChildren
+import ac.mdiq.podcini.ui.sk.SkFiles
+import ac.mdiq.podcini.ui.sk.SkToast
+import ac.mdiq.podcini.ui.sk.rememberDirectoryChoice
+import ac.mdiq.podcini.ui.sk.rememberSaveChoice
+import ac.mdiq.podcini.sourcing.feed.reconnectByPath
+import ac.mdiq.podcini.utils.dateStampFilename
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
-import ac.mdiq.podcini.activity.MainActivity
 import ac.mdiq.podcini.config.settings.DocumentFileExportWorker
 import ac.mdiq.podcini.config.settings.ExportTypes
-import ac.mdiq.podcini.config.settings.ExportWorker
 import ac.mdiq.podcini.config.settings.OpmlTransporter.OpmlWriter
 import ac.mdiq.podcini.shared.getEntityId
 import ac.mdiq.podcini.sourcing.CatalogReceiver
@@ -34,9 +39,7 @@ import ac.mdiq.podcini.storage.model.deleteVolumeTree
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.specs.FeedFilter
 import ac.mdiq.podcini.storage.specs.Rating
-import ac.mdiq.podcini.storage.utils.AddLocalFolder
 import ac.mdiq.podcini.storage.utils.findRootForUri
-import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
@@ -95,23 +98,13 @@ import ac.mdiq.podcini.ui.sk.rememberFilterHead
 import ac.mdiq.podcini.ui.sk.skFold
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
-import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.NetworkUtils.getLocalIpAddress
 import ac.mdiq.podcini.utils.fullDateTimeString
 import android.annotation.SuppressLint
-import android.app.Activity.RESULT_OK
-import android.content.ActivityNotFoundException
-import android.content.ContextWrapper
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -197,7 +190,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.xilinjia.krdb.ext.query
 import io.github.xilinjia.krdb.query.Sort
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -215,13 +207,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.format.char
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 
 private const val TAG = "LibraryScreen"
 
@@ -401,10 +388,18 @@ fun LibraryScreen() {
 
     val vm: LibraryVM = viewModel(key = feedIdsToUse.hashCode().toString(), factory = viewModelFactory { initializer { LibraryVM() } })
 
-    val connectLocalFolderLauncher: ActivityResultLauncher<Uri?> = rememberLauncherForActivityResult(contract = AddLocalFolder()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        persistedTrees.add(uri)
-        getAppContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    var toReconnect by remember { mutableStateOf<Volume?>(null) }
+    val connectLocalDirectory = rememberDirectoryChoice(stringResource(R.string.sk_files_for_reconnect, toReconnect?.name.orEmpty()), start = { toReconnect?.uriString?.toSafeUri() }) { uri ->
+        // what Android's picker gave is again allowed to be read by now; a path takes the place of the old addresses
+        val volume = toReconnect ?: return@rememberDirectoryChoice
+        val was = SkFiles.directory(volume.uriString.toSafeUri())
+        if (SkFiles.isPath(uri)) {
+            if (was == null || was.path != uri.path) SkToast.show(getAppContext().getString(R.string.kuchusen_reconnect_other, was?.path ?: volume.name), long = true)
+            else appIOScope.launch {
+                reconnectByPath(volume.allFeeds.filter { it.isLocal }, listOf(volume) + volume.allChildren(), was, was)
+                Logt(TAG, getAppContext().getString(R.string.kuchusen_reconnected, volume.name))
+            }
+        }
     }
 
     var showNewSynthetic by remember { mutableStateOf(false) }
@@ -433,6 +428,13 @@ fun LibraryScreen() {
 
     val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
     val feedsSelected = remember { mutableStateListOf<Feed>() }
+    var toExport by remember { mutableStateOf(emptyList<Feed>()) }
+    val exportOpml = rememberSaveChoice(stringResource(R.string.opml_export_label), ExportTypes.OPML_SELECTED.contentType, name = { dateStampFilename(ExportTypes.OPML_SELECTED.outputNameTemplate) }) { uri ->
+        val feeds = toExport
+        appIOScope.launch {
+            try { DocumentFileExportWorker(OpmlWriter(), uri).exportFile(feeds) } catch (e: Exception) { Loge(TAG, e, "exportOPML error") }
+        }
+    }
     val feedsOptionsMap = remember { linkedMapOf<String, @Composable ()->Unit>(
         "AddToQueue" to { SkMenuItem(stringResource(R.string.add_to_queue) + " (max 200)", icon = Icons.AutoMirrored.Rounded.PlaylistAdd, tint = SkRole.ICON_MESSAGE, opens = true, onClick = {
             exitSelectMode()
@@ -464,33 +466,9 @@ fun LibraryScreen() {
             exitSelectMode()
         }) },
         "OPMLExport" to { SkMenuItem(stringResource(R.string.opml_export_label), icon = Icons.Rounded.Upload, tint = SkRole.ICON_SHARE, opens = true, onClick = {
+            toExport = feedsSelected.toList()
             exitSelectMode()
-            val exportType = ExportTypes.OPML_SELECTED
-            fun getExportFileName(outputNameTemplate: String): String {
-                val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-                val dateString = today.format(LocalDate.Format { year(); char('-'); monthNumber(); char('-'); day() })
-                return outputNameTemplate.replace("%s", dateString)
-            }
-            val title = getExportFileName(exportType.outputNameTemplate)
-            val intentPickAction = Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType(exportType.contentType)
-                .putExtra(Intent.EXTRA_TITLE, title)
-            try {
-                val actMain: MainActivity? = generateSequence(context) { if (it is ContextWrapper) it.baseContext else null }.filterIsInstance<MainActivity>().firstOrNull()
-                actMain?.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
-                    if (result.resultCode != RESULT_OK || result.data == null) return@registerForActivityResult
-                    val uri = result.data!!.data
-                    appIOScope.launch {
-                        try {
-                            Logd(TAG) { "selectedFeeds: ${feedsSelected.size}" }
-                            if (uri == null) ExportWorker(OpmlWriter()).exportFile(feedsSelected)
-                            else DocumentFileExportWorker(OpmlWriter(), uri).exportFile(feedsSelected)
-                        } catch (e: Exception) { Loge(TAG, e, "exportOPML error") }
-                    }
-                }?.launch(intentPickAction)
-                return@SkMenuItem
-            } catch (e: ActivityNotFoundException) { Loge(TAG, "No activity found. Should never happen...") }
+            exportOpml()
         }) }
     ) }
 
@@ -509,10 +487,7 @@ fun LibraryScreen() {
     fun upOneVolume() { vm.curVolume = realm.query(Volume::class).query("id == ${vm.curVolume?.parentId ?: -1L}").first().find() }
     BackHandler(enabled = handleBackSubScreens.contains(TAG)) { upOneVolume() }
 
-    val addLocalFolderLauncher = rememberLauncherForActivityResult(AddLocalFolder()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        getAppContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        persistedTrees.add(uri)
+    val addLocalDirectory = rememberDirectoryChoice(stringResource(R.string.sk_files_for_local_feeds)) { uri ->
         appIOScope.launch { loadLocalFolder(uri, volumeId = vm.curVolume?.id ?: -1L) }
     }
 
@@ -559,7 +534,7 @@ fun LibraryScreen() {
             SkMenuItem(stringResource(R.string.top_podcasts), icon = Icons.Rounded.TrendingUp, tint = SkRole.ICON_SHARE, opens = true, onClick = { close(); navTo(TopChart) })
             SkMenuItem(stringResource(R.string.add_local_feed), icon = Icons.Rounded.CreateNewFolder, tint = SkRole.ICON_CALL, opens = true, onClick = {
                 close()
-                try { addLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, context.getString(R.string.unable_to_start_system_file_manager)) }
+                addLocalDirectory()
             })
             SkMenuItem(stringResource(R.string.new_synthetic_feed), icon = Icons.Rounded.AutoAwesome, tint = SkRole.ICON_CALL, opens = true, onClick = { close(); showNewSynthetic = true })
             SkMenuItem(stringResource(R.string.receive_contents), icon = Icons.Rounded.DevicesOther, tint = SkRole.ICON_SHARE, opens = true, onClick = { close(); showReceiverDialog = true })
@@ -722,7 +697,7 @@ fun LibraryScreen() {
                     })
                     if (volumeToOperate?.isLocal == true) SkMenuItem(stringResource(R.string.reconnect_local_folder), icon = Icons.Rounded.Sync, tint = SkRole.ICON_CALL, opens = true, onClick = {
                         confirm(title = context.getString(R.string.reconnect_local_folder) + "?", message = volumeToOperate?.name + "\n" + context.getString(R.string.reconnect_local_folder_warning), confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
-                            onConfirm = { try { connectLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, "No activity found. Should never happen...") } })
+                            onConfirm = { toReconnect = volumeToOperate; connectLocalDirectory() })
                     })
                 }
             }

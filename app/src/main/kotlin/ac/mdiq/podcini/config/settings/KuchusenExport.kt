@@ -11,6 +11,7 @@ import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.AppPrefs
 import ac.mdiq.podcini.storage.model.Feed
+import ac.mdiq.podcini.ui.sk.SkFiles
 import ac.mdiq.podcini.ui.sk.SkFonts
 import ac.mdiq.podcini.ui.sk.SkUi
 import android.content.Context
@@ -48,7 +49,7 @@ import kotlin.reflect.KMutableProperty1
  * selected categories, skips any whose file is absent, and merges — never clears — so the format is
  * future-proof by construction.
  *
- * The export directory (a SAF tree URI) lives in its own device-local prefs file, deliberately
+ * The export directory (a path, or the tree address Android's picker gave) lives in its own device-local prefs file, deliberately
  * outside the exported settings: a foreign device holds no permission for the URI.
  */
 object KuchusenExport {
@@ -118,8 +119,19 @@ object KuchusenExport {
 
     fun setDirUri(context: Context, uri: Uri) = eximportPrefs(context).edit { putString(KEY_DIR_URI, uri.toString()) }
 
+    /** The directory that is set, as a path or as Android's picker gave it ([SkFiles]); null where none is, or it cannot be written to. */
     fun exportDir(context: Context): DocumentFile? =
-        dirUri(context)?.let { runCatching { DocumentFile.fromTreeUri(context, it) }.getOrNull() }?.takeIf { it.isDirectory }
+        dirUri(context)?.let { at ->
+            runCatching { if (SkFiles.isPath(at)) DocumentFile.fromFile(File(at.path!!)).takeIf { it.canWrite() } else DocumentFile.fromTreeUri(context, at) }.getOrNull()
+        }?.takeIf { it.isDirectory }
+
+    /** A new file [name] in the export directory [dir], open to be written. */
+    fun openNew(context: Context, dir: DocumentFile, name: String): OutputStream {
+        // a directory that is a path would put the type's ending behind the name a second time
+        if (SkFiles.isPath(dir.uri)) return File(dir.uri.path!!, name).outputStream()
+        val file = dir.createFile("application/zip", name) ?: throw IOException("could not create $name in the export directory")
+        return context.contentResolver.openOutputStream(file.uri) ?: throw IOException("could not open $name for writing")
+    }
 
     /** The newest export file in the directory, by modification time (legacy names included). */
     fun latestExport(context: Context): DocumentFile? =

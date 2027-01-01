@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import ac.mdiq.podcini.R
 
 /** The sections of the UI page a role, a measure or a font is set in. */
-enum class SkGroup { FOUNDATION, TEXT, BUTTONS, SWITCHES, DIALOGS, MENUS, LISTS, BARS, TOASTS, FILTERS, TABS, SECTION_ICONS, HOME, PODCAST, EPISODE, PLAYER, STATES }
+enum class SkGroup { FOUNDATION, TEXT, BUTTONS, SWITCHES, DIALOGS, MENUS, LISTS, BARS, TOASTS, FILTERS, FILES, SHARE, TABS, SECTION_ICONS, HOME, PODCAST, EPISODE, PLAYER, STATES }
 
 /**
  * The role table. The two primaries and the colours that carry a meaning are written in [Sk], once,
@@ -186,6 +186,42 @@ enum class SkRole(val key: String, val group: SkGroup, val default: Int, @String
     FILTER_BADGE("filter_badge", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_badge),
     FILTER_COUNT("filter_count", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_count),
 
+    // The file dialog: what it is open for, the directories, the files that cannot be taken, and what its search finds
+    FILE_SURROUND("file_surround", SkGroup.FILES, Sk.SURROUND, R.string.sk_role_file_surround),
+    FILE_SAVE("file_save", SkGroup.FILES, Sk.ORANGE, R.string.sk_role_file_save),
+    FILE_OPEN("file_open", SkGroup.FILES, Sk.LIGHT_BLUE, R.string.sk_role_file_open),
+    FILE_DIRECTORY("file_directory", SkGroup.FILES, Sk.HEAVY_BLUE, R.string.sk_role_file_directory),
+    FILE_NAME("file_name", SkGroup.FILES, Sk.LIGHT_BLUE, R.string.sk_role_file_name),
+    FILE_BOX_FRAME("file_box_frame", SkGroup.FILES, Sk.DARK_ACCENT, R.string.sk_role_file_box_frame),
+    FILE_MARK("file_mark", SkGroup.FILES, Sk.YELLOW, R.string.sk_role_file_mark),
+    FILE_BACK("file_back", SkGroup.FILES, Sk.SWITCH_OFF, R.string.sk_role_file_back),
+    FILE_TOOL("file_tool", SkGroup.FILES, Sk.YELLOW, R.string.sk_role_file_tool),
+    FILE_ROW_LINE("file_row_line", SkGroup.FILES, Sk.ROW_LINE, R.string.sk_role_file_row_line),
+    FILE_GRIP("file_grip", SkGroup.FILES, Sk.YELLOW, R.string.sk_role_file_grip),
+    SEARCH_NAME("search_name", SkGroup.FILES, Sk.ROSE, R.string.sk_role_search_name),
+    SEARCH_TAGS("search_tags", SkGroup.FILES, Sk.LIGHT_BLUE, R.string.sk_role_search_tags),
+    SEARCH_REGEX("search_regex", SkGroup.FILES, Sk.ORANGE, R.string.sk_role_search_regex),
+    SEARCH_HOW("search_how", SkGroup.FILES, Sk.HEAVY_BLUE, R.string.sk_role_search_how),
+    FOUND_KINDS("found_kinds", SkGroup.FILES, Sk.HEAVY_BLUE, R.string.sk_role_found_kinds),
+    FOUND_CODES("found_codes", SkGroup.FILES, Sk.YELLOW, R.string.sk_role_found_codes),
+    FOUND_YEARS("found_years", SkGroup.FILES, Sk.ORANGE, R.string.sk_role_found_years),
+    FOUND_DIRECTORIES("found_directories", SkGroup.FILES, Sk.WHITE, R.string.sk_role_found_directories),
+    FOUND_PICTURES("found_pictures", SkGroup.FILES, Sk.LIGHT_BLUE, R.string.sk_role_found_pictures),
+    FOUND_VIDEOS("found_videos", SkGroup.FILES, Sk.ROSE, R.string.sk_role_found_videos),
+    FOUND_AUDIO("found_audio", SkGroup.FILES, Sk.ORANGE, R.string.sk_role_found_audio),
+    FOUND_DOCUMENTS("found_documents", SkGroup.FILES, Sk.YELLOW, R.string.sk_role_found_documents),
+    FOUND_ARCHIVES("found_archives", SkGroup.FILES, Sk.SWITCH_OFF, R.string.sk_role_found_archives),
+    FOUND_APPS("found_apps", SkGroup.FILES, Sk.RED, R.string.sk_role_found_apps),
+    FOUND_OTHER("found_other", SkGroup.FILES, Sk.GREY, R.string.sk_role_found_other),
+
+    // The share dialog, and every figure that floats over a list without a frame
+    SHARE_GRIP("share_grip", SkGroup.SHARE, Sk.YELLOW, R.string.sk_role_share_grip),
+    SHARE_LINE("share_line", SkGroup.SHARE, Sk.DARK_ACCENT, R.string.sk_role_share_line),
+    SHARE_TILE("share_tile", SkGroup.SHARE, Sk.DARK_ACCENT, R.string.sk_role_share_tile),
+    SHARE_CAUTION("share_caution", SkGroup.SHARE, Sk.ORANGE, R.string.sk_role_share_caution),
+    COUNT_TEXT("count_text", SkGroup.SHARE, Sk.DIM_GOLD, R.string.sk_role_count_text),
+    COUNT_GROUND("count_ground", SkGroup.SHARE, Sk.BLACK, R.string.sk_role_count_ground),
+
     // Section icons: what kind of thing a section of the page is
     SEC_BASE("sec_base", SkGroup.SECTION_ICONS, Sk.YELLOW, R.string.sk_role_sec_base),
     SEC_CONTROLS("sec_controls", SkGroup.SECTION_ICONS, Sk.GREEN, R.string.sk_role_sec_controls),
@@ -259,7 +295,11 @@ enum class SkFont(val key: String, @StringRes val label: Int, val default: Strin
 /** The values written once: the two primaries, and the colours that carry a meaning. */
 object Sk {
     const val YELLOW = 0xFFFFFF00.toInt()
+    const val WHITE = 0xFFFFFFFF.toInt()
+    const val GREY = 0xFF9E9E9E.toInt()
     const val BLACK = 0xFF000000.toInt()
+    /** The app behind a dialog that takes almost the whole screen. */
+    const val SURROUND = 0xB3000000.toInt()
     const val DIM_GOLD = 0xFFC8C800.toInt()
     const val DARK_ACCENT = 0xFFB3B300.toInt()
     const val SWITCH_OFF = 0xFF8C8C00.toInt()
@@ -271,6 +311,8 @@ object Sk {
     const val ORANGE = 0xFFFF8000.toInt()
     const val ROSE = 0xFFFF3D7F.toInt()
     const val OLIVE = 0xFF5C5C00.toInt()
+    /** The accent mixed 30 in 100 into the ground. */
+    const val ROW_LINE = 0xFF4D4D00.toInt()
     /** The label of a tab behind: the accent at 82 %. */
     const val TAB_DIM = 0xFFD1D100.toInt()
 }
@@ -282,6 +324,18 @@ object Sk {
  */
 object SkUi {
     const val PREFS = "shiroikuma_ui"
+
+    /** What the file dialog remembers of this phone: the directories used last, the order, the looks. Never exported. */
+    const val APP_PREFS = "shiroikuma_files"
+    private const val FILES_REFUSED = "files_refused"
+
+    // Kept with the page and exported with it: the tag list that all apps share, and the share dialog's arrangement.
+    const val TAG_LIST = "tag_list_path"
+    const val SHARE_ORDER = "share_order"
+    const val SHARE_HIDDEN = "share_hidden"
+    const val SHARE_LINKS = "share_links"
+    const val SHARE_EDITS = "share_edits"
+    private val TEXTS = setOf(TAG_LIST, SHARE_ORDER, SHARE_HIDDEN, SHARE_LINKS, SHARE_EDITS)
 
     private const val RECENT = "recent_colors"
     private const val ORDER = "section_order"
@@ -315,10 +369,36 @@ object SkUi {
     var filterLayout by mutableStateOf("")
         private set
 
+    private val texts = mutableStateMapOf<String, String>()
+
+    /** One of the [TEXTS]; empty while it is not set. */
+    fun text(key: String): String = texts[key].orEmpty()
+
+    fun storeText(key: String, value: String) = storeTexts(mapOf(key to value))
+
+    /** Several that belong together, in one write. */
+    fun storeTexts(all: Map<String, String>) {
+        texts.putAll(all)
+        prefs?.edit()?.also { e -> all.forEach { (k, v) -> e.putString(k, v) } }?.apply()
+    }
+
+    private var filePrefs: SharedPreferences? = null
+
+    /** Whether the access to all files was refused: Android's picker then comes without a question. A thing of this install. */
+    var filesRefused by mutableStateOf(false)
+        private set
+
+    fun storeFilesRefused(refused: Boolean) {
+        filesRefused = refused
+        filePrefs?.edit()?.putBoolean(FILES_REFUSED, refused)?.apply()
+    }
+
     /** Safe to call from anywhere, any number of times; the roles answer with their defaults before it. */
     fun init(context: Context) {
         if (prefs != null) return
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        filePrefs = context.applicationContext.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE)
+        filesRefused = filePrefs?.getBoolean(FILES_REFUSED, false) == true
         load()
         moveIn(context)
     }
@@ -333,6 +413,8 @@ object SkUi {
         sectionOrder = csv(p.getString(ORDER, ""))
         openSections = csv(p.getString(OPEN, "")).toSet()
         filterLayout = p.getString(FILTERS, "").orEmpty()
+        texts.clear()
+        TEXTS.forEach { k -> p.getString(k, null)?.let { texts[k] = it } }
         revision++
     }
 
@@ -461,7 +543,7 @@ object SkUi {
                 k in sizesByKey -> (v as? Number)?.let { n -> sizesByKey.getValue(k).let { s -> e.putInt(k, n.toInt().coerceIn(s.min, s.max)) } }
                 k in fontKeys -> (v as? String)?.let { e.putString(k, it) }
                 k == RECENT -> (v as? String)?.let { e.putString(k, recentAsHex(it)) }
-                k == ORDER || k == OPEN || k == LANGUAGE || k == FILTERS -> (v as? String)?.let { e.putString(k, it) }
+                k == ORDER || k == OPEN || k == LANGUAGE || k == FILTERS || k in TEXTS -> (v as? String)?.let { e.putString(k, it) }
             }
         }
         e.commit()

@@ -105,6 +105,8 @@ fun SkPill(
     textSize: TextUnit = SkUi.size(SkSize.LABEL_SIZE).sp,
     /** What a long press does — it also works while the pill is not [enabled], so that it can say what the pill is for. */
     onLongClick: (() -> Unit)? = null,
+    /** Stands in the place of the [icon], in its own colours. */
+    picture: androidx.compose.ui.graphics.ImageBitmap? = null,
     onClick: () -> Unit,
 ) {
     val ink = SkUi.color(if (destructive) SkRole.PILL_DESTRUCTIVE else SkRole.PILL_TEXT)
@@ -123,8 +125,9 @@ fun SkPill(
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = iconTint ?: ink, modifier = Modifier.size(skIconSize(textSize)))
+        if (picture != null || icon != null) {
+            val size = Modifier.size(skIconSize(textSize))
+            if (picture != null) androidx.compose.foundation.Image(picture, null, size) else if (icon != null) Icon(icon, null, tint = iconTint ?: ink, modifier = size)
             Spacer(Modifier.width(8.dp))
         }
         Text(
@@ -191,6 +194,8 @@ fun SkDialog(
     warns: Boolean = false,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     page: Boolean = false,
+    /** False where [content] scrolls by itself, a lazy list on a [page]. */
+    scrolls: Boolean = true,
     buttons: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -198,7 +203,7 @@ fun SkDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = !wide && !page)) {
         SkDialogPanel(
             Modifier.then(if (page) Modifier.fillMaxSize().padding(6.dp) else if (wide) Modifier.padding(horizontal = 16.dp).widthIn(max = 560.dp) else Modifier),
-            title, icon, iconTint, buttons, warns, pinned, page, content,
+            title, icon, iconTint, buttons, warns, pinned, page, scrolls, content,
         )
     }
 }
@@ -215,6 +220,7 @@ fun SkDialogPanel(
     warns: Boolean = false,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     page: Boolean = false,
+    scrolls: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // A dialog that reports a failure lends the warning's red to its frame and title.
@@ -245,7 +251,7 @@ fun SkDialogPanel(
         ) {
             // What is pinned stays in sight above the part that scrolls.
             pinned?.invoke(this@Column)
-            Column(Modifier.weight(1f, fill = page).verticalScroll(rememberScrollState())) { content() }
+            Column(Modifier.weight(1f, fill = page).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) { content() }
         }
         Spacer(Modifier.height(16.dp))
         // Pills wrap under each other when a translation makes them too wide for one line.
@@ -262,11 +268,11 @@ fun SkDivider(modifier: Modifier = Modifier, role: SkRole = SkRole.LIST_DIVIDER)
     if (width.value > 0f) Box(modifier.fillMaxWidth().height(width).background(SkUi.color(role)))
 }
 
-/** A small square of [color] with a frame, so that black on black is still seen as a swatch. */
+/** A small square of [color] with a frame, so that black on black is still seen as a swatch. The [chosen] one has a ring around it, with the ground between. */
 @Composable
-fun SkSwatch(color: Color, size: Dp = 28.dp, modifier: Modifier = Modifier) {
+fun SkSwatch(color: Color, size: Dp = 28.dp, modifier: Modifier = Modifier, chosen: Boolean = false) {
     val shape = RoundedCornerShape(6.dp)
-    Box(modifier.size(size).clip(shape).background(color).border(1.25.dp, SkUi.color(SkRole.CHIP_FRAME), shape))
+    Box(modifier.size(size).clip(shape).then(if (chosen) Modifier.border(3.dp, SkUi.color(SkRole.ACCENT), shape).padding(5.dp) else Modifier).background(color).border(1.25.dp, SkUi.color(SkRole.CHIP_FRAME), shape))
 }
 
 /** A field to write in, in the theme's field roles. */

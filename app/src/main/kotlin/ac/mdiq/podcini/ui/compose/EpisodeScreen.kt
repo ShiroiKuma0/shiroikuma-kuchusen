@@ -1,11 +1,11 @@
 package ac.mdiq.podcini.ui.compose
 
+import ac.mdiq.podcini.ui.sk.rememberDirectoryChoice
 import ac.mdiq.podcini.storage.utils.div
 import ac.mdiq.podcini.ui.house.EpisodeActs
 import ac.mdiq.podcini.ui.house.EpisodePage
 import ac.mdiq.podcini.ui.house.strokes
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
-import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.playback.isPlaying
 import ac.mdiq.podcini.playback.playerOf
@@ -25,7 +25,6 @@ import ac.mdiq.podcini.storage.model.Timer
 import ac.mdiq.podcini.storage.model.toTranscriptMeta
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.utils.internalDir
-import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toUF
 import ac.mdiq.podcini.ui.actions.ActionButton
 import ac.mdiq.podcini.ui.actions.ButtonTypes
@@ -46,8 +45,6 @@ import ac.mdiq.podcini.utils.NetworkUtils.limitDepth
 import ac.mdiq.podcini.utils.formatShortFileSize
 import ac.mdiq.podcini.utils.openInSystemDefault
 import ac.mdiq.podcini.utils.shareText
-import android.app.Activity.RESULT_OK
-import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -56,9 +53,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.collection.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -214,14 +208,7 @@ fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = Mutabl
         }
     }
 
-    val mediaExportPathLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
-        if (result.resultCode != RESULT_OK || result.data?.data == null) return@rememberLauncherForActivityResult
-        val uri = result.data!!.data!!
-        persistedTrees.add(uri)
-//        val flags = result.data!!.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        getAppContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        appIOScope.launch { exportMediaFiles(episode, uri.toUF()) }
-    }
+    val exportMedia = rememberDirectoryChoice(stringResource(R.string.sk_files_for_episode, episode.title.orEmpty())) { uri -> appIOScope.launch { exportMediaFiles(episode, uri.toUF()) } }
 
     @Composable
     fun OpenDialogs() {
@@ -334,9 +321,7 @@ fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = Mutabl
                     }
                 }
                 if (!episode.fileUrl.isNullOrBlank()) act(R.string.export_media) {
-                    mediaExportPathLauncher.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                    })
+                    exportMedia()
                 }
             }
         }

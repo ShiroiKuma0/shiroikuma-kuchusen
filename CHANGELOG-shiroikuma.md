@@ -2,6 +2,49 @@
 
 Everything built on top of stock [Podcini.A](https://github.com/XilinJia/Podcini.A).
 
+## Unreleased
+
+The Realm schema has not moved: backups restore both ways between this build and +006.
+
+### 白い熊 空中線
+
+- **The car and other media browsers get a library made for them.** Four tabs: “Continue listening” (by the same rule as on
+  Home), “New episodes”, “Downloaded”, and “Queues and podcasts”. Each episode carries how far it was heard; podcasts and
+  episodes can be searched by title; the lists are read anew each time, and a browser that looks at one is told when it
+  changes. Lists longer than one page load.
+- **An episode chosen in the car begins where it was left**, also where Android Auto’s own signal is missing. Choosing a
+  downloaded episode no longer leaves the car’s further commands waiting, and choosing the episode already loaded
+  goes on with it.
+- **The buttons of the player’s notification and the car**: “Restart” works, “Skip” works in the car whatever the setting
+  for the notification is, and their names are in the language of the app. Our buttons go only to apps Android trusts.
+- **One file dialog of our own for every file and directory** the app asks for: export and import, OPML, HTML,
+  favourites and episode progress, the AntennaPod and Podcast Addict imports, the combo backup and the automatic
+  backup, the media directory, local podcasts, the export of an episode’s media, fonts and the tag list. It has the
+  directories used last, five looks, sorting, new directories, and a search by name, tag or pattern. It needs the access to all
+  files; where that is refused, Android’s picker comes as before. While the filters of a search are open, the head, the
+  path and the storage step aside for the list, except on the fully unfolded screen. The number on a tag counts each name
+  once.
+- **One share dialog of our own** in place of the system’s sheet, for links, notes, transcripts, files, logs and the
+  mail to the developer. Hold an app and move it to arrange the list, hold it and let go for its menu; “Add…” brings
+  direct targets inside other apps, and hidden apps back. The arrangement travels in the export.
+- **Every pill of the share dialog can be edited**: “Edit…” in its menu changes the name, the icon (25 glyphs) and the
+  colour, on wish that of the frame and the text too, with a preview and “Reset”. For a direct target it also changes
+  where it sends. The icon can also be that of any installed app (“App icon…”) or any picture (“Picture…”); it is kept
+  with the pill and travels in the export. A destination may bring a picture of its own, such as a chat of 白い熊 GNU Jami; a protected contact is
+  added only after a question. Links and texts go to such a chat as they are, not as a file. The text of
+  a crash report can go there too, without the address.
+- **The access to all files is asked for at the start** when it is missing, after the other permissions, whenever the app is
+  opened from the launcher or a shortcut. “Not now” keeps Android’s picker until the next start.
+- **Fixed: held without the slightest movement,** a pill of the share dialog now opens its menu, and a filter chip says
+  what it does instead of switching.
+- **The UI page** has the sections “File dialog” and “Share dialog” with all their colours.
+- **The colour picker** shows its preview at the top, where it stays in sight, marks the swatch in use, and has a field for
+  the colour as a number (#RRGGBB). In the editor of a share pill the preview is the pill itself.
+- **Fixed: choosing a media directory no longer empties it.** Everything in the chosen directory used to be deleted. Now
+  only a “Podcini.media” inside it is replaced, and the directory that is already in use is refused.
+- **Local podcasts connected again by path** keep their episodes and what was played of them.
+- **“Directory” instead of “folder”** in the texts of these places, in English and Japanese.
+
 ## 12.29.3+2026-12-24.12-51.gab0d2a73+006 — 2026-12-29
 
 Version code 1340009.

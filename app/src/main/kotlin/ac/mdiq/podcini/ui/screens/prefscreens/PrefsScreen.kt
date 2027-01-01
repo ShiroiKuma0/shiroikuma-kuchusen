@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.ui.screens.prefscreens
 
+import ac.mdiq.podcini.ui.sk.SkShare
 import ac.mdiq.podcini.ui.sk.SkRole
 import ac.mdiq.podcini.ui.sk.SkUi
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
@@ -233,7 +234,7 @@ fun AboutScreen() {
                 putExtra(Intent.EXTRA_SUBJECT, "Regarding Podcini")
                 type = "message/rfc822"
             }
-            if (emailIntent.resolveActivity(context.packageManager) != null) context.startActivity(emailIntent)
+            if (emailIntent.resolveActivity(context.packageManager) != null) SkShare.open(context, emailIntent)
             else Logt(TAG, context.getString(R.string.need_email_client))
         }
     }
