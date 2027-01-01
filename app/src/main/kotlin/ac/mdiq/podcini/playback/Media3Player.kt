@@ -859,6 +859,8 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
             mediaItem = MediaItem.Builder().setUri(uri).setCustomCacheKey(media.id.toString()).setMediaMetadata(metadata).build()
         }
         setSourceCredentials(user, password)
+        // A downloaded file comes only this way, and a car that chose it waits for the item.
+        mediaItem?.let { deferredMediaItem?.complete(it) }
     }
 
     private fun setSourceCredentials(user: String?, password: String?) {
@@ -874,6 +876,10 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
             // TODO: need to check
             mediaItem = mediaItem!!.buildUpon().setTag(encodeCredentials(user, password, "ISO-8859-1")).build()
         }
+    }
+
+    override fun onSourceFailed(e: Throwable) {
+        deferredMediaItem?.completeExceptionally(e)
     }
 
     override fun shouldSetSource(): Boolean {

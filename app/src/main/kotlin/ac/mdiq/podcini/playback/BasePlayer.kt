@@ -464,11 +464,15 @@ abstract class BasePlayer {
             } catch (e: Throwable) {
                 withContext(Dispatchers.Main) { handlePlayerStatus(PlayerStatus.STOPPED, curMediaFlow.value) }
                 LogsFor(TAG, curMediaFlow.value?.id, e, "prepareMedia error: [${e.localizedMessage}]")
+                onSourceFailed(e)
                 forcePlaybackReset = true
             } finally { }
         }
         sleepManager?.restart()
     }
+
+    /** The episode could not be made ready: whoever waits for it is told. */
+    protected open fun onSourceFailed(e: Throwable) {}
 
     open fun shouldSetSource(): Boolean = true
 
@@ -675,7 +679,7 @@ abstract class BasePlayer {
         endPlayback(hasEnded = false, wasSkipped = !shouldRepeatFlow.value)
     }
 
-    protected fun positionWithRewind(currentPosition: Int, lastPlayedTime: Long): Int {
+    internal fun positionWithRewind(currentPosition: Int, lastPlayedTime: Long): Int {
         if (currentPosition > 0 && lastPlayedTime > 0) {
             val elapsedTime = nowInMillis() - lastPlayedTime
             val rewindTime: Long = when {
