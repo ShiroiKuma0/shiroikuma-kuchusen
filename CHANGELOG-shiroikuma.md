@@ -2,7 +2,9 @@
 
 Everything built on top of stock [Podcini.A](https://github.com/XilinJia/Podcini.A).
 
-## Unreleased
+## 12.29.3+2026-12-24.12-51.gab0d2a73+011 — 2027-01-01
+
+Version code 1340014.
 
 The Realm schema has not moved: backups restore both ways between this build and +006.
 
@@ -44,6 +46,10 @@ The Realm schema has not moved: backups restore both ways between this build and
   only a “Podcini.media” inside it is replaced, and the directory that is already in use is refused.
 - **Local podcasts connected again by path** keep their episodes and what was played of them.
 - **“Directory” instead of “folder”** in the texts of these places, in English and Japanese.
+
+### Upstream Podcini.A
+
+Nothing new: the base is still **12.29.3** (commit `ab0d2a7`, 2026-12-24), as in +006.
 
 ## 12.29.3+2026-12-24.12-51.gab0d2a73+006 — 2026-12-29
 

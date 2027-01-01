@@ -6,11 +6,11 @@
 
 **A podcast & media player redrawn from the ground up in black and yellow, with every filter on the page, themable live, backing itself up in one file — by hand or on command.**
 
-A fork of [Podcini.A](https://github.com/XilinJia/Podcini.A) with **major additions**: a complete redesign of every page, a Home page, filters that unfold on the page instead of in dialogs, a live theming page where every kind of item has its own colour, podcasts that need a login, a one-file category backup that includes the whole listening database, an automation interface that lets a sister app trigger that backup headlessly, a data door that hands the whole backup to a caller it can identify — so a wiped phone can be put back — and a black-yellow line-art identity.
+A fork of [Podcini.A](https://github.com/XilinJia/Podcini.A) with **major additions**: a complete redesign of every page, a Home page, filters that unfold on the page instead of in dialogs, a live theming page where every kind of item has its own colour, its own file and share dialogs, a library made for the car, podcasts that need a login, a one-file category backup that includes the whole listening database, an automation interface that lets a sister app trigger that backup headlessly, a data door that hands the whole backup to a caller it can identify — so a wiped phone can be put back — and a black-yellow line-art identity.
 
 Installs **side-by-side** with Podcini.A (app id `shiroikuma.kuchusen`).
 
-**📥 Latest release: [`12.29.3+2026-12-24.12-51.gab0d2a73+006`](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases)
+**📥 Latest release: [`12.29.3+2026-12-24.12-51.gab0d2a73+011`](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kuchusen/releases)
 
 </div>
 
@@ -31,6 +31,14 @@ One page themes everything, live. Each kind of item — button text, menu icon, 
 ## 🎧 Playback and podcasts that just work
 
 Podcasts that stood still at 0:00 on Huawei’s EMUI now play, because the app decodes the audio itself. Playback errors name the episode and the reason in plain words. A podcast is added by name or by pasting its address; a feed that needs a **login** asks for it and uses it only with the podcast’s own servers, and sharing warns you before a private address leaves the phone.
+
+## 🗂️ Its own file and share dialogs
+
+Choosing a file or a directory no longer throws you into the system’s picker: one dialog in the app’s own look serves every export, import, font and local podcast, with recent directories, five ways to show a list and a search by name, tag or pattern. Sharing has a dialog of its own too. Hold an app and drag it to where you want it, give any pill another name, icon or colour, and add **direct targets** inside other apps, so that a link goes straight to one chat.
+
+## 🚗 A library made for the car
+
+Android Auto and other media browsers find four tabs: “Continue listening”, “New episodes”, “Downloaded”, and “Queues and podcasts”. Each episode carries how far you heard it, titles can be searched, and lists follow what changes on the phone. An episode chosen in the car goes on where you left it.
 
 ## 📦 Export / Import — the whole app in one file, by category
 
